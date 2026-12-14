@@ -2,7 +2,7 @@
 """Vernier assembler.
 
     from vernier.asm import assemble
-    prog = assemble(open("fw/uart_tx.vs").read(), BIT=60e6/115200)
+    prog = assemble(open("fw/uart_tx.vs").read(), pins={"uio0": "uo3"}, BIT=60e6/115200)
 
 Syntax (docs/isa.md has the semantics):
 
@@ -52,7 +52,8 @@ class Program:
         return sum(p << 5 * i for i, p in enumerate(self.im))
 
 
-def assemble(src, **defs):
+def assemble(src, pins={}, **defs):
+    """Assemble a program.  `pins` moves pads, {"uio0": "uio6"}; other keywords override .def."""
     prog, env = Program(), {}
     lines = []
 
@@ -84,7 +85,7 @@ def assemble(src, **defs):
                 env[m[1]] = defs[m[1]] if m[1] in defs else ev(m[2])
             elif m := re.fullmatch(r"\.pin\s+([oi])([0-3])\s*=\s*(\w+)(\s+od)?", s):
                 k = int(m[2])
-                pad = env.get(m[3], m[3])
+                pad = pins.get(m[3], m[3])
                 if m[1] == "o":
                     prog.om[k] = PADS_OUT[pad]
                     prog.od |= bool(m[4]) << k

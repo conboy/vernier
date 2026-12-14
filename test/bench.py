@@ -2,7 +2,7 @@
 import os
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, Timer, Edge, First, FallingEdge, RisingEdge
+from cocotb.triggers import Lock, ClockCycles, Timer, Edge, First, FallingEdge, RisingEdge
 from cocotb.utils import get_sim_time
 from vernier.asm import assemble
 from vernier.host import Vernier
@@ -35,7 +35,7 @@ class SimLink:
     """SPI mode 0 master on ui[5:7] / uo[7]."""
     def __init__(self, dut, half_ns=50):
         self.dut, self.half = dut, round(half_ns * 1000)
-        self.ui = dut.ui_in
+        self.ui, self.lock = dut.ui_in, Lock()
 
     def _set(self, **kw):
         v = SHADOW["ui"]
@@ -46,6 +46,10 @@ class SimLink:
         self.ui.value = v
 
     async def xfer(self, data):
+        async with self.lock:
+            return await self._xfer(data)
+
+    async def _xfer(self, data):
         out = bytearray()
         self._set(sck=0, cs=0)
         await Timer(self.half, "ps")

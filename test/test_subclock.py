@@ -14,7 +14,7 @@ TONE = """
 .def P = 10.5
     ctl {FINE}
     ldi p0, P
-    at +0 oe0=1
+    at now oe0=1
     sync +8
 loop:
     at +p0 o0=0
@@ -114,7 +114,7 @@ async def sampling(dut):
 .def D = 0
     ctl fineout finein w8 msb
     ldi p0, D
-    at +0 oe0=1
+    at now oe0=1
     sync +8
     at +0 o0=0
     at +p0 in
@@ -171,7 +171,7 @@ async def spdif(dut):
     err = [e - slope * p for e, p in zip(err, pos)]
     dut._log.info(f"RESULT {CORNER}: S/PDIF cell {cell:.2f} ns, jitter p-p {max(err) - min(err):.2f} ns, "
                   f"rate error {slope / cell * 1e6:+.0f} ppm (AES3 allows 4.1 ns, 50 ppm)")
-    assert max(err) - min(err) < 2.5 * TAP_WORST
+    assert max(err) - min(err) < 2.5 * TAP_WORST + CLK / 64      # the cadence moves by 1/64 clock
     assert abs(slope / cell) < 25e-6
     on = set(pos)
     exp = [1 - (x >> i & 1) for x in w for i in range(32)]
@@ -198,7 +198,7 @@ async def shmoo(dut):
     sgn = lambda x: ((x + (1 << 23) & 0xFFFFFF) - (1 << 23)) / 64 * CLK
     res, co = {}, []
     await v.load(1, fw("margin_clk"))
-    await v.load(2, assemble(open(os.path.join(FW, "stamp.vs")).read().replace("uio0", "uio2")))
+    await v.load(2, fw("stamp", pins={"uio0": "uio2"}))
     for hold in (0, 1):
         await v.load(0, fw("margin_d", HOLD=hold))
         await v.start(0, 1, 2)
