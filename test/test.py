@@ -18,8 +18,8 @@ async def host_port(dut):
         rnd = random.Random(half)
         for e in range(4):
             w = [rnd.getrandbits(32) for _ in range(6)]
-            await v.write(0x2000 + 512 * e + 250, *w)
-            assert (await v.read(0x2000 + 512 * e + 250, 6) if half == 50 else w) == w
+            await v.write(0x2000 + 256 * e + 250, *w)
+            assert (await v.read(0x2000 + 256 * e + 250, 6) if half == 50 else w) == w
 
 
 @cocotb.test()
@@ -122,7 +122,7 @@ async def i2c_controller(dut):
 async def i2c_target(dut):
     v = await setup(dut)
     await v.load(3, fw("i2c_target"))
-    await v.data(3, 256 + 8, 0x44332211)            # bytes 0x20..0x23
+    await v.data(3, 192 + 8, 0x44332211)            # bytes 0x20..0x23
     await v.start(3)
     h = I2cHost(dut, Pad(dut, 5), Pad(dut, 4), 400)
     await Timer(2, "us")
@@ -132,7 +132,7 @@ async def i2c_target(dut):
     await h.start()
     assert await wr(0xA0, 0x21, 0x99, 0x77) == [0, 0, 0, 0]
     await h.stop()
-    assert await v.read(0x2000 + 3 * 512 + 256 + 8) == 0x44779911
+    assert await v.read(0x2000 + 3 * 256 + 192 + 8) == 0x44779911
     await h.start()
     assert await wr(0xA0, 0x20) == [0, 0]
     await h.start()

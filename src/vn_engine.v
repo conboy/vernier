@@ -16,7 +16,7 @@ module vn_engine (
     // program / data memory
     output reg         mem_en,
     output reg         mem_we,
-    output reg  [8:0]  mem_addr,
+    output reg  [7:0]  mem_addr,
     output reg  [3:0]  mem_bm,
     output reg  [31:0] mem_din,
     input  wire [31:0] mem_dout,
@@ -230,11 +230,12 @@ module vn_engine (
   wire [31:0] dstv = regs[{dsel, 5'd0} +: 32];
   wire [31:0] opb  = ir[14] ? {{18{ir[13]}}, ir[13:0]} : srcv;
   reg  [31:0] alu;
+  wire        asub = ir[16];                // add 01, sub 10
+  wire [23:0] asum = dstv[23:0] + (opb[23:0] ^ {24{asub}}) + {23'd0, asub};
   always @*
     case (ir[17:15])
       3'd0: alu = opb;
-      3'd1: alu = {8'd0, dstv[23:0] + opb[23:0]};
-      3'd2: alu = {8'd0, dstv[23:0] - opb[23:0]};
+      3'd1, 3'd2: alu = {8'd0, asum};
       3'd3: alu = dstv & opb;
       3'd4: alu = dstv | opb;
       3'd5: alu = dstv ^ opb;
@@ -277,16 +278,16 @@ module vn_engine (
   wire is_st = exec & is_dat & (op == D_ST);
 
   always @* begin
-    mem_en = 1'b0; mem_we = 1'b0; mem_addr = {1'b0, npc}; mem_bm = 4'hf;
+    mem_en = 1'b0; mem_we = 1'b0; mem_addr = npc; mem_bm = 4'hf;
     mem_din = ir[24] ? isr : {4{isr[7:0]}};
     if (state == S_MEM) begin
-      mem_en = 1'b1; mem_addr = {1'b0, pc};
+      mem_en = 1'b1; mem_addr = pc;
     end else if (is_ld | is_st) begin
-      mem_en = 1'b1; mem_we = is_st; mem_addr = x[10:2];
+      mem_en = 1'b1; mem_we = is_st; mem_addr = x[9:2];
       if (!ir[24]) mem_bm = 4'b0001 << x[1:0];
     end else if (done & ~halting) mem_en = 1'b1;
     else if (state == S_HALT && run && !st_halted) begin
-      mem_en = 1'b1; mem_addr = {1'b0, entry};
+      mem_en = 1'b1; mem_addr = entry;
     end
   end
 

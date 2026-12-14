@@ -14,7 +14,9 @@ module tt_um_conboy_vernier (
   localparam NE = 4;
 
   // reset: asserted at once, released on a clock edge
+  /* verilator lint_off SYNCASYNCNET */
   reg [1:0] rs;
+  /* verilator lint_on SYNCASYNCNET */
   always @(posedge clk or negedge rst_n) if (!rst_n) rs <= 2'b00; else rs <= {rs[0], 1'b1};
   wire rstn = rs[1];
 
@@ -34,7 +36,7 @@ module tt_um_conboy_vernier (
   vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]),
                 .miso(miso), .addr(h_addr), .wr(h_wr), .wdata(h_wdata), .rd_req(h_rd),
                 .rdata(h_rdata), .rd_ack(h_ack), .hold_addr(h_fifo));
-  // address map: 0x2000 + 512*e + word: memory of engine e
+  // address map: 0x2000 + 256*e + word: memory of engine e
   //              0x0000 + r: global registers; 0x0010*(e+1) + r: engine e
   wire is_mem  = h_addr[13];
   wire is_glob = ~h_addr[13] & (h_addr[7:4] == 4'd0);
@@ -69,7 +71,7 @@ module tt_um_conboy_vernier (
   generate
     for (e = 0; e < NE; e = e + 1) begin : g_e
       wire sel_reg = ~h_addr[13] & (h_addr[7:4] == e + 1);
-      wire sel_mem = h_addr[13] & (h_addr[10:9] == e);
+      wire sel_mem = h_addr[13] & (h_addr[9:8] == e);
       reg [19:0] om;  reg [3:0] od;
       reg [19:0] im;
       reg [31:0] cal;               // {in fall, in rise, out fall, out rise}
@@ -107,21 +109,21 @@ module tt_um_conboy_vernier (
 
       // program and data memory; the host gets any cycle the engine leaves free
       wire        c_en, c_we;
-      wire [8:0]  c_addr;
+      wire [7:0]  c_addr;
       wire [3:0]  c_bm;
       wire [31:0] c_din, m_q;
       reg         hm_wr, hm_rd, hm_got;
-      reg  [8:0]  hm_addr;
+      reg  [7:0]  hm_addr;
       reg  [31:0] hm_d;
       wire        hm_go = (hm_wr | hm_rd) & ~c_en;
       always @(posedge clk or negedge rstn)
-        if (!rstn) begin hm_wr <= 1'b0; hm_rd <= 1'b0; hm_got <= 1'b0; hm_addr <= 9'd0; hm_d <= 32'd0; end
+        if (!rstn) begin hm_wr <= 1'b0; hm_rd <= 1'b0; hm_got <= 1'b0; hm_addr <= 8'd0; hm_d <= 32'd0; end
         else begin
           if (hm_go) begin hm_wr <= 1'b0; hm_rd <= 1'b0; end
           hm_got <= hm_go & hm_rd;
           if (hm_got) hm_d <= m_q;
-          if (h_wr & sel_mem) begin hm_wr <= 1'b1; hm_addr <= h_addr[8:0]; hm_d <= h_wdata; end
-          if (h_rd & sel_mem) begin hm_rd <= 1'b1; hm_addr <= h_addr[8:0]; end
+          if (h_wr & sel_mem) begin hm_wr <= 1'b1; hm_addr <= h_addr[7:0]; hm_d <= h_wdata; end
+          if (h_rd & sel_mem) begin hm_rd <= 1'b1; hm_addr <= h_addr[7:0]; end
         end
       vn_mem u_mem (.clk(clk), .en(c_en | hm_go), .we(c_en ? c_we : hm_wr),
                     .addr(c_en ? c_addr : hm_addr), .bm(c_en ? c_bm : 4'hf),

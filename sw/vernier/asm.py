@@ -105,7 +105,7 @@ def assemble(src, **defs):
     if unknown := set(defs) - set(env):
         raise AsmError(f"no .def for {sorted(unknown)}")
     if len(lines) > 256:
-        raise AsmError(f"{len(lines)} instructions, the program area holds 256")
+        raise AsmError(f"{len(lines)} instructions, the memory holds 256")
     for pc, (no, s) in enumerate(lines):
         try:
             w = _encode(s, ev, prog.labels)
