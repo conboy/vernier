@@ -8,6 +8,7 @@ Syntax (docs/isa.md has the semantics):
 
     .pin o0 = uio0 [od]          pads: uio0-7, uo0-5 (outputs), ui0-4 (inputs), net0-3
     .def NAME = expr             overridden by keyword arguments of assemble()
+    .if expr / .else / .endif    conditional assembly; {expr} is replaced by its value
     label:
     at +p0 o1=0 out loop label   timed pin action, see below
     wait i0 fall stamp           wait for an event; `else +p1 label` adds a timeout
@@ -61,11 +62,24 @@ def assemble(src, **defs):
         except Exception as e:
             raise AsmError(f"bad {what} '{s}': {e}")
 
+    keep = []                                   # .if stack
     for no, raw in enumerate(src.splitlines(), 1):
         s = raw.split(";")[0].strip()
         if not s:
             continue
         try:
+            if s == ".endif":
+                keep.pop()
+                continue
+            if s == ".else":
+                keep[-1] = not keep[-1]
+                continue
+            if s.startswith(".if "):
+                keep.append(bool(ev(s[4:])) if all(keep) else False)
+                continue
+            if not all(keep):
+                continue
+            s = re.sub(r"\{(.*?)\}", lambda m: str(ev(m[1])), s)
             if m := re.fullmatch(r"\.def\s+(\w+)\s*=\s*(.+)", s):
                 env[m[1]] = defs[m[1]] if m[1] in defs else ev(m[2])
             elif m := re.fullmatch(r"\.pin\s+([oi])([0-3])\s*=\s*(\w+)(\s+od)?", s):

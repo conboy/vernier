@@ -91,3 +91,49 @@ class Vernier:
         """Taps per clock period, for each line and edge direction."""
         q = lambda v: min(255, round(v * 4))
         await self.write(self._e(e, CAL), q(in_fall) << 24 | q(in_rise) << 16 | q(out_fall) << 8 | q(out_rise))
+
+    async def calibrate(self, e, cal_prog, taps=range(0, 60, 5)):
+        """Measure both delay lines of engine e against the clock.
+
+        cal_prog is fw/cal.vs: it loops the output line back into the input
+        line through an internal net and places one edge per queued word.
+        Returns (out_rise, out_fall, in_rise, in_fall) in taps per clock, and
+        the fixed loop delay in clock cycles for each edge direction."""
+        await self.load(e, cal_prog)
+        await self.write(self._e(e, CAL), 0xFFFFFFFF)       # 1 tap per 1/64 cycle: address taps directly
+        await self.start(e)
+
+        async def edge(tap):
+            await self.write(self._e(e, FIFO), tap)
+            raw = await self.read(self._e(e, RCAL))
+            stamp = await self.read(self._e(e, STAMP))
+            t = await self.read(self._e(e, TIME))
+            return raw & 127, raw >> 8 & 127, (stamp - t) / 64
+
+        # Input line: one edge, seen in two consecutive snapshots, moves by exactly one period.
+        n_in = {0: [], 1: []}
+        for tap in range(64):
+            for pol in (0, 1):
+                a, b, _ = await edge(tap)
+                if a < b < 64:
+                    n_in[pol].append(b - a)
+        in_fall, in_rise = (sum(n_in[p]) / len(n_in[p]) for p in (0, 1))
+        await self.write(self._e(e, CAL), round(in_fall * 4) << 24 | round(in_rise * 4) << 16 | 0xFFFF)
+
+        # Output line: slope of arrival time against tap number.
+        res = []
+        for pol in (0, 1):
+            pts = []
+            for tap in taps:
+                lag = {}
+                for q in (0, 1):
+                    lag[q] = (await edge(tap))[2]
+                pts.append((tap, lag[pol]))
+            mx, my = (sum(v) / len(pts) for v in zip(*pts))
+            slope = sum((x - mx) * (y - my) for x, y in pts) / sum((x - mx) ** 2 for x, _ in pts)
+            # the requested time itself moved by tap/64
+            res.append((1 / (slope + 1 / 64), my - slope * mx))
+        (out_fall, lag_fall), (out_rise, lag_rise) = res
+        await self.set_cal(e, out_rise, out_fall, in_rise, in_fall)
+        await self.stop(e)
+        return (out_rise, out_fall, in_rise, in_fall), (lag_rise, lag_fall)

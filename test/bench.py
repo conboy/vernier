@@ -1,0 +1,134 @@
+"""Shared test bench: clock, reset, host SPI link, pad helpers."""
+import os
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import ClockCycles, Timer, Edge, First, FallingEdge, RisingEdge
+from cocotb.utils import get_sim_time
+from vernier.asm import assemble
+from vernier.host import Vernier
+
+GL = os.environ.get("GATES") == "yes"
+CORNER = os.environ.get("CORNER") or "typ"
+TAP = {"typ": (0.415, 0.430), "slow": (0.63, 0.66), "fast": (0.30, 0.31)}[CORNER]
+CLK_PS = 16666
+CLK = CLK_PS / 1000
+FW = os.path.join(os.path.dirname(__file__), "..", "fw")
+
+
+def now():
+    return get_sim_time("ps") / 1000
+
+
+def fw(name, **kw):
+    return assemble(open(os.path.join(FW, name + ".vs")).read(), **kw)
+
+
+class SimLink:
+    """SPI mode 0 master on ui[5:7] / uo[7]."""
+    def __init__(self, dut, half_ns=50):
+        self.dut, self.half = dut, round(half_ns * 1000)
+        self.ui = dut.ui_in
+
+    def _set(self, **kw):
+        v = int(self.ui.value)
+        for k, b in kw.items():
+            n = {"sck": 5, "cs": 6, "mosi": 7}[k]
+            v = v & ~(1 << n) | b << n
+        self.ui.value = v
+
+    async def xfer(self, data):
+        out = bytearray()
+        self._set(sck=0, cs=0)
+        await Timer(self.half, "ps")
+        for byte in data:
+            r = 0
+            for i in range(7, -1, -1):
+                self._set(sck=0, mosi=byte >> i & 1)
+                await Timer(self.half, "ps")
+                r = r << 1 | (1 if str(self.dut.uo.value[7]) == "1" else 0)
+                self._set(sck=1)
+                await Timer(self.half, "ps")
+            out.append(r)
+        self._set(sck=0)
+        await Timer(self.half, "ps")
+        self._set(cs=1)
+        await Timer(self.half * 2, "ps")
+        return bytes(out)
+
+
+async def setup(dut, spi_half=50, cal=True, phase=0):
+    """Reset the chip; the clock has an arbitrary phase against everything else."""
+    dut.ena.value = 1
+    dut.ui_in.value = 0x5F          # CS high, SCK low, ui[4:0] idle high
+    dut.ext_lvl.value, dut.ext_oe.value = 0xFF, 0
+    dut.rst_n.value = 0
+    if phase:
+        await Timer(phase, "ps")
+    cocotb.start_soon(Clock(dut.clk, CLK_PS, "ps").start())
+    await ClockCycles(dut.clk, 5)
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
+    v = Vernier(SimLink(dut, spi_half))
+    if cal:
+        # what calibrate() would find; test_subclock checks the real procedure
+        r, f = (CLK / t for t in TAP)
+        for e in range(4):
+            await v.set_cal(e, r, f, r, f)
+    return v
+
+
+class Pad:
+    """One bidirectional pad, seen from outside. Open drain or driven."""
+    def __init__(self, dut, n):
+        self.dut, self.n = dut, n
+
+    def drive(self, b):
+        m = 1 << self.n
+        if b is not None:
+            lv = int(self.dut.ext_lvl.value)
+            self.dut.ext_lvl.value = lv | m if b else lv & ~m
+        oe = int(self.dut.ext_oe.value)
+        self.dut.ext_oe.value = oe & ~m if b is None else oe | m
+
+    def pull(self, b):                  # open drain
+        self.drive(None if b else 0)
+
+    @property
+    def v(self):
+        return 0 if str(self.dut.pad.value[self.n]) == "0" else 1
+
+
+class Uo:
+    def __init__(self, dut, n):
+        self.dut, self.n = dut, n
+
+    @property
+    def v(self):
+        return 1 if str(self.dut.uo.value[self.n]) == "1" else 0
+
+
+class Ui:
+    def __init__(self, dut, n):
+        self.dut, self.n = dut, n
+
+    def drive(self, b):
+        v = int(self.dut.ui_in.value)
+        self.dut.ui_in.value = v & ~(1 << self.n) | b << self.n
+
+
+async def change(dut, bus="pad"):
+    await Edge(getattr(dut, bus))
+
+
+async def until(dut, pin, level, timeout_ns=None, bus="pad"):
+    """Wait for a level on a pin; returns the time, or None on timeout."""
+    end = None if timeout_ns is None else now() + timeout_ns
+    while pin.v != level:
+        t = [Edge(getattr(dut, bus))]
+        if end is not None:
+            left = end - now()
+            if left <= 0:
+                return None
+            t.append(Timer(round(left * 1000) + 1, "ps"))
+        await First(*t)
+    return now()
