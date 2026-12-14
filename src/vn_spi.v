@@ -26,7 +26,6 @@ module vn_spi (
       s_sck <= {s_sck[1:0], sck}; s_cs <= {s_cs[1:0], cs_n}; s_mosi <= {s_mosi[0], mosi};
     end
   wire rise = s_sck[1] & ~s_sck[2];
-  wire fall = ~s_sck[1] & s_sck[2];
   wire sel  = ~s_cs[1];
 
   reg [1:0]  ph;                    // 0 header, 1 write data, 2 dummy, 3 read data
@@ -48,6 +47,10 @@ module vn_spi (
       if (!sel) begin ph <= 2'd0; n <= 5'd0; ack_pend <= 1'b0; end
       else if (rise) begin
         sh <= shn;
+        // MISO moves 2-3 clocks after the rising edge at which the host sampled
+        // it; that leaves almost a whole SCK period for the trip back
+        if ((ph == 2'd2 && n == 5'd15) || (ph == 2'd3 && n == 5'd31)) so <= rdata;
+        else so <= {so[30:0], 1'b0};
         n  <= n + 5'd1;
         case (ph)
           2'd0: if (n == 5'd15) begin
@@ -59,13 +62,10 @@ module vn_spi (
           default: begin
             // the first clock of a word consumes it (a FIFO word is popped only now)
             if (ack_pend) begin rd_ack <= 1'b1; ack_pend <= 1'b0; end
-            if (rd_ack) ;
             if (n == 5'd1) step <= 1'b1;
             if (n == 5'd31) ack_pend <= 1'b1;
           end
         endcase
-      end else if (fall) begin
-        if (ph == 2'd3 && n == 5'd0) so <= rdata; else so <= {so[30:0], 1'b0};
       end
     end
 endmodule

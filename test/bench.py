@@ -15,6 +15,14 @@ CLK = CLK_PS / 1000
 FW = os.path.join(os.path.dirname(__file__), "..", "fw")
 
 
+SHADOW = {"ui": 0x5F, "lvl": 0xFF, "oe": 0}
+
+
+def release_pads(dut):
+    SHADOW.update(lvl=0xFF, oe=0)
+    dut.ext_lvl.value, dut.ext_oe.value = 0xFF, 0
+
+
 def now():
     return get_sim_time("ps") / 1000
 
@@ -30,10 +38,11 @@ class SimLink:
         self.ui = dut.ui_in
 
     def _set(self, **kw):
-        v = int(self.ui.value)
+        v = SHADOW["ui"]
         for k, b in kw.items():
             n = {"sck": 5, "cs": 6, "mosi": 7}[k]
             v = v & ~(1 << n) | b << n
+        SHADOW["ui"] = v
         self.ui.value = v
 
     async def xfer(self, data):
@@ -59,8 +68,9 @@ class SimLink:
 async def setup(dut, spi_half=50, cal=True, phase=0):
     """Reset the chip; the clock has an arbitrary phase against everything else."""
     dut.ena.value = 1
-    dut.ui_in.value = 0x5F          # CS high, SCK low, ui[4:0] idle high
-    dut.ext_lvl.value, dut.ext_oe.value = 0xFF, 0
+    SHADOW["ui"] = 0x5F             # CS high, SCK low, ui[4:0] idle high
+    dut.ui_in.value = 0x5F
+    release_pads(dut)
     dut.rst_n.value = 0
     if phase:
         await Timer(phase, "ps")
@@ -83,12 +93,13 @@ class Pad:
         self.dut, self.n = dut, n
 
     def drive(self, b):
-        m = 1 << self.n
+        # shadow copies: cocotb applies writes later, so reading back would lose updates
+        m, sh = 1 << self.n, SHADOW
         if b is not None:
-            lv = int(self.dut.ext_lvl.value)
-            self.dut.ext_lvl.value = lv | m if b else lv & ~m
-        oe = int(self.dut.ext_oe.value)
-        self.dut.ext_oe.value = oe & ~m if b is None else oe | m
+            sh["lvl"] = sh["lvl"] | m if b else sh["lvl"] & ~m
+            self.dut.ext_lvl.value = sh["lvl"]
+        sh["oe"] = sh["oe"] & ~m if b is None else sh["oe"] | m
+        self.dut.ext_oe.value = sh["oe"]
 
     def pull(self, b):                  # open drain
         self.drive(None if b else 0)
@@ -112,8 +123,8 @@ class Ui:
         self.dut, self.n = dut, n
 
     def drive(self, b):
-        v = int(self.dut.ui_in.value)
-        self.dut.ui_in.value = v & ~(1 << self.n) | b << self.n
+        SHADOW["ui"] = SHADOW["ui"] & ~(1 << self.n) | b << self.n
+        self.dut.ui_in.value = SHADOW["ui"]
 
 
 async def change(dut, bus="pad"):

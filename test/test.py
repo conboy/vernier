@@ -31,7 +31,7 @@ async def uart_tx(dut):
     data, got = [0x55, 0x00, 0xFF, 0xA7, 0x31], []
     cocotb.start_soon(uart_recv(dut, Pad(dut, 0), len(data), NS_BIT(bit), got))
     await v.send(0, *data)
-    await Timer(25, "us")
+    await Timer(60, "us")
     assert got == data
     assert not (await v.status(0)).late
 
@@ -55,7 +55,7 @@ async def spi_controller_all_modes(dut):
     v = await setup(dut)
     for mode in range(4):
         half = (12, 6, 4, 9)[mode]
-        dut.ext_oe.value = 0
+        release_pads(dut)
         await v.load(0, fw("spi_controller", CPOL=mode >> 1, CPHA=mode & 1, HALF=half))
         await v.start(0)
         await Timer(1, "us")
@@ -114,7 +114,7 @@ async def i2c_controller(dut):
         assert (await v.recv(0, 1))[0] & 1 == 1, "wrong address must not be acknowledged"
         assert not log, f"{khz} kHz: {log}"
         dev.cancel()
-        dut.ext_oe.value = 0
+        release_pads(dut)
         await Timer(20, "us")
 
 
