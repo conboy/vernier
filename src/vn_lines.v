@@ -205,8 +205,10 @@ module vn_inline (
     end else begin
       q_q <= q; e2 <= edge_q; p2 <= lvl_q;
       ev  <= e2; ev_pol <= p2;
-      // s1 was taken at the start of cycle m; now == m + 3 here
-      if (e2) ev_t <= {now - 18'd3, 6'd0} - {17'd0, q_q};
+      // s1 was taken at the start of cycle m; now == m + 3 here.  `in` at time T
+      // looks at the wire one cycle before T, so stamps carry the same offset:
+      // an edge stamped T is exactly where `in` at T would have looked.
+      if (e2) ev_t <= {now - 18'd2, 6'd0} - {17'd0, q_q};
     end
   wire _unused = &{1'b0, sprod[7:0]};
 endmodule

@@ -97,11 +97,13 @@ module tt_um_conboy_vernier (
       assign pin_od[4*e+:4] = od;
 
       // FIFOs
+      wire [31:0] m_q;
       wire [31:0] tx_q, rx_d, rx_q;
       wire        tx_empty, tx_full, tx_pop, rx_empty, rx_full, rx_push;
       wire [2:0]  tx_cnt, rx_cnt;
-      vn_fifo u_tx (.clk(clk), .rst_n(rstn), .clr(fclrp), .push(h_wr & sel_reg & h_addr[3:0] == 4'd3),
-                    .din(h_wdata), .pop(tx_pop), .dout(tx_q), .empty(tx_empty), .full(tx_full), .count(tx_cnt));
+      wire        tx_feed;
+      vn_fifo u_tx (.clk(clk), .rst_n(rstn), .clr(fclrp), .push(tx_feed | (h_wr & sel_reg & h_addr[3:0] == 4'd3)),
+                    .din(tx_feed ? m_q : h_wdata), .pop(tx_pop), .dout(tx_q), .empty(tx_empty), .full(tx_full), .count(tx_cnt));
       vn_fifo u_rx (.clk(clk), .rst_n(rstn), .clr(fclrp), .push(rx_push), .din(rx_d),
                     .pop(h_ack & sel_reg & h_addr[3:0] == 4'd3), .dout(rx_q), .empty(rx_empty),
                     .full(rx_full), .count(rx_cnt));
@@ -111,7 +113,7 @@ module tt_um_conboy_vernier (
       wire        c_en, c_we;
       wire [7:0]  c_addr;
       wire [3:0]  c_bm;
-      wire [31:0] c_din, m_q;
+      wire [31:0] c_din;
       reg         hm_wr, hm_rd, hm_got;
       reg  [7:0]  hm_addr;
       reg  [31:0] hm_d;
@@ -151,6 +153,7 @@ module tt_um_conboy_vernier (
           .clr_sticky(fclrp), .status(status), .dbg_t(dbg_t),
           .mem_en(c_en), .mem_we(c_we), .mem_addr(c_addr), .mem_bm(c_bm), .mem_din(c_din), .mem_dout(m_q),
           .tx_data(tx_q), .tx_empty(tx_empty), .tx_pop(tx_pop),
+          .tx_full(tx_full), .tx_feed(tx_feed),
           .rx_data(rx_d), .rx_push(rx_push), .rx_full(rx_cnt[2] | (rx_cnt == 3'd3 & rx_push)),
           .o_lvl(o_lvl), .o_frac(ofrac), .o_oe(o_oe), .fine_out(fine_out),
           .i_now(i_now), .i_prev(i_prev), .fine_bit(fbit), .fine_frac(ffrac),
@@ -184,7 +187,7 @@ module tt_um_conboy_vernier (
           default: rd = 32'd0;
         endcase
       assign e_rdata[32*e+:32] = sel_mem ? hm_d : sel_reg ? rd : 32'd0;
-      wire _unused = &{1'b0, tx_full, rx_full, status[23:16]};
+      wire _unused = &{1'b0, rx_full, status[23:16]};
     end
   endgenerate
 

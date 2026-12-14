@@ -130,3 +130,94 @@ async def sampling(dut):
     flips = [k for (k, a), (_, b) in zip(seen, seen[1:]) if a != b]
     assert len(flips) == 1, seen
     dut._log.info(f"RESULT {CORNER}: the pin's own falling edge is sampled {(flips[0] + 2) / 64 * CLK:.2f} ns after its deadline")
+
+
+@cocotb.test(timeout_time=6, timeout_unit="ms")
+async def spdif(dut):
+    """44.1 kHz S/PDIF from a 60 MHz clock that has no business making it."""
+    from vernier.spdif import cells, PRE
+    v = await setup(dut, 34)
+    cell = 1e9 / (44100 * 128)
+    await v.load(0, fw("spdif_tx"))
+    rnd = random.Random(3)
+    audio = [(rnd.getrandbits(24), rnd.getrandbits(24)) for _ in range(24)]
+    w = cells(audio)
+    await v.write(v._e(0, 3), *w[:4])
+    ts = []
+
+    async def listen():
+        last = 1
+        while True:
+            await Edge(dut.pad)
+            b = Pad(dut, 0).v
+            if b != last:
+                last = b
+                ts.append(now())
+    cocotb.start_soon(listen())
+    await v.start(0)
+    k = 4
+    while k < len(w):
+        if 4 - (await v.status(0)).tx >= 2:
+            await v.write(v._e(0, 3), *w[k:k + 2])
+            k += 2
+    assert not (await v.status(0)).late
+    await Timer(4 * 32 * cell * 1.02, "ns", round_mode="round")
+    # decode: edges to cells, cells to subframes
+    cell *= 1 - 40e-6                         # 16.666 ns instead of 1/60 MHz in the simulation
+    ts = ts[4:]
+    pos = [round((t - ts[0]) / cell) for t in ts]
+    err = [t - ts[0] - p * cell for t, p in zip(ts, pos)]
+    slope = (err[-1] - err[0]) / pos[-1]
+    err = [e - slope * p for e, p in zip(err, pos)]
+    dut._log.info(f"RESULT {CORNER}: S/PDIF cell {cell:.2f} ns, jitter p-p {max(err) - min(err):.2f} ns, "
+                  f"rate error {slope / cell * 1e6:+.0f} ppm (AES3 allows 4.1 ns, 50 ppm)")
+    assert max(err) - min(err) < 2.5 * TAP_WORST
+    assert abs(slope / cell) < 25e-6
+    on = set(pos)
+    e = [int(i in on) for i in range(pos[-1] + 1)]
+    got = []
+    for s in range(0, 48 * 64, 64):
+        b = [e[s + 9 + 2 * i] for i in range(28)]
+        assert all(e[s + 8 + 2 * i] for i in range(28)) and sum(b) % 2 == 0
+        got.append(sum(x << i for i, x in enumerate(b[:24])))
+    assert got == [x for lr in audio for x in lr]
+
+
+@cocotb.test(timeout_time=40, timeout_unit="ms")
+async def shmoo(dut):
+    """Setup, hold and clock-to-output of a part on the pads, with the chip as the instrument."""
+    v = await setup(dut, 34, cal=False)
+    cal, _ = await v.calibrate(0, fw("cal"))
+    for e in (1, 2, 3):                         # same silicon, same numbers
+        await v.set_cal(e, *cal)
+    ts, th, tco = 3.4, 1.3, 6.2
+    cocotb.start_soon(flip_flop(dut, Pad(dut, 0), Pad(dut, 1), Pad(dut, 2), ts, th, tco))
+    stamp = open(os.path.join(FW, "stamp.vs")).read()
+    res = {}
+    for hold in (0, 1):
+        await v.load(0, fw("margin", HOLD=hold))
+        # two engines stamp D and CLK (then Q) as they leave the chip
+        await v.load(1, assemble(stamp))
+        await v.load(2, assemble(stamp.replace("uio0", "uio1")))
+        await v.load(3, assemble(stamp.replace("uio0", "uio2")))
+        await v.start(0, 1, 2, 3)
+        good = []
+        for f in range(0, 64):
+            for e in (1, 2, 3):
+                await v.write(v._e(e, 2), 0)    # drop old stamps
+            await v.send(0, f)
+            q = (await v.recv(0))[0] & 1
+            d = (await v.read(v._e(1, 6)))
+            tc = [await v.read(v._e(2, 6))]
+            good.append((f, q, d, tc[0], await v.read(v._e(3, 6))))
+        sgn = lambda x: (x + (1 << 23) & 0xFFFFFF) - (1 << 23)
+        gap = [(q, sgn(c - d if not hold else d - c) / 64 * CLK) for _, q, d, c, _ in good]
+        res[hold] = min(g for q, g in gap if q), max(g for q, g in gap if not q)
+        if not hold:
+            co = [sgn(qq - c) / 64 * CLK for _, q, d, c, qq in good if q]
+            res["co"] = sum(co) / len(co)
+        await v.stop(0, 1, 2, 3)
+    dut._log.info(f"RESULT {CORNER}: setup between {res[0][1]:.2f} and {res[0][0]:.2f} ns (part: {ts}), hold between "
+                  f"{res[1][1]:.2f} and {res[1][0]:.2f} ns (part: {th}), clock to output {res['co']:.2f} ns (part: {tco})")
+    tol = 1.5 * TAP_WORST + CLK / 64
+    assert abs(res[0][0] - ts) < tol and abs(res[1][0] - th) < tol and abs(res["co"] - tco) < tol, res

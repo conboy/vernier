@@ -1,4 +1,5 @@
 """More protocols, each against a model written from its specification."""
+import random
 from bench import *
 from models import *
 
@@ -232,3 +233,55 @@ async def usb_low_speed(dut):
 async def usb_full_speed(dut):
     for ppm in (0, 2500, -2500):
         await usb_enumerate(dut, 5, ppm)
+
+
+@cocotb.test(timeout_time=3, timeout_unit="ms")
+async def ethernet_tx(dut):
+    """10BASE-T frames streamed from the engine's memory."""
+    from vernier.eth import send
+    v = await setup(dut, 34)
+    await v.load(0, fw("eth_tx"))
+    await v.start(0)
+    frames, info = [], {}
+    cocotb.start_soon(eth_listen(dut, Pad(dut, 0), Pad(dut, 1), frames, info))
+    rnd = random.Random(5)
+    sent = [bytes(rnd.randrange(256) for _ in range(n)) for n in (60, 121)]
+    for f in sent:
+        await send(v, 0, f)
+        await Timer(30 + len(f) * .8, "us", round_mode="round")
+    assert not (await v.status(0)).late
+    assert frames == [(f, True, 0) for f in sent], (frames, info.get("len"))
+    for g in info["grid"]:
+        half = 3 * CLK
+        err = [(t - g[0]) % half for t in g[:-1]]
+        assert max(min(x, half - x) for x in err) < .2, "edges on the 50 ns grid"
+
+
+@cocotb.test(timeout_time=3, timeout_unit="ms")
+async def ethernet_rx(dut):
+    """Frames with another clock and edge jitter, reassembled in SRAM."""
+    from vernier.eth import rx_frame
+    v = await setup(dut, 34)
+    rxp = Pad(dut, 2)
+    rxp.drive(0)
+    await v.load(1, fw("eth_rx"))
+    await v.load(2, fw("eth_carrier"))
+    await v.start(1, 2)
+    await Timer(2, "us")
+    rnd = random.Random(9)
+    for ppm, jit, n in ((0, 0, 60), (200, 4, 61), (-200, 4, 90), (100, 6, 200)):
+        f = bytes(rnd.randrange(256) for _ in range(n))
+        await eth_send(rxp, f, ppm, jit, rnd)
+        end = (await v.recv(1))[0]
+        w = []
+        for a in range(64, end // 4, 8):
+            r = await v.read(0x2100 + a, min(8, end // 4 - a))
+            w += r if isinstance(r, list) else [r]
+        assert rx_frame(w) == f, (ppm, jit, n, end, [i for i, (a, b) in enumerate(zip(b"".join(x.to_bytes(4, "little") for x in w), f)) if a != b][:9])
+        assert not (await v.status(1)).late
+        # a lone link pulse is not a frame
+        rxp.drive(1)
+        await Timer(100, "ns")
+        rxp.drive(0)
+        await Timer(3, "us")
+        assert (await v.status(1)).rx == 0

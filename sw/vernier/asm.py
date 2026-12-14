@@ -31,7 +31,7 @@ CTL = {"w8": 0, "w16": 1, "w32": 2, "lsb": 0, "msb": 1 << 2, "nrzi": 1 << 3, "in
        "same": 1 << 6, "ones": 0, "on_in": 1 << 7, "on_out": 0, "crc": 1 << 8, "autopull": 1 << 9,
        "autopush": 1 << 10, "track": 1 << 11, "strict": 1 << 12, "crcinv": 1 << 13, "fineout": 1 << 14,
        "finein": 1 << 15, "diff": 1 << 16, "gain0": 0, "gain1": 1 << 17, "gain2": 2 << 17, "gain3": 3 << 17,
-       "lim5": 1 << 19, "lim6": 0, "usb": 1 << 20}
+       "lim5": 1 << 19, "lim6": 0, "usb": 1 << 20, "feed": 1 << 21}
 
 
 class AsmError(Exception):

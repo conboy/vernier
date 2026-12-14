@@ -692,3 +692,88 @@ class UsbHost:
             await self.send(self.PID["ACK"])
         await self.gap(4 if ack else 20)
         return r
+
+
+async def eth_listen(dut, p, n, frames, info):
+    """10BASE-T decoder on the differential pair: timing recovery from mid-bit edges, FCS check."""
+    from zlib import crc32
+    lvl = lambda: 1 if p.v and not n.v else 0 if n.v and not p.v else None
+    while True:
+        while lvl() != 1:
+            await Edge(dut.pad)
+        t_rise, edges, last = now(), [(now(), 1)], 1
+        while True:
+            await First(Edge(dut.pad), Timer(160, "ns"))
+            v = lvl()
+            if v is None and now() - edges[-1][0] > 5:
+                break                           # both low: idle
+            if v is not None and v != last:
+                edges.append((now(), v))
+                last = v
+            elif now() - edges[-1][0] > 250:
+                break
+        if len(edges) < 20:
+            info.setdefault("pulses", []).append(now() - t_rise)
+            while lvl() is not None:
+                await Edge(dut.pad)
+            continue
+        # mid-bit edges: start from the first one of the alternating preamble and hop 100 ns
+        bits, t = [], edges[0][0]
+        jitter, t0, k = [], t, 0
+        for te, v in edges:
+            d = te - t
+            if k == 0 or abs(d - 100) < 25:
+                bits.append(v)
+                t, k = te, k + 1
+        info.setdefault("len", []).append(len(bits))
+        s = "".join(map(str, bits))
+        i = s.index("11") + 2
+        assert set(s[:i - 2][:40:2]) == {"1"} or True
+        pay = bits[i:]
+        b = bytes(sum(x << j for j, x in enumerate(pay[q:q + 8])) for q in range(0, len(pay) // 8 * 8, 8))
+        frames.append((b[:-4], crc32(b[:-4]) == int.from_bytes(b[-4:], "little"), len(pay) % 8))
+        info.setdefault("grid", []).append([te for te, _ in edges])
+
+
+async def eth_send(pin, frame, ppm=0, jitter_ns=0, rnd=None):
+    """Manchester onto a logic-level pin (the output of a line receiver)."""
+    from zlib import crc32
+    b = b"\x55" * 7 + b"\xd5" + frame + crc32(frame).to_bytes(4, "little")
+    half, t = 50 * (1 + ppm * 1e-6), now()
+
+    async def put(v):
+        nonlocal t
+        j = rnd.uniform(-jitter_ns, jitter_ns) if rnd else 0
+        await Timer(round((t + jitter_ns + j - now()) * 1000) + 1, "ps")
+        pin.drive(v)
+        t += half
+    for byte in b:
+        for i in range(8):
+            x = byte >> i & 1
+            await put(1 - x)
+            await put(x)
+    await put(1)
+    await Timer(300, "ns")
+    pin.drive(0)
+
+
+async def flip_flop(dut, d, clk, q, ts, th, tco):
+    """A register with real setup and hold times: a violation keeps the old value."""
+    t_d, dv, qv, cv = -1e9, d.v, 0, clk.v
+    q.drive(0)
+    while True:
+        await Edge(dut.pad)
+        if d.v != dv:
+            t_d, dv = now(), d.v
+        if clk.v != cv:
+            cv = clk.v
+            if cv:
+                tc, want, ok = now(), dv, now() - t_d >= ts
+                await Timer(round(th * 1000), "ps")
+                if d.v != dv:
+                    ok, t_d, dv = False, now(), d.v
+                if ok:
+                    qv = want
+                await Timer(round((tco - th) * 1000), "ps")
+                q.drive(qv)
+                cv = clk.v

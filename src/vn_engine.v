@@ -24,6 +24,8 @@ module vn_engine (
     input  wire [31:0] tx_data,
     input  wire        tx_empty,
     output wire        tx_pop,
+    input  wire        tx_full,
+    output reg         tx_feed,      // push mem_dout into the TX queue
     output reg  [31:0] rx_data,
     output reg         rx_push,
     input  wire        rx_full,
@@ -77,6 +79,7 @@ module vn_engine (
   wire       c_diff  = ctl[16];             // o1 is the complement of o0 for `out`
   wire [1:0] c_gain  = ctl[18:17];
   wire       c_usb   = ctl[20];             // `in` ignores samples taken while i0 and i1 are both low
+  wire       c_feed  = ctl[21];             // copy Y words from address X to the TX queue
   wire       c_lim5  = ctl[19];             // 5 instead of 6 bits before a stuff bit
 
   wire [5:0] width = (c_w == 2'd0) ? 6'd8 : (c_w == 2'd1) ? 6'd16 : 6'd32;
@@ -117,12 +120,13 @@ module vn_engine (
   wire [17:0] dn   = now - tn[23:6];        // 0: on time, positive: late
   wire        due_now = ~dn[17];
   wire        late    = due_now && (dn != 18'd0);
+  wire [5:0]  frac    = late ? 6'd0 : tn[5:0];   // too late: the nearest instant still within reach
 
   // ---- pins and events -------------------------------------------------------
   reg  [3:0] ev_v, ev_p, ev_old;
   reg [23:0] ev_t [0:3];
   wire [3:0] ce = i_now ^ i_prev;           // coarse edge, seen this cycle
-  wire [17:0] now_m2 = now - 18'd2;
+  wire [17:0] now_m1 = now - 18'd1;         // the edge lies within half a cycle of this + 1/2
   integer k, n;
 
   // Does event descriptor d = {pin[2:0], type[2:0]} hold right now?
@@ -279,6 +283,9 @@ module vn_engine (
   wire is_ld = exec & is_dat & (op == D_LD);
   wire is_st = exec & is_dat & (op == D_ST);
 
+  // while an instruction waits, memory is free: use it to keep the TX queue full
+  wire feed = c_feed & exec & ~done & ~is_ld & ~is_st & ~tx_full & ~tx_feed & (y != 24'd0);
+
   always @* begin
     mem_en = 1'b0; mem_we = 1'b0; mem_addr = npc; mem_bm = 4'hf;
     mem_din = ir[24] ? isr : {4{isr[7:0]}};
@@ -288,6 +295,9 @@ module vn_engine (
       mem_en = 1'b1; mem_we = is_st; mem_addr = x[9:2];
       if (!ir[24]) mem_bm = 4'b0001 << x[1:0];
     end else if (done & ~halting) mem_en = 1'b1;
+    else if (feed) begin
+      mem_en = 1'b1; mem_addr = x[9:2];
+    end
     else if (state == S_HALT && run && !st_halted) begin
       mem_en = 1'b1; mem_addr = entry;
     end
@@ -306,7 +316,7 @@ module vn_engine (
   reg [23:0] pd_e;
   wire [23:0] pd_p = {2'd0, p[0]};
   wire        ev0  = c_fine ? fine_ev : ce[0];
-  wire [23:0] ev0t = c_fine ? fine_t : {now_m2, 6'd32};
+  wire [23:0] ev0t = c_fine ? fine_t : {now_m1, 6'd32};
   wire        pd_ok = pd_v & ~pd_e[23] & (pd_e < pd_p);
   wire [23:0] pd_c  = pd_e - {1'b0, pd_p[23:1]};
   wire [23:0] pd_adj = (c_gain == 2'd0) ? pd_c : (c_gain == 2'd1) ? {pd_c[23], pd_c[23:1]}
@@ -337,7 +347,7 @@ module vn_engine (
       ev_v <= 4'd0; ev_p <= 4'd0; ev_old <= 4'd0;
       ev_t[0] <= 24'd0; ev_t[1] <= 24'd0; ev_t[2] <= 24'd0; ev_t[3] <= 24'd0;
       flag_set <= 4'd0; flag_clr <= 4'd0;
-      rx_push <= 1'b0; rx_data <= 32'd0;
+      rx_push <= 1'b0; rx_data <= 32'd0; tx_feed <= 1'b0;
       pd_v <= 1'b0; pd_e <= 24'd0;
     end else begin
       rx_push  <= 1'b0;
@@ -377,7 +387,7 @@ module vn_engine (
       // --- timed pin action
       if (fire_at) begin
         if (late && !c_track) st_late <= 1'b1;
-        o_frac <= tn[5:0];
+        o_frac <= frac;
         if (at_dir) o_oe <= (o_oe & ~at_mask) | (at_val & at_mask);
         else        o_lvl <= (o_lvl & ~at_mask) | (at_val & at_mask);
         if (at_out) begin
@@ -394,7 +404,7 @@ module vn_engine (
         cm_in   <= at_in;
         cm_due  <= due;
         cm_pin  <= at_ipin;
-        cm_frac <= tn[5:0];
+        cm_frac <= frac;
         if (at_loop && !skip && c != 16'd0) c <= c - 16'd1;
       end
 
@@ -455,7 +465,9 @@ module vn_engine (
                        st_mm <= st_mm & ~wval[2]; st_ovf <= st_ovf & ~wval[3]; end
           default: ;
         endcase
-      if ((is_ld | is_st) && ir[25]) x <= x + (ir[24] ? 24'd4 : 24'd1);
+      tx_feed <= feed;
+      if (feed) y <= y - 24'd1;
+      if (feed || ((is_ld | is_st) && ir[25])) x <= x + ((feed | ir[24]) ? 24'd4 : 24'd1);
       if (state == S_MEM && ir[29:26] == D_LD) begin
         osr  <= ir[24] ? mem_dout : {24'd0, mem_dout[8*ldsel+:8]};
         ocnt <= width;
@@ -474,7 +486,7 @@ module vn_engine (
         if (n == 0 && c_fine) begin
           if (fine_ev) begin ev_v[0] <= 1'b1; ev_old[0] <= 1'b0; ev_p[0] <= fine_pol; ev_t[0] <= fine_t; end
         end else if (ce[n]) begin
-          ev_v[n] <= 1'b1; ev_old[n] <= 1'b0; ev_p[n] <= i_now[n]; ev_t[n] <= {now_m2, 6'd32};
+          ev_v[n] <= 1'b1; ev_old[n] <= 1'b0; ev_p[n] <= i_now[n]; ev_t[n] <= {now_m1, 6'd32};
         end
       end
 
@@ -485,5 +497,4 @@ module vn_engine (
         else if (pd_v) pd_e <= pd_e[23] ? pd_e + pd_p : pd_e - pd_p;
       end else pd_v <= 1'b0;
     end
-  wire _unused = &{1'b0, ctl[21]};
 endmodule
