@@ -1,0 +1,494 @@
+// SPDX-License-Identifier: Apache-2.0
+// Vernier engine: two cycles per instruction, every timed instruction lands
+// on a deadline held in 1/64ths of a clock.  See docs/isa.md.
+`default_nettype none
+module vn_engine (
+    input  wire        clk,
+    input  wire        rst_n,
+    input  wire [17:0] now,
+    input  wire        epoch,        // one pulse every 2^15 cycles, ages out old edges
+    // host
+    input  wire        run,
+    input  wire [7:0]  entry,
+    input  wire        clr_sticky,
+    output wire [31:0] status,
+    output wire [23:0] dbg_t,
+    // program / data memory
+    output reg         mem_en,
+    output reg         mem_we,
+    output reg  [8:0]  mem_addr,
+    output reg  [3:0]  mem_bm,
+    output reg  [31:0] mem_din,
+    input  wire [31:0] mem_dout,
+    // FIFOs
+    input  wire [31:0] tx_data,
+    input  wire        tx_empty,
+    output wire        tx_pop,
+    output reg  [31:0] rx_data,
+    output reg         rx_push,
+    input  wire        rx_full,
+    // pins
+    output reg  [3:0]  o_lvl,        // o_lvl[0]/o_frac go to the output line
+    output reg  [5:0]  o_frac,
+    output reg  [3:0]  o_oe,
+    output wire        fine_out,
+    input  wire [3:0]  i_now,        // synchronised level (newest usable)
+    input  wire [3:0]  i_prev,       // the same one cycle earlier
+    input  wire        fine_bit,
+    output wire [5:0]  fine_frac,
+    input  wire        fine_ev,
+    input  wire        fine_pol,
+    input  wire [23:0] fine_t,
+    // shared flags
+    input  wire [3:0]  flags,
+    output reg  [3:0]  flag_set,
+    output reg  [3:0]  flag_clr
+);
+  localparam S_HALT = 2'd0, S_FETCH = 2'd1, S_EXEC = 2'd2, S_MEM = 2'd3;
+
+  reg [1:0]  state;
+  reg [7:0]  pc, link;
+  reg [31:0] ir, osr, isr, crc, poly;
+  reg [15:0] c;
+  reg [23:0] x, y, t;
+  reg [21:0] p [0:3];
+  reg [21:0] ctl;
+  reg [5:0]  ocnt, icnt;
+  reg        st_late, st_stuff, st_mm, st_ovf, st_halted;
+  reg        lastb;
+  reg [1:0]  ldsel;
+
+  // ---- control register ------------------------------------------------------
+  wire [1:0] c_w     = ctl[1:0];            // 0: 8, 1: 16, 2/3: 32 bits
+  wire       c_msb   = ctl[2];
+  wire       c_nrzi  = ctl[3];
+  wire       c_inv   = ctl[4];
+  wire       c_stuff = ctl[5];
+  wire       c_same  = ctl[6];              // stuff after equal bits (CAN) / after ones (USB, HDLC)
+  wire       c_src   = ctl[7];              // CRC and stuffing follow 0: out, 1: in
+  wire       c_crc   = ctl[8];
+  wire       c_apull = ctl[9];
+  wire       c_apush = ctl[10];
+  wire       c_track = ctl[11];
+  wire       c_strict= ctl[12];
+  wire       c_cinv  = ctl[13];
+  assign     fine_out= ctl[14];
+  wire       c_fine  = ctl[15];             // pin i0 is read through the input line
+  wire       c_diff  = ctl[16];             // o1 is the complement of o0 for `out`
+  wire [1:0] c_gain  = ctl[18:17];
+  wire       c_lim5  = ctl[19];             // 5 instead of 6 bits before a stuff bit
+
+  wire [5:0] width = (c_w == 2'd0) ? 6'd8 : (c_w == 2'd1) ? 6'd16 : 6'd32;
+
+  wire       exec    = (state == S_EXEC) & run;
+
+  // ---- decode ----------------------------------------------------------------
+  wire       is_at   = ~ir[31];
+  wire       at_dir  = ir[30];
+  wire       is_br   = ir[31:30] == 2'b10;
+  wire       is_dat  = ir[31:30] == 2'b11;
+  wire [2:0] br      = ir[29:27];
+  wire [3:0] op      = ir[29:26];
+  localparam B_JMP = 3'd0, B_WAIT = 3'd1, B_WAITE = 3'd2, B_JEQ = 3'd3,
+             B_CALL = 3'd4, B_RET = 3'd5, B_FLAG = 3'd6, B_SYS = 3'd7;
+  localparam D_PULL = 4'd0, D_PUSH = 4'd1, D_LDI = 4'd2, D_ALU = 4'd3, D_LD = 4'd4, D_ST = 4'd5;
+
+  wire [3:0] at_mask = ir[21:18];
+  wire [3:0] at_val  = ir[17:14];
+  wire       at_out  = ir[13];
+  wire       at_in   = ir[12];
+  wire [1:0] at_ipin = ir[11:10];
+  wire       at_loop = ir[9];
+  wire       at_outn = ir[8];
+
+  // ---- deadline --------------------------------------------------------------
+  wire [7:0]  dfield = is_at ? ir[29:22] : ir[18:11];
+  wire [21:0] psel   = p[dfield[5:4]];
+  reg  [23:0] delta;
+  always @*
+    case (dfield[7:6])
+      2'b00: delta = {12'd0, dfield[5:0], 6'd0};
+      2'b01: delta = {15'd0, dfield[5:0], 3'd0};
+      2'b10: delta = {2'd0, psel >> dfield[3:1]};
+      default: delta = {2'd0, psel} + {{14{dfield[3]}}, dfield[3:0], 6'd0};
+    endcase
+  wire [23:0] tn   = t + delta;
+  wire [17:0] dn   = now - tn[23:6];        // 0: on time, positive: late
+  wire        due_now = ~dn[17];
+  wire        late    = due_now && (dn != 18'd0);
+
+  // ---- pins and events -------------------------------------------------------
+  reg  [3:0] ev_v, ev_p, ev_old;
+  reg [23:0] ev_t [0:3];
+  wire [3:0] ce = i_now ^ i_prev;           // coarse edge, seen this cycle
+  wire [17:0] now_m2 = now - 18'd2;
+  integer k, n;
+
+  // Does event descriptor d = {pin[2:0], type[2:0]} hold right now?
+  //   types 0 low, 1 high, 2 rise, 3 fall, 4 any edge; pins 4-7 are flags
+  reg [3:0] fresh;                          // stored edge is newer than T
+  reg [23:0] age;
+  always @* for (k = 0; k < 4; k = k + 1) begin
+      age = ev_t[k] - t;
+      fresh[k] = ev_v[k] & ~age[23] & (age != 24'd0);
+    end
+  function hit(input [2:0] pin, input [2:0] ty, input [3:0] lv, input [3:0] fl,
+               input [3:0] fr, input [3:0] pol);
+    if (pin[2]) hit = (fl[pin[1:0]] == ty[0]);
+    else case (ty)
+        3'd0:    hit = ~lv[pin[1:0]];
+        3'd1:    hit = lv[pin[1:0]];
+        3'd2:    hit = fr[pin[1:0]] & pol[pin[1:0]];
+        3'd3:    hit = fr[pin[1:0]] & ~pol[pin[1:0]];
+        default: hit = fr[pin[1:0]];
+      endcase
+  endfunction
+  wire       evA = hit(ir[26:24], ir[23:21], i_now, flags, fresh, ev_p);
+  wire       evB = hit(ir[20:18], ir[17:15], i_now, flags, fresh, ev_p);
+  wire [2:0] evpin  = evA ? ir[26:24] : ir[20:18];
+  wire [2:0] evtype = evA ? ir[23:21] : ir[17:15];
+  wire       evedge = ~evpin[2] & (evtype > 3'd1);
+  wire [23:0] evtime = evedge ? ev_t[evpin[1:0]] : {now, 6'd0};
+
+  // ---- serial datapath -------------------------------------------------------
+  reg  [2:0] runlen;
+  reg        runbit;
+  wire       due    = c_stuff && (runlen == (c_lim5 ? 3'd5 : 3'd6));
+  wire       sbitv  = c_same ? ~runbit : 1'b0;
+  wire       obit_r = c_msb ? ((c_w == 2'd0) ? osr[7] : (c_w == 2'd1) ? osr[15] : osr[31]) : osr[0];
+  wire       due_o  = due;
+  wire       skip   = due;                  // a stuff bit does not count as a loop pass
+  wire       obit   = due_o ? sbitv : obit_r;
+  wire       olvl   = (c_nrzi ? (obit ? o_lvl[0] : ~o_lvl[0]) : (obit ^ c_inv)) ^ at_outn;
+  wire       shifts_out = at_out & ~at_outn;
+  wire       o_starved = c_apull && (ocnt == 6'd0) && !due_o;
+
+  wire [31:0] wmask   = (c_w == 2'd0) ? 32'h000000ff : (c_w == 2'd1) ? 32'h0000ffff : 32'hffffffff;
+
+  // commit stage: what `in` sampled is consumed one cycle after the deadline
+  reg        cm_in, cm_due;
+  reg  [1:0] cm_pin;
+  reg  [5:0] cm_frac;
+  reg        lastraw, lastout;
+  assign     fine_frac = cm_frac;
+  wire       raw  = (cm_pin == 2'd0 && c_fine) ? fine_bit : i_prev[cm_pin];
+  wire       ibit = c_nrzi ? (raw == lastraw) : (raw ^ c_inv);
+
+  wire       fire_at;
+  wire       crc_step = c_crc & (c_src ? (cm_in & ~cm_due) : (fire_at & shifts_out & ~due_o));
+  wire       crc_bit  = c_src ? ibit : obit;
+  wire       trk_step = c_src ? cm_in : (fire_at & shifts_out);
+  wire       trk_bit  = c_src ? ibit : obit;
+  wire       cfb      = crc_bit ^ (c_msb ? crc[31] : crc[0]);
+  wire [31:0] crc_n   = c_msb ? ({crc[30:0], 1'b0} ^ (cfb ? poly : 32'd0))
+                              : ({1'b0, crc[31:1]} ^ (cfb ? poly : 32'd0));
+  wire [31:0] crc_al  = !c_msb ? crc : (c_w == 2'd0) ? {24'd0, crc[31:24]}
+                                     : (c_w == 2'd1) ? {16'd0, crc[31:16]} : crc;
+  wire [31:0] crc_out = (c_cinv ? ~crc_al : crc_al) & wmask;
+  wire [31:0] isr_n   = c_msb ? {isr[30:0], ibit}
+                              : (c_w == 2'd0) ? {24'd0, ibit, isr[7:1]}
+                              : (c_w == 2'd1) ? {16'd0, ibit, isr[15:1]} : {ibit, isr[31:1]};
+
+  // ---- branch conditions -----------------------------------------------------
+  reg cond;
+  always @*
+    case (ir[26:22])
+      5'd0:  cond = 1'b1;
+      5'd1:  cond = (c == 16'd0);
+      5'd2:  cond = (x == 24'd0);
+      5'd3:  cond = (y == 24'd0);
+      5'd4:  cond = i_now[0];
+      5'd5:  cond = i_now[1];
+      5'd6:  cond = i_now[2];
+      5'd7:  cond = i_now[3];
+      5'd8:  cond = tx_empty;
+      5'd9:  cond = rx_full;
+      5'd10: cond = ((isr & wmask) == crc_out);
+      5'd11: cond = st_stuff;
+      5'd12: cond = st_late;
+      5'd13: cond = lastb;
+      5'd14: cond = st_mm;
+      5'd15: cond = (ocnt == 6'd0);
+      5'd16: cond = flags[0];
+      5'd17: cond = flags[1];
+      5'd18: cond = flags[2];
+      5'd19: cond = flags[3];
+      5'd20: cond = (x[15:0] == y[15:0]);
+      5'd21: cond = due;
+      default: cond = 1'b0;
+    endcase
+  wire jeq = ((isr[7:0] ^ ir[26:19]) & ir[18:11]) == 8'd0;
+
+  // ---- ALU -------------------------------------------------------------------
+  function [31:0] rd(input [3:0] s);
+    case (s)
+      4'd0: rd = {16'd0, c};
+      4'd1: rd = {8'd0, x};
+      4'd2: rd = {8'd0, y};
+      4'd3: rd = osr;
+      4'd4: rd = {10'd0, p[0]};
+      4'd5: rd = {10'd0, p[1]};
+      4'd6: rd = {10'd0, p[2]};
+      4'd7: rd = {10'd0, p[3]};
+      4'd8: rd = {10'd0, ctl};
+      4'd9: rd = isr;
+      4'd12: rd = crc_out;
+      4'd13: rd = {8'd0, t};
+      default: rd = 32'd0;
+    endcase
+  endfunction
+  wire [3:0]  dsel = ir[25:22];
+  wire [31:0] srcv = rd(ir[21:18]);
+  wire [31:0] dstv = rd(dsel);
+  wire [31:0] opb  = ir[14] ? {{18{ir[13]}}, ir[13:0]} : srcv;
+  reg  [31:0] alu;
+  always @*
+    case (ir[17:15])
+      3'd0: alu = opb;
+      3'd1: alu = {8'd0, dstv[23:0] + opb[23:0]};
+      3'd2: alu = {8'd0, dstv[23:0] - opb[23:0]};
+      3'd3: alu = dstv & opb;
+      3'd4: alu = dstv | opb;
+      3'd5: alu = dstv ^ opb;
+      3'd6: alu = dstv >> 1;
+      default: alu = dstv << 1;
+    endcase
+  wire [31:0] wval = (op == D_LDI) ? {10'd0, ir[21:0]} : alu;
+  wire        regwr = exec & is_dat & (op == D_LDI || op == D_ALU);
+
+  // ---- sequencing ------------------------------------------------------------
+  assign fire_at = exec & is_at & due_now & ~(shifts_out & o_starved);
+  wire tmo  = ir[19] & due_now;
+  reg        done;                          // instruction completes this cycle
+  reg  [7:0] npc;
+  wire [7:0] pc1 = pc + 8'd1;
+  always @* begin
+    done = 1'b0;
+    npc  = pc1;
+    if (exec) begin
+      if (is_at) begin
+        done = fire_at;
+        if (at_loop && (skip || c != 16'd0)) npc = ir[7:0];
+      end else if (is_br)
+        case (br)
+          B_JMP:   begin done = 1'b1; if (cond ^ ir[21]) npc = ir[7:0]; end
+          B_WAIT:  begin done = evA | tmo; if (!evA) npc = ir[7:0]; end
+          B_WAITE: begin done = evA | evB; if (!evA) npc = ir[7:0]; end
+          B_JEQ:   begin done = 1'b1; if (jeq ^ ir[10]) npc = ir[7:0]; end
+          B_CALL:  begin done = 1'b1; npc = ir[7:0]; end
+          B_RET:   begin done = 1'b1; npc = link; end
+          B_FLAG:  done = 1'b1;
+          default: done = ir[26];           // sync; halt never completes
+        endcase
+      else
+        done = (op == D_PULL) ? (~tx_empty | ~ir[25]) : 1'b1;
+    end
+  end
+  wire halting = (exec & is_br & br == B_SYS & ~ir[26]) | (fire_at & late & c_strict);
+  wire is_ld = exec & is_dat & (op == D_LD);
+  wire is_st = exec & is_dat & (op == D_ST);
+
+  always @* begin
+    mem_en = 1'b0; mem_we = 1'b0; mem_addr = {1'b0, npc}; mem_bm = 4'hf;
+    mem_din = ir[24] ? isr : {4{isr[7:0]}};
+    if (state == S_MEM) begin
+      mem_en = 1'b1; mem_addr = {1'b0, pc};
+    end else if (is_ld | is_st) begin
+      mem_en = 1'b1; mem_we = is_st; mem_addr = x[10:2];
+      if (!ir[24]) mem_bm = 4'b0001 << x[1:0];
+    end else if (done & ~halting) mem_en = 1'b1;
+    else if (state == S_HALT && run && !st_halted) begin
+      mem_en = 1'b1; mem_addr = {1'b0, entry};
+    end
+  end
+
+  // FIFO refill in the gaps between instructions
+  wire do_pull  = exec & is_dat & (op == D_PULL) & ~tx_empty;
+  wire refill   = run & (state != S_HALT) & (state != S_MEM) & c_apull & (ocnt == 6'd0)
+                  & ~tx_empty & ~(exec & is_dat);
+  assign tx_pop = do_pull | refill;
+
+  // ---- clock recovery --------------------------------------------------------
+  // An edge on i0 should fall midway between two samples.  Reduce its phase
+  // modulo P0 and nudge T by a fraction of the error.
+  reg        pd_v;
+  reg [23:0] pd_e;
+  wire [23:0] pd_p = {2'd0, p[0]};
+  wire        ev0  = c_fine ? fine_ev : ce[0];
+  wire [23:0] ev0t = c_fine ? fine_t : {now_m2, 6'd32};
+  wire        pd_ok = pd_v & ~pd_e[23] & (pd_e < pd_p);
+  wire [23:0] pd_c  = pd_e - {1'b0, pd_p[23:1]};
+  wire [23:0] pd_adj = (c_gain == 2'd0) ? pd_c : (c_gain == 2'd1) ? {pd_c[23], pd_c[23:1]}
+                     : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]};
+
+  assign status = {st_halted, state, 5'd0, 3'd0, lastb, st_ovf, st_mm, st_stuff, st_late,
+                   8'd0, pc};
+  assign dbg_t = t;
+
+  // while waiting, T never falls more than 2^16 cycles behind, so that
+  // "newer than T" keeps its meaning however long the wire stays idle
+  wire [17:0] dn_age = now - t[23:6];
+  wire drag = (state == S_EXEC) & ~done & ~dn_age[17] & dn_age[16];
+  wire [23:0] t_base = (fire_at | (exec & is_br & br == B_WAIT & ~evA & tmo)) ? tn : t;
+
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) begin
+      state <= S_HALT; pc <= 8'd0; link <= 8'd0; ir <= 32'd0;
+      osr <= 32'd0; isr <= 32'd0; crc <= 32'd0; poly <= 32'd0;
+      c <= 16'd0; x <= 24'd0; y <= 24'd0; t <= 24'd0; ctl <= 22'd0;
+      p[0] <= 22'd0; p[1] <= 22'd0; p[2] <= 22'd0; p[3] <= 22'd0;
+      ocnt <= 6'd0; icnt <= 6'd0;
+      st_late <= 1'b0; st_stuff <= 1'b0; st_mm <= 1'b0; st_ovf <= 1'b0; st_halted <= 1'b0;
+      lastb <= 1'b0; lastraw <= 1'b1; lastout <= 1'b1;
+      runlen <= 3'd0; runbit <= 1'b0; ldsel <= 2'd0;
+      cm_in <= 1'b0; cm_due <= 1'b0; cm_pin <= 2'd0; cm_frac <= 6'd0;
+      o_lvl <= 4'hf; o_frac <= 6'd0; o_oe <= 4'd0;
+      ev_v <= 4'd0; ev_p <= 4'd0; ev_old <= 4'd0;
+      ev_t[0] <= 24'd0; ev_t[1] <= 24'd0; ev_t[2] <= 24'd0; ev_t[3] <= 24'd0;
+      flag_set <= 4'd0; flag_clr <= 4'd0;
+      rx_push <= 1'b0; rx_data <= 32'd0;
+      pd_v <= 1'b0; pd_e <= 24'd0;
+    end else begin
+      rx_push  <= 1'b0;
+      flag_set <= 4'd0;
+      flag_clr <= 4'd0;
+      cm_in    <= 1'b0;
+
+      // --- state
+      case (state)
+        S_HALT: if (run && !st_halted) begin
+            state <= S_FETCH; pc <= entry; t <= {now, 6'd0};
+            o_lvl <= 4'hf; o_oe <= 4'd0; ctl <= 22'd0; ocnt <= 6'd0; icnt <= 6'd0; ev_v <= 4'd0;
+          end
+        S_FETCH: begin ir <= mem_dout; state <= S_EXEC; end
+        S_EXEC: if (is_ld | is_st) begin state <= S_MEM; pc <= pc1; end
+                else if (done) begin state <= S_FETCH; pc <= npc; end
+        S_MEM: state <= S_FETCH;
+      endcase
+      if (halting) st_halted <= 1'b1;
+      if (halting || !run) begin
+        state <= S_HALT;
+        o_oe  <= 4'd0;                      // let go of every pin
+        o_lvl <= 4'hf;
+      end
+      if (!run) st_halted <= 1'b0;
+
+      // --- T
+      t <= t_base;
+      if (state == S_HALT) t <= {now, 6'd0};
+      if (drag) t[23:6] <= t[23:6] + 18'd1;
+      if (c_track & pd_ok) t <= t_base + pd_adj;
+      if (exec && is_br && ((br == B_WAIT && evA && ir[20]) ||
+                            (br == B_WAITE && done && ir[14]))) t <= evtime;
+      if (exec && is_br && br == B_SYS && ir[26]) t <= {now, 6'd0} + delta;
+      if (do_pull && ir[24]) t <= {now, 6'd0};
+
+      // --- timed pin action
+      if (fire_at) begin
+        if (late && !c_track) st_late <= 1'b1;
+        o_frac <= tn[5:0];
+        if (at_dir) o_oe <= (o_oe & ~at_mask) | (at_val & at_mask);
+        else        o_lvl <= (o_lvl & ~at_mask) | (at_val & at_mask);
+        if (at_out) begin
+          o_lvl[0] <= olvl;
+          if (c_diff) o_lvl[1] <= ~olvl;
+        end
+        if (shifts_out) begin
+          lastout <= obit;
+          if (!due_o) begin
+            osr  <= c_msb ? {osr[30:0], 1'b0} : {1'b0, osr[31:1]};
+            if (ocnt != 6'd0) ocnt <= ocnt - 6'd1;
+          end
+        end
+        cm_in   <= at_in;
+        cm_due  <= due;
+        cm_pin  <= at_ipin;
+        cm_frac <= tn[5:0];
+        if (at_loop && !skip && c != 16'd0) c <= c - 16'd1;
+      end
+
+      // --- commit of `in`
+      if (cm_in) begin
+        lastraw <= raw;
+        lastb   <= ibit;
+        if (ibit != lastout) st_mm <= 1'b1;
+        if (cm_due & c_src) begin
+          if (ibit != sbitv) st_stuff <= 1'b1;
+        end else begin
+          isr  <= isr_n;
+          icnt <= icnt + 6'd1;
+          if (c_apush && icnt + 6'd1 == width) begin
+            icnt <= 6'd0; rx_push <= ~rx_full; rx_data <= isr_n & wmask;
+            if (rx_full) st_ovf <= 1'b1;
+          end
+        end
+      end
+      if (crc_step) crc <= crc_n;
+      if (trk_step) begin
+        runbit <= trk_bit;
+        if (c_same) runlen <= (trk_bit == runbit && runlen != 3'd0) ? runlen + 3'd1 : 3'd1;
+        else        runlen <= trk_bit ? runlen + 3'd1 : 3'd0;
+      end
+
+      // --- FIFO and register writes
+      if (tx_pop) begin osr <= tx_data; ocnt <= width; end
+      if (exec && is_br && br == B_CALL) link <= pc1;
+      if (exec && is_br && br == B_FLAG) begin flag_set <= ir[26:23]; flag_clr <= ir[22:19]; end
+      if (exec && is_dat && op == D_PUSH) begin
+        rx_push <= ~rx_full;
+        if (rx_full) st_ovf <= 1'b1;
+        rx_data <= rd(ir[21:18]);
+        if (ir[25]) begin isr <= 32'd0; icnt <= 6'd0; end
+      end
+      if (regwr)
+        case (dsel)
+          4'd0: c <= wval[15:0];
+          4'd1: x <= wval[23:0];
+          4'd2: y <= wval[23:0];
+          4'd3: begin osr <= wval; ocnt <= width; end
+          4'd4: p[0] <= wval[21:0];
+          4'd5: p[1] <= wval[21:0];
+          4'd6: p[2] <= wval[21:0];
+          4'd7: p[3] <= wval[21:0];
+          4'd8: begin ctl <= wval[21:0]; runlen <= 3'd0; end
+          4'd9: begin isr <= wval; icnt <= 6'd0; end
+          4'd10: poly[31:16] <= wval[15:0];
+          4'd11: poly[15:0] <= wval[15:0];
+          4'd12: crc <= {32{wval[0]}};
+          4'd13: t <= wval[23:0];
+          4'd14: begin st_late <= st_late & ~wval[0]; st_stuff <= st_stuff & ~wval[1];
+                       st_mm <= st_mm & ~wval[2]; st_ovf <= st_ovf & ~wval[3]; end
+          default: ;
+        endcase
+      if ((is_ld | is_st) && ir[25]) x <= x + (ir[24] ? 24'd4 : 24'd1);
+      if (state == S_MEM && ir[29:26] == D_LD) begin
+        osr  <= ir[24] ? mem_dout : {24'd0, mem_dout[8*ldsel+:8]};
+        ocnt <= width;
+      end
+      if (is_ld) ldsel <= x[1:0];
+      if (clr_sticky) begin st_late <= 1'b0; st_stuff <= 1'b0; st_mm <= 1'b0; st_ovf <= 1'b0; end
+
+      // --- edge store: newest edge per pin, forgotten after 2^15..2^16 cycles
+      for (n = 0; n < 4; n = n + 1) begin
+        if (epoch) begin
+          ev_old[n] <= 1'b1;
+          if (ev_old[n]) ev_v[n] <= 1'b0;
+        end
+        if (exec && is_br && done && evedge && evpin[1:0] == n[1:0] &&
+            (br == B_WAIT && evA || br == B_WAITE)) ev_v[n] <= 1'b0;
+        if (n == 0 && c_fine) begin
+          if (fine_ev) begin ev_v[0] <= 1'b1; ev_old[0] <= 1'b0; ev_p[0] <= fine_pol; ev_t[0] <= fine_t; end
+        end else if (ce[n]) begin
+          ev_v[n] <= 1'b1; ev_old[n] <= 1'b0; ev_p[n] <= i_now[n]; ev_t[n] <= {now_m2, 6'd32};
+        end
+      end
+
+      // --- phase detector
+      if (c_track) begin
+        if (ev0) begin pd_v <= 1'b1; pd_e <= ev0t - t; end
+        else if (pd_ok) pd_v <= 1'b0;
+        else if (pd_v) pd_e <= pd_e[23] ? pd_e + pd_p : pd_e - pd_p;
+      end else pd_v <= 1'b0;
+    end
+  wire _unused = &{1'b0, ctl[21:20]};
+endmodule

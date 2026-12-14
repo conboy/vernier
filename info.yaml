@@ -1,0 +1,52 @@
+# Tiny Tapeout project information
+project:
+  title:        "Vernier: a protocol engine with sub-clock time"
+  author:       "conboy"
+  discord:      ""
+  description:  "Four programmable protocol engines that keep time in 1/64ths of a clock cycle, with delay lines to place and timestamp edges about 0.4 ns apart"
+  language:     "Verilog"
+  clock_hz:     60000000
+
+  tiles: "8x4"          # 1724.16 x 710.64 um
+
+  top_module:  "tt_um_conboy_vernier"
+
+  source_files:
+    - "project.v"
+    - "vn_engine.v"
+    - "vn_lines.v"
+    - "vn_mem.v"
+    - "vn_fifo.v"
+    - "vn_spi.v"
+    - "sram_bb.v"
+
+pinout:
+  ui[0]: "in 8"
+  ui[1]: "in 9"
+  ui[2]: "in 10"
+  ui[3]: "in 11"
+  ui[4]: "in 12"
+  ui[5]: "host SCK"
+  ui[6]: "host CS_N"
+  ui[7]: "host MOSI"
+
+  uo[0]: "out 8"
+  uo[1]: "out 9"
+  uo[2]: "out 10"
+  uo[3]: "out 11"
+  uo[4]: "out 12"
+  uo[5]: "out 13"
+  uo[6]: "host IRQ (receive data waiting)"
+  uo[7]: "host MISO"
+
+  uio[0]: "io 0"
+  uio[1]: "io 1"
+  uio[2]: "io 2"
+  uio[3]: "io 3"
+  uio[4]: "io 4"
+  uio[5]: "io 5"
+  uio[6]: "io 6"
+  uio[7]: "io 7"
+
+# Do not change!
+yaml_version: 6
