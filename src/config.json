@@ -69,6 +69,13 @@
     }
   },
 
+  "//": "The macro abstract leaves gaps in its Metal2-4 blockage. The global router takes them for tracks, and the detailed router then shorts thousands of wires against the array and its power stripes: keep signals off the macros, except along the pin edge.",
+  "ROUTING_OBSTRUCTIONS": [
+    "Metal2 3.36 3.78 1274.24 190.0",
+    "Metal3 3.36 3.78 1274.24 190.0",
+    "Metal4 3.36 3.78 1274.24 190.0"
+  ],
+
   "//": "The SRAM has two supply rails (VDD!, VDDARRAY!) and one ground rail (VSS!).",
   "PDN_MACRO_CONNECTIONS": [
     ".*u_sram VPWR VGND VDD! VSS!",
