@@ -4,11 +4,12 @@
 ;   (8 * 680 + 3 * 681) / 11 = 680.2727 units,  wanted 680.2721.
 ; Queue NRZI cells, 32 per word, LSB first: a 0 is an edge (sw/vernier/spdif.py).
 .pin o0 = uio0
-    ctl w32 lsb nrzi fineout autopull
+    ctl w32 lsb
     ldi p0, 680 / 64
     ldi p1, 681 / 64
     at +0 oe0=1
     pull block sync
+    ctl w32 lsb nrzi fineout autopull   ; after the first pull, which it would race
     at +20
 cell:
     at +p0 out
