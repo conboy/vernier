@@ -382,3 +382,187 @@ async def ps2_send(clk, data, value, q=20):
         await Timer(2 * q, "us")
         clk.pull(1)
         await Timer(q, "us")
+
+
+def can_crc(bits):
+    c = 0
+    for b in bits:
+        c = (c << 1 & 0x7FFF) ^ (0x4599 if (c >> 14 ^ b) & 1 else 0)
+    return c
+
+
+def can_bits(ident, data, rtr=0):
+    """Start of frame to end of data, unstuffed."""
+    f = lambda v, n: [v >> i & 1 for i in range(n - 1, -1, -1)]
+    return [0] + f(ident, 11) + [rtr, 0, 0] + f(len(data), 4) + [b for x in data for b in f(x, 8)]
+
+
+def can_stuff(bits):
+    out, run = [], 0
+    for b in bits:
+        run = run + 1 if out and out[-1] == b else 1
+        out.append(b)
+        if run == 5:
+            out.append(1 - b)
+            run = 1
+    return out
+
+
+class CanBus:
+    """Wired-AND bus between the chip's TXD/RXD and any number of model nodes."""
+    def __init__(self, dut, txd, rxd, delay_ns=60):
+        self.dut, self.txd, self.rxd, self.delay, self.nodes = dut, txd, rxd, delay_ns, []
+        self.v = 1
+        self.ev = cocotb.triggers.Event()
+
+    def update(self):
+        v = self.txd.v
+        for n in self.nodes:
+            v &= n.tx
+        if v != self.v:
+            self.v = v
+            self.ev.set()
+            self.ev.clear()
+
+            async def put():
+                await Timer(self.delay, "ns")
+                self.rxd.drive(v)
+            cocotb.start_soon(put())
+
+    async def run(self):
+        self.rxd.drive(1)
+        while True:
+            await Edge(self.dut.pad)
+            await Timer(1, "ps")
+            self.update()
+
+
+class CanNode:
+    """Bit-level CAN node with its own clock error; hard sync plus edge resync."""
+    def __init__(self, bus, bit_ns):
+        self.bus, self.bit, self.tx = bus, bit_ns, 1
+        self.got, self.err, self.queue, self.sent, self.lost = [], [], [], 0, 0
+        bus.nodes.append(self)
+
+    def drive(self, b):
+        self.tx = b
+        self.bus.update()
+
+    async def _wait(self, until_t):
+        if until_t > now():
+            await Timer(round((until_t - now()) * 1000), "ps")
+
+    async def run(self):
+        idle_since = now()
+        while True:
+            # bus idle for 11 bits, or a falling edge starts a frame
+            sending = None
+            while self.bus.v:
+                if self.queue and now() - idle_since > 11 * self.bit:
+                    sending = can_stuff_full(*self.queue[0])
+                    break
+                await First(self.bus.ev.wait(), Timer(round(self.bit * 250), "ps"))
+            t = now()
+            rx, raw, want, n = [], [], None, 0
+            while True:
+                while now() < t - .001:         # rest of the last bit; an early edge starts the next one
+                    last = self.bus.v
+                    await First(self.bus.ev.wait(), Timer(max(1, round((t - now()) * 1000)), "ps"))
+                    if last == 1 and self.bus.v == 0 and not sending:
+                        t = now()
+                if sending and n < len(sending):
+                    self.drive(sending[n])
+                elif sending is not None:
+                    self.drive(1)
+                # until the sample point, resynchronise on recessive-to-dominant edges
+                sp = t + .75 * self.bit
+                while now() < sp - .001:
+                    last = self.bus.v
+                    await First(self.bus.ev.wait(), Timer(max(1, round((sp - now()) * 1000)), "ps"))
+                    if last == 1 and self.bus.v == 0 and n and not sending:
+                        e = max(-.1 * self.bit, min(.1 * self.bit, now() - t))
+                        t, sp = t + e, sp + e
+                b = self.bus.v
+                raw.append(b)
+                if sending and n < len(sending) and b != sending[n]:
+                    if sending[n] == 1:
+                        self.lost += 1
+                        sending = None          # carry on as a receiver
+                    else:
+                        self.err.append("bit")
+                        sending = None
+                n += 1
+                t += self.bit
+                # destuff what we have
+                if want is None or len(rx) < want:
+                    run = raw[-6:-1]
+                    if len(raw) > 5 and len(set(run)) == 1 and not self._was_stuff(raw[:-1]):
+                        if b == run[0]:
+                            self.err.append("stuff")
+                            break
+                    else:
+                        rx.append(b)
+                    if len(rx) == 19:
+                        want = 19 + 8 * min(8, int("".join(map(str, rx[15:19])), 2)) + 15
+                    if want and len(rx) == want:
+                        tail = raw[-5:]
+                        pend = len(set(tail)) == 1 and not self._was_stuff(raw)
+                        if pend:
+                            if sending:
+                                self.drive(sending[n])
+                            await self._wait(t + .75 * self.bit)
+                            raw.append(self.bus.v)
+                            t += self.bit
+                            n += 1
+                        ok = can_crc(rx[:-15]) == int("".join(map(str, rx[-15:])), 2)
+                        if not ok:
+                            self.err.append("crc")
+                            break
+                        if sending:
+                            await self._wait(t)
+                            self.drive(1)
+                        await self._wait(t + .75 * self.bit)
+                        if self.bus.v != 1:
+                            self.err.append("delimiter")
+                        t += self.bit
+                        await self._wait(t)
+                        if sending is None:
+                            self.drive(0)
+                        else:
+                            self.drive(1)
+                        await self._wait(t + .75 * self.bit)
+                        ack = self.bus.v == 0
+                        await self._wait(t + self.bit)
+                        self.drive(1)
+                        if sending is not None:
+                            if ack:
+                                self.sent += 1
+                                self.queue.pop(0)
+                            else:
+                                self.err.append("noack")
+                        else:
+                            d = rx[19:-15]
+                            self.got.append((int("".join(map(str, rx[1:12])), 2),
+                                             bytes(int("".join(map(str, d[i:i + 8])), 2) for i in range(0, len(d), 8))))
+                        break
+            self.drive(1)
+            idle_since = now()
+            await Timer(round(self.bit * 3000), "ps")
+
+    @staticmethod
+    def _was_stuff(raw):
+        """Is the last bit of raw a stuff bit, so that a new run starts with it?"""
+        run, last, stuff, i = 0, None, False, 0
+        for b in raw:
+            if run == 5:
+                run, last, stuff = 1, b, True
+                continue
+            run = run + 1 if b == last else 1
+            last, stuff = b, False
+        return run != 5
+
+
+def can_stuff_full(ident, data):
+    b = can_bits(ident, data)
+    c = can_crc(b)
+    return can_stuff(b + [c >> i & 1 for i in range(14, -1, -1)])

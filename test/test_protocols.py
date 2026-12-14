@@ -113,3 +113,59 @@ async def ps2(dut):
     assert [x >> 5 for x in await v.recv(1, 2)] == [frame(0xE0), frame(0x75)]
     await Timer(1000, "us")
     assert out == [0x1C, 0xF0, 0x1C] and not log, (out, log)
+
+
+def can_frame(ident, data):
+    b = can_bits(ident, data)
+    b += [0] * (-len(b) % 32)
+    return len(can_bits(ident, data)) - 1, [int("".join(map(str, b[i:i + 32])), 2) for i in range(0, len(b), 32)]
+
+
+@cocotb.test()
+async def can(dut):
+    """A node on two engines: send, receive, acknowledge, lose arbitration and retry."""
+    v = await setup(dut)
+    await v.load(0, fw("can_tx"))
+    await v.load(1, fw("can_rx"))
+    bus = CanBus(dut, Pad(dut, 0), Pad(dut, 1))
+    cocotb.start_soon(bus.run())
+    node = CanNode(bus, 2000 * 1.004)               # 0.4 % fast clock on the other side
+    cocotb.start_soon(node.run())
+    await v.start(0, 1)
+
+    async def rx():
+        h = (await v.recv(1))[0]
+        n = h & 15
+        w = await v.recv(1, (n + 3) // 4) if n else []
+        st = (await v.recv(1))[0]
+        raw = b"".join(x.to_bytes(4, "big") for x in w[:n // 4])
+        if n % 4:
+            raw += (w[-1] & (1 << 8 * (n % 4)) - 1).to_bytes(n % 4, "big")
+        return h >> 7 & 0x7FF, raw, st
+
+    async def tx(ident, data):
+        n, words = can_frame(ident, data)
+        await v.data(0, 128, *words)
+        await v.send(0, 128 * 4 << 8 | n)
+    frames = [(0x123, bytes([0xDE, 0xAD, 0xBE, 0xEF, 1])), (0x000, bytes(8)), (0x7FF, b"\xff" * 4), (0x555, b"")]
+    for f in frames:
+        await tx(*f)
+        assert (await v.recv(0))[0] == 1, node.err
+        assert node.got[-1] == f, (node.got, node.err)
+        assert await rx() == (*f, 1)                # our receiver hears our own frame
+    node.queue.append((0x2A5, b"\x00\x00\x00\x00\x55\xF8"))
+    assert await rx() == (0x2A5, b"\x00\x00\x00\x00\x55\xF8", 1)
+    await Timer(5, "us")
+    assert node.sent == 1, node.err
+    # both start together; the lower identifier wins and the chip tries again
+    await Timer(30, "us")
+    n, words = can_frame(0x301, b"\x11\x22")
+    await v.data(0, 128, *words)
+    node.queue += [(0x300, b"\x33")]
+    await until(dut, Pad(dut, 1), 0)
+    await v.send(0, 128 * 4 << 8 | n)
+    node.queue += [(0x2FF, b"\x44")]
+    assert await rx() == (0x300, b"\x33", 1)
+    a, b = await rx(), await rx()
+    assert a == (0x2FF, b"\x44", 1) and b == (0x301, b"\x11\x22", 1), (a, b, node.err)
+    assert (await v.recv(0))[0] == 1 and not node.err, node.err
