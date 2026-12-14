@@ -34,20 +34,40 @@ module vn_mux4 (input wire [3:0] d, input wire [1:0] s, output wire x);
 `endif
 endmodule
 
+// Select buffer.  The selectors are off limits to the resizer, so their
+// select pins get a driver here.
+module vn_sbuf (input wire a, output wire x);
+`ifdef SIM_RTL
+  assign x = a;
+`elsif FORMAL
+  assign x = a;
+`else
+  (* keep *) sg13cmos5l_buf_2 u_sb (.A(a), .X(x));
+`endif
+endmodule
+
 // Balanced 64:1 selector, same number of cells on every path.
 module vn_mux64 (input wire [63:0] d, input wire [5:0] s, output wire x);
   wire [15:0] a;
   wire [3:0]  b;
+  wire [7:0]  sa;                           // s[1:0], four copies
+  wire [3:0]  sb;                           // s[5:2]
   genvar i;
   generate
+    for (i = 0; i < 8; i = i + 1) begin : g_sa
+      vn_sbuf u (.a(s[i%2]), .x(sa[i]));
+    end
+    for (i = 0; i < 4; i = i + 1) begin : g_sb
+      vn_sbuf u (.a(s[i+2]), .x(sb[i]));
+    end
     for (i = 0; i < 16; i = i + 1) begin : g_a
-      vn_mux4 m (.d(d[4*i+:4]), .s(s[1:0]), .x(a[i]));
+      vn_mux4 m (.d(d[4*i+:4]), .s(sa[2*(i/4)+:2]), .x(a[i]));
     end
     for (i = 0; i < 4; i = i + 1) begin : g_b
-      vn_mux4 m (.d(a[4*i+:4]), .s(s[3:2]), .x(b[i]));
+      vn_mux4 m (.d(a[4*i+:4]), .s(sb[1:0]), .x(b[i]));
     end
   endgenerate
-  vn_mux4 m_c (.d(b), .s(s[5:4]), .x(x));
+  vn_mux4 m_c (.d(b), .s(sb[3:2]), .x(x));
 endmodule
 
 // Output line: places an edge `frac`/64 of a cycle after a clock edge.
@@ -135,7 +155,7 @@ module vn_inline (
   assign snap = s2;
 
   // (a) the level at `sfrac`
-  wire [14:0] sprod = (7'd64 - {1'b0, sfrac}) * n_rise + 15'd128;
+  wire [14:0] sprod = {8'd0, 7'd64 - {1'b0, sfrac}} * {7'd0, n_rise} + 15'd128;
   wire [5:0]  sidx  = sprod[14] ? 6'd63 : sprod[13:8];
   assign sbit = s2[sidx];
 

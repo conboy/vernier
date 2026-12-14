@@ -89,7 +89,6 @@
   "//": "OpenROAD in LibreLane 3.1.0rc1 reports the stripes crossing that same LEF obstruction as shorts (PSM-0069)",
   "//": "and stops, also on the unmodified Tiny Tapeout SRAM example. scripts/check_sram_power.py checks the GDS instead.",
   "RUN_IRDROP_REPORT": 0,
-  "RUN_IRDROP_REPORT": 0,
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
