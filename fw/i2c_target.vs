@@ -49,6 +49,7 @@ put:
     jmp read
 
 get:                         ; eight bits into ISR, or leave on start / stop
+    ldi isr, 0
     ldi c, 7
 getbit:
     either i1 low / i0 edge -> cond

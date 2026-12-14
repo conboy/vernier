@@ -220,26 +220,13 @@ module vn_engine (
   wire jeq = ((isr[7:0] ^ ir[26:19]) & ir[18:11]) == 8'd0;
 
   // ---- ALU -------------------------------------------------------------------
-  function [31:0] rd(input [3:0] s);
-    case (s)
-      4'd0: rd = {16'd0, c};
-      4'd1: rd = {8'd0, x};
-      4'd2: rd = {8'd0, y};
-      4'd3: rd = osr;
-      4'd4: rd = {10'd0, p[0]};
-      4'd5: rd = {10'd0, p[1]};
-      4'd6: rd = {10'd0, p[2]};
-      4'd7: rd = {10'd0, p[3]};
-      4'd8: rd = {10'd0, ctl};
-      4'd9: rd = isr;
-      4'd12: rd = crc_out;
-      4'd13: rd = {8'd0, t};
-      default: rd = 32'd0;
-    endcase
-  endfunction
+  // sixteen readable registers, as one flat bus so both read ports see every change
+  wire [511:0] regs = {32'd0, 32'd0, {8'd0, t}, crc_out, 32'd0, 32'd0, isr, {10'd0, ctl},
+                       {10'd0, p[3]}, {10'd0, p[2]}, {10'd0, p[1]}, {10'd0, p[0]},
+                       osr, {8'd0, y}, {8'd0, x}, {16'd0, c}};
   wire [3:0]  dsel = ir[25:22];
-  wire [31:0] srcv = rd(ir[21:18]);
-  wire [31:0] dstv = rd(dsel);
+  wire [31:0] srcv = regs[{ir[21:18], 5'd0} +: 32];
+  wire [31:0] dstv = regs[{dsel, 5'd0} +: 32];
   wire [31:0] opb  = ir[14] ? {{18{ir[13]}}, ir[13:0]} : srcv;
   reg  [31:0] alu;
   always @*
@@ -437,7 +424,7 @@ module vn_engine (
       if (exec && is_dat && op == D_PUSH) begin
         rx_push <= ~rx_full;
         if (rx_full) st_ovf <= 1'b1;
-        rx_data <= rd(ir[21:18]);
+        rx_data <= srcv;
         if (ir[25]) begin isr <= 32'd0; icnt <= 6'd0; end
       end
       if (regwr)
