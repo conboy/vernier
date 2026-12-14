@@ -215,6 +215,7 @@ module vn_engine (
       5'd19: cond = flags[3];
       5'd20: cond = (x[15:0] == y[15:0]);
       5'd21: cond = due;
+      5'd22: cond = ~(i_now[0] | i_now[1]);   // single-ended zero
       default: cond = 1'b0;
     endcase
   wire jeq = ((isr[7:0] ^ ir[26:19]) & ir[18:11]) == 8'd0;
@@ -437,7 +438,7 @@ module vn_engine (
           4'd5: p[1] <= wval[21:0];
           4'd6: p[2] <= wval[21:0];
           4'd7: p[3] <= wval[21:0];
-          4'd8: begin ctl <= wval[21:0]; runlen <= 3'd0; end
+          4'd8: begin ctl <= wval[21:0]; if (!c_stuff) runlen <= 3'd0; end
           4'd9: begin isr <= wval; icnt <= 6'd0; end
           4'd10: poly[31:16] <= wval[15:0];
           4'd11: poly[15:0] <= wval[15:0];

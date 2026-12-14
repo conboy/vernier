@@ -213,3 +213,172 @@ async def i2c_eeprom(dut, scl, sda, addr, mem, log, stretch_ns=0):
                         sda.pull(1)
                         state = "idle"
                         break
+
+
+class JtagTap:
+    """IEEE 1149.1 TAP with a 4-bit IR, a 32-bit IDCODE and an 8-bit scratch register."""
+    NEXT = {"TLR": ("RTI", "TLR"), "RTI": ("RTI", "DRS"), "DRS": ("CDR", "IRS"), "CDR": ("SDR", "E1D"),
+            "SDR": ("SDR", "E1D"), "E1D": ("PDR", "UDR"), "PDR": ("PDR", "E2D"), "E2D": ("SDR", "UDR"),
+            "UDR": ("RTI", "DRS"), "IRS": ("CIR", "TLR"), "CIR": ("SIR", "E1I"), "SIR": ("SIR", "E1I"),
+            "E1I": ("PIR", "UIR"), "PIR": ("PIR", "E2I"), "E2I": ("SIR", "UIR"), "UIR": ("RTI", "DRS")}
+
+    def __init__(self, dut, tck, tms, tdi, tdo, idcode):
+        self.dut, self.p, self.id = dut, (tck, tms, tdi, tdo), idcode
+        self.state, self.ir, self.scratch, self.sh, self.n = "TLR", 0b0001, 0, 0, 1
+        self.setup = []
+
+    async def run(self):
+        tck, tms, tdi, tdo = self.p
+        while True:
+            await until(self.dut, tck, 0)
+            await Timer(8, "ns")
+            tdo.drive(self.sh & 1 if self.state in ("SDR", "SIR") else None)
+            await until(self.dut, tck, 1)
+            m, d, s = tms.v, tdi.v, self.state
+            if s == "TLR":
+                self.ir = 1
+            elif s == "CDR":
+                self.sh, self.n = {1: (self.id, 32), 2: (self.scratch, 8)}.get(self.ir, (0, 1))
+            elif s == "CIR":
+                self.sh, self.n = 0b0101, 4
+            elif s in ("SDR", "SIR"):
+                self.sh = self.sh >> 1 | d << self.n - 1
+            self.state = self.NEXT[s][m]
+            if self.state == "UIR":
+                self.ir = self.sh
+            if self.state == "UDR" and self.ir == 2:
+                self.scratch = self.sh
+
+
+async def swd_target(dut, clk, dio, regs, log):
+    """ADIv5 SW-DP, seen from the wire: `regs` maps (APnDP, A) to values."""
+    async def rise():
+        await until(dut, clk, 0)
+        await until(dut, clk, 1)
+        return dio.v
+
+    async def put(bits):
+        for b in bits:
+            dio.drive(b)                        # changes just after a rising edge
+            await rise()
+    ones = 0
+    while True:
+        b = await rise()
+        if b:
+            ones += 1
+            if ones < 50:
+                # a start bit after idle
+                r = [1] + [await rise() for _ in range(7)]
+                if all(r):
+                    ones = 8
+                    while await rise():
+                        ones += 1
+                    log.append(("reset", ones))
+                    ones = 0
+                    continue
+                _, ap, rnw, a2, a3, par, stop, park = r
+                if (ap + rnw + a2 + a3) % 2 != par or stop or not park:
+                    log.append(("bad", r))
+                    ones = 0
+                    continue
+                key = (ap, a3 << 3 | a2 << 2)
+                await Timer(10, "ns")
+                await rise()                    # turnaround
+                await Timer(10, "ns")
+                if key not in regs:
+                    await put([0, 0, 1])        # FAULT
+                    dio.drive(None)
+                    await rise()                # turnaround
+                elif rnw:
+                    v = regs[key]
+                    d = [v >> i & 1 for i in range(32)]
+                    await put([1, 0, 0] + d + [sum(d) % 2])
+                    dio.drive(None)
+                    await rise()                # turnaround
+                    log.append(("read", key))
+                else:
+                    await put([1, 0, 0])
+                    dio.drive(None)
+                    await rise()
+                    d = [await rise() for _ in range(33)]
+                    v = sum(x << i for i, x in enumerate(d[:32]))
+                    log.append(("write", key, v, sum(d) % 2 == 0))
+                    if sum(d) % 2 == 0:
+                        regs[key] = v
+                ones = 0
+        else:
+            ones = 0
+
+
+async def ws2812_chain(dut, pin, out, log, lat_ns=250000):
+    """Decodes pixels and checks the datasheet's +-150 ns windows."""
+    bits = []
+    while True:
+        r = await until(dut, pin, 1)
+        f = await until(dut, pin, 0)
+        hi = f - r
+        b = int(hi > 600)
+        if not (250 <= hi <= 550 or 650 <= hi <= 950):
+            log.append(f"high {hi:.0f}")
+        bits.append(b)
+        n = await until(dut, pin, 1, timeout_ns=lat_ns)
+        if n is None:
+            out.append([int("".join(map(str, bits[i:i + 24])), 2) for i in range(0, len(bits), 24)])
+            bits = []
+        elif not 1100 <= n - r <= 1400:
+            log.append(f"period {n - r:.0f}")
+
+
+async def onewire_device(dut, pin, reply, got):
+    """DS18B20-like: presence, receives one command byte, then answers with `reply`."""
+    while True:
+        f = await until(dut, pin, 0)
+        r = await until(dut, pin, 1)
+        if r - f < 450e3:
+            continue
+        await Timer(30, "us")
+        pin.pull(0)
+        await Timer(120, "us")
+        pin.pull(1)
+        await until(dut, pin, 1)
+        v = 0
+        for i in range(8):
+            await until(dut, pin, 0)
+            await Timer(30, "us")
+            v |= pin.v << i
+            await until(dut, pin, 1)
+        got.append(v)
+        for byte in reply:
+            for i in range(8):
+                await until(dut, pin, 0)
+                if not byte >> i & 1:
+                    pin.pull(0)
+                    await Timer(30, "us")
+                    pin.pull(1)
+                await until(dut, pin, 1)
+
+
+async def ps2_listen(dut, clk, data, out, log):
+    while True:
+        bits, t = [], None
+        for _ in range(11):
+            f = await until(dut, clk, 0)
+            bits.append(data.v)
+            if t and not 60e3 <= f - t <= 100e3:
+                log.append(f"clock period {f - t:.0f}")
+            t = f
+            await until(dut, clk, 1)
+        ok = bits[0] == 0 and bits[10] == 1 and sum(bits[1:10]) % 2 == 1
+        out.append(sum(b << i for i, b in enumerate(bits[1:9])) if ok else None)
+
+
+async def ps2_send(clk, data, value, q=20):
+    bits = [0] + [value >> i & 1 for i in range(8)]
+    bits += [1 - sum(bits) % 2, 1]
+    for b in bits:
+        data.pull(b)
+        await Timer(q, "us")
+        clk.pull(0)
+        await Timer(2 * q, "us")
+        clk.pull(1)
+        await Timer(q, "us")

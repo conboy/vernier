@@ -24,7 +24,7 @@ REGS = {"c": 0, "x": 1, "y": 2, "osr": 3, "p0": 4, "p1": 5, "p2": 6, "p3": 7, "c
 FIXED = {"p0", "p1", "p2", "p3", "t"}            # immediates given in cycles, stored in 1/64 cycles
 CONDS = {"cz": 1, "xz": 2, "yz": 3, "i0": 4, "i1": 5, "i2": 6, "i3": 7, "txe": 8, "rxf": 9, "crcok": 10,
          "stufferr": 11, "late": 12, "last": 13, "mismatch": 14, "oe": 15, "f0": 16, "f1": 17, "f2": 18,
-         "f3": 19, "xy": 20, "due": 21}
+         "f3": 19, "xy": 20, "due": 21, "se0": 22}
 EVENTS = {"low": 0, "high": 1, "rise": 2, "fall": 3, "edge": 4}
 ALU = {"mov": 0, "add": 1, "sub": 2, "and": 3, "or": 4, "xor": 5, "shr": 6, "shl": 7}
 CTL = {"w8": 0, "w16": 1, "w32": 2, "lsb": 0, "msb": 1 << 2, "nrzi": 1 << 3, "inv": 1 << 4, "stuff": 1 << 5,
