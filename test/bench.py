@@ -88,6 +88,13 @@ async def setup(dut, spi_half=50, cal=True, phase=0):
     return v
 
 
+async def on_time(v):
+    """No engine that ran has missed a deadline."""
+    for e in range(3):
+        s = await v.status(e)
+        assert not s.late and not s.overflow, (e, s)
+
+
 class Pad:
     """One bidirectional pad, seen from outside. Open drain or driven."""
     def __init__(self, dut, n):

@@ -12,7 +12,7 @@
 .pin i1 = uio5
     ctl w16 msb
     ldi p0, HALF
-    at +0 oe0=1 oe1=1
+    at now oe0=1 oe1=1
 next:
     pull block sync
     mov y, osr

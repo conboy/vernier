@@ -7,7 +7,7 @@
 .pin i0 = uio5
     ctl w16 lsb
     ldi p0, 20 * US          ; a quarter of an 80 us bit (12.5 kHz)
-    at +0 oe0=1 oe1=1
+    at now oe0=1 oe1=1
 next:
     pull block
     ldi c, 10

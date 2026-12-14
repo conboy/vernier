@@ -7,7 +7,7 @@
 .pin o0 = uio0               ; D
 .pin i0 = uio0
     ctl fineout finein
-    at +0 o0=0
+    at now o0=0
     at +2 oe0=1
 shot:
     pull block

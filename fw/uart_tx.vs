@@ -4,7 +4,7 @@
 .pin o0 = uio0
     ctl w8 lsb fineout
     ldi p0, BIT
-    at +0 oe0=1
+    at now oe0=1
 next:
     pull block sync
     at +6 o0=0               ; start bit

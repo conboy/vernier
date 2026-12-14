@@ -7,7 +7,7 @@
 .pin i0 = uio4
 .pin i1 = uio5               ; SCL
     ctl w8 msb
-    at +0 oe0=1
+    at now oe0=1
 idle:
     wait i0 fall             ; SDA falls ...
     jmp !i1 idle             ; ... while SCL is high: start

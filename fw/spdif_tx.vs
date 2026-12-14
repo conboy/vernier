@@ -7,7 +7,7 @@
     ctl w32 lsb
     ldi p0, 680 / 64
     ldi p1, 681 / 64
-    at +0 oe0=1
+    at now oe0=1
     pull block sync
     ctl w32 lsb nrzi fineout autopull   ; after the first pull, which it would race
     at +20

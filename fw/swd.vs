@@ -8,7 +8,7 @@
 .pin i0 = uio4
     ctl w32 lsb
     ldi p0, HALF
-    at +0 o1=0
+    at now o1=0
     at +2 oe0=1 oe1=1
 next:
     pull block sync
@@ -28,16 +28,22 @@ req:
     ctl w8 lsb
     ldi isr, 0
     ldi c, 2
+    at +p0+4 o1=0            ; the clock may rest high while the engine gets ready
+    jmp ackhi
 ack:
     at +p0 o1=0
+ackhi:
     at +p0 o1=1 in loop ack
     push isr
     jne 0x20/0xe0 fail
     ctl w32 lsb
     jmp yz write
     ldi c, 31
+    at +p0+6 o1=0
+    jmp readhi
 read:
     at +p0 o1=0
+readhi:
     at +p0 o1=1 in loop read
     push isr
     at +p0 o1=0
@@ -45,7 +51,7 @@ read:
     push isr
 fail:
     ctl w32 lsb
-    at +p0 o1=0              ; turnaround back to the host
+    at +p0+2 o1=0              ; turnaround back to the host
     at +p0 o1=1
     at +p0 o1=0 o0=0
     at +2 oe0=1
@@ -56,7 +62,7 @@ idle2:
     at +p0 o1=0 loop idle2
     jmp next
 write:
-    at +p0 o1=0
+    at +p0+4 o1=0
     at +p0 o1=1
     pull block sync
     at +2 o1=0

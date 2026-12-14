@@ -34,6 +34,7 @@ async def uart_tx(dut):
     await Timer(60, "us")
     assert got == data
     assert not (await v.status(0)).late
+    await on_time(v)
 
 
 @cocotb.test()
@@ -48,6 +49,7 @@ async def uart_rx(dut):
     data = [0xC3, 0x5A, 0x00, 0xFF]
     await uart_send(rx, data, NS_BIT(bit) * 1.02)   # 2 % fast clock at the far end
     assert await v.recv(1, 4) == data
+    await on_time(v)
 
 
 @cocotb.test()
@@ -67,6 +69,7 @@ async def spi_controller_all_modes(dut):
         assert got == [0xDE, 0xAD, 0xBE, 0xEF], f"mode {mode}"
         assert not (await v.status(0)).late
         dev.cancel()
+    await on_time(v)
 
 
 @cocotb.test()
@@ -84,6 +87,7 @@ async def spi_target(dut):
     # a second frame with nothing queued reads zeros
     assert await spi_host(dut, sck, cs, mosi, miso, [0x77], 200) == [0]
     assert await v.recv(2, 1) == [0x77]
+    await on_time(v)
 
 
 START, STOP = 1, 2
@@ -116,6 +120,7 @@ async def i2c_controller(dut):
         dev.cancel()
         release_pads(dut)
         await Timer(20, "us")
+    await on_time(v)
 
 
 @cocotb.test()
@@ -143,3 +148,4 @@ async def i2c_target(dut):
     await h.start()
     assert await wr(0x42) == [1]
     await h.stop()
+    await on_time(v)

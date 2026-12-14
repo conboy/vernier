@@ -115,6 +115,9 @@ module vn_outline (
   vn_mux64 u_sel (.d(t[67:4]), .s(tap), .x(m));
   assign y = fine ? m : launch;
   wire _unused = &{1'b0, prod[7:0]};
+`ifdef VN_PROPS
+`include "outline_props.vh"
+`endif
 endmodule
 
 // Input line: every clock takes a 64-sample picture of the last period of

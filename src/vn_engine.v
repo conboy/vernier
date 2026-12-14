@@ -116,7 +116,8 @@ module vn_engine (
       2'b10: delta = {2'd0, psel >> dfield[3:1]};
       default: delta = {2'd0, psel} + {{14{dfield[3]}}, dfield[3:0], 6'd0};
     endcase
-  wire [23:0] tn   = t + delta;
+  wire        at_now = is_at & (dfield[7:6] == 2'b10) & dfield[0];   // `at now`
+  wire [23:0] tn   = at_now ? {now, 6'd0} : t + delta;
   wire [17:0] dn   = now - tn[23:6];        // 0: on time, positive: late
   wire        due_now = ~dn[17];
   wire        late    = due_now && (dn != 18'd0);
@@ -322,8 +323,7 @@ module vn_engine (
   wire [23:0] pd_adj = (c_gain == 2'd0) ? pd_c : (c_gain == 2'd1) ? {pd_c[23], pd_c[23:1]}
                      : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]};
 
-  assign status = {st_halted, state, 5'd0, 3'd0, lastb, st_ovf, st_mm, st_stuff, st_late,
-                   8'd0, pc};
+  assign status = {st_halted, state, 13'd0, 3'd0, lastb, st_ovf, st_mm, st_stuff, st_late, pc};
   assign dbg_t = t;
 
   // while waiting, T never falls more than 2^16 cycles behind, so that
@@ -367,11 +367,6 @@ module vn_engine (
         S_MEM: state <= S_FETCH;
       endcase
       if (halting) st_halted <= 1'b1;
-      if (halting || !run) begin
-        state <= S_HALT;
-        o_oe  <= 4'd0;                      // let go of every pin
-        o_lvl <= 4'hf;
-      end
       if (!run) st_halted <= 1'b0;
 
       // --- T
@@ -406,6 +401,13 @@ module vn_engine (
         cm_pin  <= at_ipin;
         cm_frac <= frac;
         if (at_loop && !skip && c != 16'd0) c <= c - 16'd1;
+      end
+
+      // stopping beats everything above: let go of every pin
+      if (halting || !run) begin
+        state <= S_HALT;
+        o_oe  <= 4'd0;
+        o_lvl <= 4'hf;
       end
 
       // --- commit of `in`
@@ -497,4 +499,7 @@ module vn_engine (
         else if (pd_v) pd_e <= pd_e[23] ? pd_e + pd_p : pd_e - pd_p;
       end else pd_v <= 1'b0;
     end
+`ifdef VN_PROPS
+`include "engine_props.vh"
+`endif
 endmodule

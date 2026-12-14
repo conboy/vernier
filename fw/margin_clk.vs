@@ -4,7 +4,7 @@
 .pin i0 = uio1
 .pin i1 = uio2               ; Q
     ctl fineout finein msb
-    at +0 o0=0
+    at now o0=0
     at +2 oe0=1
 shot:
     pull block

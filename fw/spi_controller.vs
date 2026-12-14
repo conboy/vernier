@@ -10,15 +10,16 @@
 .pin i0 = uio3               ; MISO
     ctl w8 msb autopush
     ldi p0, HALF
-    at +0 o1={CPOL} o2=1
-    at +0 oe0=1 oe1=1 oe2=1
+    at now o1={CPOL} o2=1
+    at now oe0=1 oe1=1 oe2=1
 frame:
     pull block sync
     at +6 o2=0               ; select
-byte:
+byte:                        ; the clock rests between bytes while the next one is set up
     mov x, osr
     and x, 256
     ldi c, 6
+    sync
 .if CPHA == 0
     at +p0 out
 bit:
@@ -35,9 +36,9 @@ bit:
     at +p0 in
 .endif
     jmp !xz last_byte
-    pull block sync
+    pull block
     jmp byte
 last_byte:
-    at +p0 o2=1
+    at +p0+2 o2=1
     at +p0
     jmp frame

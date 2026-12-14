@@ -14,7 +14,7 @@
     ldi p3, BIT * 11
     ldi polyh, 0x8B32        ; x^15+x^14+x^10+x^8+x^7+x^4+x^3+1, left-aligned
     ldi polyl, 0
-    at +0 oe0=1
+    at now oe0=1
 next:
     pull block
     mov y, osr
@@ -69,11 +69,11 @@ report:
     push isr
     jmp next
 lost:                        ; sent recessive, saw dominant: somebody else has priority
-    at +0 o0=1
+    at now o0=1
     flag -f0
     jmp !last busy
 error:
-    at +0 o0=1
+    at now o0=1
     flag -f0
     ldi isr, 3
     jmp report

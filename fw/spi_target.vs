@@ -6,7 +6,7 @@
 .pin i2 = uio2               ; CS_N
     ctl w8 msb autopush
 idle:
-    at +0 oe0=0              ; not selected: let go of MISO
+    at now oe0=0              ; not selected: let go of MISO
     wait i2 high
     wait i2 low stamp
     ldi osr, 0

@@ -7,7 +7,7 @@
     ldi p1, 400 * NS         ; high for at least this long
     ldi p2, 400 * NS         ; then the data bit
     ldi p3, 450 * NS         ; then low
-    at +0 o0=0
+    at now o0=0
     at +4 oe0=1
 start:
     pull block sync

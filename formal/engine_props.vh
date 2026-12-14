@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: Apache-2.0
+// Engine properties, included into vn_engine when VN_PROPS is defined.
+// Every input is free: memory contents (so: every program), host, pins, flags,
+// queues.  Only the reset and the free-running clock counter are assumed.
+  reg f_init = 1'b1;
+  always @(posedge clk) f_init <= 1'b0;
+  always @* assume (rst_n == !f_init);
+  always @(posedge clk) if (!f_init) assume (now == $past(now) + 18'd1);
+  reg        pv = 1'b0;
+  always @(posedge clk) pv <= rst_n;
+    reg  [1:0] since = 2'd3;                       // cycles since the last pin action
+  always @(posedge clk) since <= !rst_n ? 2'd3 : fire_at ? 2'd0 : (since == 2'd3) ? 2'd3 : since + 2'd1;
+
+  always @(posedge clk) if (rst_n && pv) begin
+    // 1. nothing but a timed instruction, a start or a stop moves a pin
+    if (o_lvl != $past(o_lvl) || o_oe != $past(o_oe))
+      a_cause: assert ($past(fire_at) || $past(!run) || $past(halting) || $past(state) == 2'd0);
+    // 2. a timed instruction never fires before its deadline ...
+    if (fire_at) a_not_early: assert (($signed(now - tn[23:6])) >= 0);
+    // 3. ... and fires exactly on it or leaves a mark (strict mode also stops the engine)
+    if ($past(fire_at) && $past(now != tn[23:6]) && !$past(c_track) && !$past(clr_sticky) && !$past(regwr))
+      a_late_flag: assert (st_late);
+    if ($past(fire_at) && $past(now != tn[23:6]) && $past(c_strict))
+      a_strict: assert (state == 2'd0 && o_oe == 4'd0);
+    // 4. the fraction that goes to the line belongs to that deadline
+    if ($past(fire_at) && $past(now == tn[23:6])) a_frac: assert (o_frac == $past(tn[5:0]));
+    // 5. pin actions are at least two cycles apart: what vn_outline relies on
+    if (fire_at) a_spacing: assert (since != 2'd0);
+    // 6. a stopped or halted engine lets go of every pin
+    if ($past(!run) || $past(halting)) a_release: assert (o_oe == 4'd0);
+    // 7. the queues are respected
+    if (tx_pop) a_pop: assert (!tx_empty);
+    // 8. programs cannot leave their 256 words
+    if ($past(mem_en) && state == 2'd1) a_fetch: assert (!$past(mem_addr[8]));
+    // 9. one memory access at a time, and never a write outside `st`
+    if (mem_we) a_store: assert (is_st);
+    c_fire: cover (fire_at && $past(fire_at, 2));
+    c_late: cover (st_late);
+  end

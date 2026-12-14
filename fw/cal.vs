@@ -10,7 +10,7 @@
 .pin i0 = net0
 .endif
     ctl fineout finein
-    at +0 oe0=1
+    at now oe0=1
 loop:
     pull block
     sync +16

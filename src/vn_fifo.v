@@ -29,4 +29,7 @@ module vn_fifo (
       if (do_pop)  r <= r + 2'd1;
       count <= count + {2'd0, do_push} - {2'd0, do_pop};
     end
+`ifdef VN_PROPS
+`include "fifo_props.vh"
+`endif
 endmodule

@@ -117,6 +117,8 @@ def assemble(src, **defs):
 
 
 def _delta(s, ev):
+    if s == "now":
+        return 0x81
     if not s.startswith("+"):
         raise AsmError(f"expected +time, got '{s}'")
     s = s[1:]
@@ -185,6 +187,8 @@ def _encode(s, ev, labels):
         if level and direction:
             raise AsmError("one instruction can set levels or directions, not both")
         return w | direction << 30
+    if "now" in a[:-1] or a[-1:] == ["now"]:
+        raise AsmError("`now` is for `at` only; a plain `sync` does the same for T")
     br = lambda k: 2 << 30 | k << 27
     if op == "jmp":
         if len(a) == 1:

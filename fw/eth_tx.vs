@@ -8,7 +8,7 @@
 .pin o1 = uio1               ; TD-
     ldi p0, HALF
     ldi p1, 600              ; 10 us
-    at +0 o0=0 o1=0
+    at now o0=0 o1=0
     at +2 oe0=1 oe1=1
 idle:
     ctl w32 lsb

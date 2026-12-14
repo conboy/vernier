@@ -9,7 +9,7 @@
     ldi p3, BIT * 11
     ldi polyh, 0x8B32
     ldi polyl, 0
-    at +0 oe0=1
+    at now oe0=1
 quiet:
     ctl w32 msb
     wait i0 high

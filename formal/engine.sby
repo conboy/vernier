@@ -1,0 +1,16 @@
+[tasks]
+prove
+cover
+[options]
+prove: mode prove
+prove: depth 8
+cover: mode cover
+cover: depth 24
+[engines]
+smtbmc boolector
+[script]
+read_verilog -formal -DFORMAL -DVN_PROPS vn_engine.v
+prep -top vn_engine
+[files]
+../src/vn_engine.v
+engine_props.vh

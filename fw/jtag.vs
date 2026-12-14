@@ -10,7 +10,7 @@
 .pin i0 = uio3               ; TDO
     ctl w32 lsb
     ldi p0, HALF
-    at +0 o1=0
+    at now o1=0
     at +2 oe0=1 oe1=1 oe2=1
 next:
     pull block
@@ -26,7 +26,7 @@ next:
 low:
     at +5 o2=0
 bit:
-    at +p0 out               ; first TDI bit; TDI and TMS change while TCK is low
+    at +p0+2 out             ; first TDI bit; TDI and TMS change while TCK is low
 more:
     at +p0 o1=1
     at +p0 o1=0 out in loop more  ; TDO as it was just before this edge

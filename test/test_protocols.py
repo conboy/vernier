@@ -33,6 +33,7 @@ async def jtag(dut):
     await scan(False, 8, 0xA6)
     assert tap.scratch == 0xA6 and tap.state == "RTI"
     assert await scan(False, 8, 0x31) == 0xA6
+    await on_time(v)
 
 
 @cocotb.test()
@@ -62,6 +63,7 @@ async def swd(dut):
     assert (await v.recv(1))[0] >> 5 == 4
     assert log[0][0] == "reset" and log[0][1] >= 50, log
     assert not [x for x in log if x[0] == "bad"], log
+    await on_time(v)
 
 
 @cocotb.test()
@@ -75,6 +77,7 @@ async def ws2812(dut):
     await v.send(0, *[p << 8 for p in px])
     await Timer(300 + 6 * 31, "us")
     assert out == [px] and not log, (out, log[:5])
+    await on_time(v)
 
 
 @cocotb.test()
@@ -93,6 +96,7 @@ async def onewire(dut):
     await v.send(2, 0xFF, 0x100)
     r = await v.recv(2, 2)
     assert r[1] & 0x80, "no device, no presence pulse"
+    await on_time(v)
 
 
 @cocotb.test()
@@ -114,6 +118,7 @@ async def ps2(dut):
     assert [x >> 5 for x in await v.recv(1, 2)] == [frame(0xE0), frame(0x75)]
     await Timer(1000, "us")
     assert out == [0x1C, 0xF0, 0x1C] and not log, (out, log)
+    await on_time(v)
 
 
 def can_frame(ident, data):
@@ -221,6 +226,7 @@ async def usb_enumerate(dut, bit, ppm):
                   f"{min(h.turn):.2f}-{max(h.turn):.2f} bit times")
     assert 2 <= min(h.turn) and max(h.turn) <= 6.5, h.turn
     assert not (await v.status(0)).late
+    await on_time(v)
 
 
 @cocotb.test(timeout_time=8, timeout_unit="ms")
@@ -255,6 +261,7 @@ async def ethernet_tx(dut):
         half = 3 * CLK
         err = [(t - g[0]) % half for t in g[:-1]]
         assert max(min(x, half - x) for x in err) < .2, "edges on the 50 ns grid"
+    await on_time(v)
 
 
 @cocotb.test(timeout_time=3, timeout_unit="ms")
@@ -285,3 +292,4 @@ async def ethernet_rx(dut):
         rxp.drive(0)
         await Timer(3, "us")
         assert (await v.status(1)).rx == 0
+    await on_time(v)
