@@ -13,7 +13,12 @@ set_driving_cell -lib_cell [lindex [split $::env(SYNTH_DRIVING_CELL) "/"] 0] -pi
 if { ![info exists ::env(SYNTH_CLK_DRIVING_CELL)] } { set ::env(SYNTH_CLK_DRIVING_CELL) $::env(SYNTH_DRIVING_CELL) }
 set_driving_cell -lib_cell [lindex [split $::env(SYNTH_CLK_DRIVING_CELL) "/"] 0] -pin [lindex [split $::env(SYNTH_CLK_DRIVING_CELL) "/"] 1] [get_ports clk]
 set_load [expr $::env(OUTPUT_CAP_LOAD) / 1000.0] [all_outputs]
-set_clock_uncertainty $::env(CLOCK_UNCERTAINTY_CONSTRAINT) [get_clocks clk]
+# Jitter moves both edges of a hold check together, and the 5 % derate below
+# already covers on-chip variation: 0.25 ns for setup, 0.10 ns for hold.  With
+# 0.25 ns for both, every enable flop fails hold against itself and the flow
+# adds 6400 buffers.
+set_clock_uncertainty -setup $::env(CLOCK_UNCERTAINTY_CONSTRAINT) [get_clocks clk]
+set_clock_uncertainty -hold 0.10 [get_clocks clk]
 set_clock_transition $::env(CLOCK_TRANSITION_CONSTRAINT) [get_clocks clk]
 set_timing_derate -early [expr 1 - $::env(TIME_DERATING_CONSTRAINT) / 100.0]
 set_timing_derate -late  [expr 1 + $::env(TIME_DERATING_CONSTRAINT) / 100.0]
