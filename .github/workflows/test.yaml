@@ -3,46 +3,42 @@ on: [push, workflow_dispatch]
 jobs:
   test:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: protocols, modules: "test,test_protocols" }
+          - { name: subclock-typ, modules: test_subclock }
+          - { name: subclock-slow, modules: test_subclock, corner: slow }
+          - { name: subclock-fast, modules: test_subclock, corner: fast }
+          - { name: lockstep, modules: test_random }
+    name: ${{ matrix.name }}
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v6
-        with:
-          submodules: recursive
-
+      - uses: actions/checkout@v6
       - name: Install iverilog
-        shell: bash
         run: sudo apt-get update && sudo apt-get install -y iverilog
-
-      # Set Python up and install cocotb
-      - name: Setup python
-        uses: actions/setup-python@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-
-      - name: Install Python packages
-        shell: bash
-        run: pip install -r test/requirements.txt
-
+      - run: pip install -r test/requirements.txt
       - name: Run tests
+        env:
+          COCOTB_TEST_MODULES: ${{ matrix.modules }}
+          CORNER: ${{ matrix.corner }}
         run: |
           cd test
-          make clean
           make
-          # make will return success even if the tests fail, so check results.xml for failed tests
+          # make succeeds even if tests fail, so look at the results
           python -m cocotb_tools.check_results results.xml
-
-      - name: Test Summary
-        uses: test-summary/action@v2.4
-        with:
-          paths: "test/results.xml"
+      - uses: actions/upload-artifact@v7
         if: always()
-
-      - name: upload waveform and test results
-        if: success() || failure()
-        uses: actions/upload-artifact@v7
         with:
-          name: test-results
-          path: |
-            test/tb.fst
-            test/results.xml
-            test/output/*
+          name: results-${{ matrix.name }}
+          path: test/results.xml
+
+  formal:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - run: sh formal/run.sh
