@@ -566,3 +566,129 @@ def can_stuff_full(ident, data):
     b = can_bits(ident, data)
     c = can_crc(b)
     return can_stuff(b + [c >> i & 1 for i in range(14, -1, -1)])
+
+
+class UsbHost:
+    """USB 1.1 host port at the level of line states; checks turnaround and framing."""
+    PID = {"OUT": 0xE1, "IN": 0x69, "SETUP": 0x2D, "DATA0": 0xC3, "DATA1": 0x4B, "ACK": 0xD2, "NAK": 0x5A}
+
+    def __init__(self, dut, dp, dm, bit_ns, ppm=0):
+        self.dut, self.dp, self.dm, self.bit = dut, dp, dm, bit_ns * (1 + ppm * 1e-6)
+        self.log, self.turn = [], []
+
+    def lines(self, s):
+        for pad, v in ((self.dp, s in "J"), (self.dm, s in "K")):
+            pad.drive(None if s == "Z" else int(v))
+
+    @staticmethod
+    def crc5(v):
+        c = 0x1F
+        for i in range(11):
+            c = c >> 1 ^ (0x14 if (c ^ v >> i) & 1 else 0)
+        return c ^ 0x1F
+
+    @staticmethod
+    def crc16(data):
+        c = 0xFFFF
+        for b in data:
+            for i in range(8):
+                c = c >> 1 ^ (0xA001 if (c ^ b >> i) & 1 else 0)
+        return c ^ 0xFFFF
+
+    async def send(self, pid, rest=b"", bad=False):
+        bits, ones, st, t = [], 0, "J", now()
+        for byte in bytes([0x80, pid]) + rest:
+            for i in range(8):
+                b = byte >> i & 1
+                bits.append(b)
+                ones = ones + 1 if b else 0
+                if ones == 6:
+                    bits.append(0)
+                    ones = 0
+        if bad:
+            bits[30] ^= 1
+        for b in bits:
+            if not b:
+                st = "K" if st == "J" else "J"
+            self.lines(st)
+            t += self.bit
+            await Timer(round((t - now()) * 1000), "ps")
+        self.lines("0")
+        await Timer(round(self.bit * 2000), "ps")
+        self.lines("J")
+        self.t_eop = now()
+        await Timer(round(self.bit * 500), "ps")
+        self.lines("Z")
+
+    async def token(self, name, addr, ep=0):
+        v = addr | ep << 7
+        await self.send(self.PID[name], (v | self.crc5(v) << 11).to_bytes(2, "little"))
+
+    def state(self):
+        p, m = self.dp.v, self.dm.v
+        return "J" if p and not m else "K" if m and not p else "0" if not (p or m) else "?"
+
+    async def recv(self, limit_bits=18):
+        """One packet from the device: (pid, payload) or None after the bus timeout."""
+        t0 = now()
+        while self.state() != "K":
+            left = limit_bits * self.bit - (now() - t0)
+            if left <= 0:
+                return None
+            await First(Edge(self.dut.pad), Timer(round(left * 1000) + 1, "ps"))
+        t = now()                               # nominal start of the current bit
+        self.turn.append((t - self.t_eop) / self.bit)
+        bits, last, ones = [], "J", 0
+        while True:
+            # the next sample is half a bit after the latest transition, or a bit after the last sample
+            while now() < t + self.bit / 2 - .001:
+                was = self.state()
+                await First(Edge(self.dut.pad), Timer(max(1, round((t + self.bit / 2 - now()) * 1000)), "ps"))
+                if self.state() != was and "?" not in (was, self.state()) and now() < t + self.bit / 2 - 1:
+                    t = now()
+            s = self.state()
+            if s == "0":
+                break
+            assert s in "JK", "illegal line state"
+            b = int(s == last)
+            last = s
+            if ones == 6:
+                assert b == 0, "bit stuffing"
+                ones = 0
+            else:
+                bits.append(b)
+                ones = ones + 1 if b else 0
+            t += self.bit
+        t_se0 = t
+        while self.state() != "J":
+            assert now() - t_se0 < 10 * self.bit, f"end of packet: {self.state()}"
+            await First(Edge(self.dut.pad), Timer(round(self.bit * 1000), "ps"))
+        self.log.append(("se0", (now() - t_se0) / self.bit))
+        by = [sum(b << i for i, b in enumerate(bits[k:k + 8])) for k in range(0, len(bits), 8)]
+        assert len(bits) % 8 == 0 and by[0] == 0x80, (bits, by)
+        await Timer(round(self.bit * 3000), "ps")
+        data = bytes(by[2:])
+        if by[1] in (0xC3, 0x4B):
+            assert self.crc16(data[:-2]) == int.from_bytes(data[-2:], "little"), "crc"
+            data = data[:-2]
+        return by[1], data
+
+    async def gap(self, bits=3):
+        await Timer(round(self.bit * bits * 1000), "ps")
+
+    async def out(self, kind, addr, data, toggle, bad=False):
+        await self.token(kind, addr)
+        await self.gap()
+        await self.send(self.PID["DATA1" if toggle else "DATA0"], data + self.crc16(data).to_bytes(2, "little"), bad)
+        r = await self.recv()
+        await self.gap()
+        return r and r[0]
+
+    async def in_(self, addr, ack=True):
+        await self.token("IN", addr)
+        r = await self.recv()
+        if r and r[0] != self.PID["NAK"] and ack:
+            await self.gap(1)
+            await self.send(self.PID["ACK"])
+        await self.gap(4 if ack else 20)
+        return r

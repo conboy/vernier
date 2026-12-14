@@ -76,6 +76,7 @@ module vn_engine (
   wire       c_fine  = ctl[15];             // pin i0 is read through the input line
   wire       c_diff  = ctl[16];             // o1 is the complement of o0 for `out`
   wire [1:0] c_gain  = ctl[18:17];
+  wire       c_usb   = ctl[20];             // `in` ignores samples taken while i0 and i1 are both low
   wire       c_lim5  = ctl[19];             // 5 instead of 6 bits before a stuff bit
 
   wire [5:0] width = (c_w == 2'd0) ? 6'd8 : (c_w == 2'd1) ? 6'd16 : 6'd32;
@@ -171,13 +172,14 @@ module vn_engine (
   reg  [5:0] cm_frac;
   reg        lastraw, lastout;
   assign     fine_frac = cm_frac;
+  wire       cm_ok = cm_in & ~(c_usb & ~i_prev[0] & ~i_prev[1]);
   wire       raw  = (cm_pin == 2'd0 && c_fine) ? fine_bit : i_prev[cm_pin];
   wire       ibit = c_nrzi ? (raw == lastraw) : (raw ^ c_inv);
 
   wire       fire_at;
-  wire       crc_step = c_crc & (c_src ? (cm_in & ~cm_due) : (fire_at & shifts_out & ~due_o));
+  wire       crc_step = c_crc & (c_src ? (cm_ok & ~cm_due) : (fire_at & shifts_out & ~due_o));
   wire       crc_bit  = c_src ? ibit : obit;
-  wire       trk_step = c_src ? cm_in : (fire_at & shifts_out);
+  wire       trk_step = c_src ? cm_ok : (fire_at & shifts_out);
   wire       trk_bit  = c_src ? ibit : obit;
   wire       cfb      = crc_bit ^ (c_msb ? crc[31] : crc[0]);
   wire [31:0] crc_n   = c_msb ? ({crc[30:0], 1'b0} ^ (cfb ? poly : 32'd0))
@@ -397,7 +399,7 @@ module vn_engine (
       end
 
       // --- commit of `in`
-      if (cm_in) begin
+      if (cm_ok) begin
         lastraw <= raw;
         lastb   <= ibit;
         if (ibit != lastout) st_mm <= 1'b1;
@@ -439,11 +441,15 @@ module vn_engine (
           4'd5: p[1] <= wval[21:0];
           4'd6: p[2] <= wval[21:0];
           4'd7: p[3] <= wval[21:0];
-          4'd8: begin ctl <= wval[21:0]; if (!c_stuff) runlen <= 3'd0; end
+          4'd8: begin                       // a new word; a new run and line state if the old mode had none
+            ctl <= wval[21:0]; icnt <= 6'd0;
+            if (!c_stuff) runlen <= 3'd0;
+            if (!c_nrzi) lastraw <= 1'b1;
+          end
           4'd9: begin isr <= wval; icnt <= 6'd0; end
           4'd10: poly[31:16] <= wval[15:0];
           4'd11: poly[15:0] <= wval[15:0];
-          4'd12: crc <= {32{wval[0]}};
+          4'd12: crc <= c_msb ? {32{wval[0]}} : wval;   // left-aligned registers start as all 0 or all 1
           4'd13: t <= wval[23:0];
           4'd14: begin st_late <= st_late & ~wval[0]; st_stuff <= st_stuff & ~wval[1];
                        st_mm <= st_mm & ~wval[2]; st_ovf <= st_ovf & ~wval[3]; end
@@ -479,5 +485,5 @@ module vn_engine (
         else if (pd_v) pd_e <= pd_e[23] ? pd_e + pd_p : pd_e - pd_p;
       end else pd_v <= 1'b0;
     end
-  wire _unused = &{1'b0, ctl[21:20]};
+  wire _unused = &{1'b0, ctl[21]};
 endmodule

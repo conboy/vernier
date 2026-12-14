@@ -71,6 +71,7 @@ async def setup(dut, spi_half=50, cal=True, phase=0):
     SHADOW["ui"] = 0x5F             # CS high, SCK low, ui[4:0] idle high
     dut.ui_in.value = 0x5F
     release_pads(dut)
+    dut.pull_low.value = 0
     dut.rst_n.value = 0
     if phase:
         await Timer(phase, "ps")

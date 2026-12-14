@@ -225,7 +225,7 @@ module tt_um_conboy_vernier (
       if (h_wr & is_glob)
         case (h_addr[3:0])
           4'd1: run <= h_wdata[3:0];
-          4'd3: flags <= h_wdata[3:0];
+          4'd3: flags <= (((flags & ~fc) | fs) & ~h_wdata[7:4]) | h_wdata[3:0];
           4'd5: begin snap_sel <= h_wdata[1:0]; snap_arm <= h_wdata[4]; end
           default: ;
         endcase

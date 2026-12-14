@@ -15,13 +15,14 @@ module tb ();
   wire [7:0] uio_in;
 
   // the outside world's drivers on the bidirectional pads
-  reg [7:0] ext_lvl, ext_oe;
+  reg [7:0] ext_lvl, ext_oe, pull_low;
+  initial pull_low = 8'h00;
   wire [7:0] pad;
   wire [7:0] uo;
   assign #(`PAD_OUT) uo = uo_out;
   genvar i;
   generate for (i = 0; i < 8; i = i + 1) begin : g_pad
-    pullup (pad[i]);
+    assign (weak0, weak1) pad[i] = ~pull_low[i];
     reg o, oe;
     initial begin o = 1'b1; oe = 1'b0; end
     always @(uio_out[i]) o  <= #(`PAD_OUT) uio_out[i];

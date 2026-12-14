@@ -169,3 +169,66 @@ async def can(dut):
     a, b = await rx(), await rx()
     assert a == (0x2FF, b"\x44", 1) and b == (0x301, b"\x11\x22", 1), (a, b, node.err)
     assert (await v.recv(0))[0] == 1 and not node.err, node.err
+
+
+async def usb_enumerate(dut, bit, ppm):
+    """Enough of an enumeration to need every path: SETUP, NAK, IN, ACK, status, new address."""
+    from vernier.usb import queue_in, patch_address
+    v = await setup(dut, 34)
+    ls = bit == 40
+    prog = fw("usb_device", BIT=bit)
+    await v.load(0, prog)
+    await v.start(0)
+    dp, dm = Pad(dut, 0), Pad(dut, 1)
+    h = UsbHost(dut, dp, dm, bit * 1000 / 60, ppm)
+    dut.pull_low.value = 2          # D- is pulled low by the host port, D+ high by the device
+    h.lines("J")
+    await Timer(1, "us")
+    await Timer(5, "us")
+    ack, nak = h.PID["ACK"], h.PID["NAK"]
+    desc = bytes.fromhex("12010002ffffff08")
+    setup_pkt = bytes.fromhex("8006000100001200")
+
+    async def event():
+        return (await v.recv(0))[0]
+    for addr in (0, 0x55):
+        assert await h.out("SETUP", addr, setup_pkt, 0, bad=True) is None, "damaged data must not be acknowledged"
+        assert await h.out("SETUP", addr + 1, setup_pkt, 0) is None, "another device's address"
+        for _ in range(2 + 1):
+            await event()                       # the damaged payload is marked by having no status word
+        assert await h.out("SETUP", addr, setup_pkt, 0) == ack
+        w = await v.recv(0, 4)
+        assert b"".join(x.to_bytes(4, "little") for x in w[:2]) == setup_pkt
+        assert w[3] == 0x10000 | 10 * 8, hex(w[3])
+        assert (await h.in_(addr))[0] == nak
+        await queue_in(v, 0, desc, 1)
+        assert await h.in_(addr, ack=False) == (h.PID["DATA1"], desc)
+        assert await event() == 0x20000, "lost acknowledge"
+        await queue_in(v, 0, desc, 1)
+        assert await h.in_(addr) == (h.PID["DATA1"], desc)
+        assert await event() == 0x10000
+        assert await h.out("OUT", addr, b"", 1) == ack
+        w = await v.recv(0, 2)
+        assert w[1] == 0x20000 | 2 * 8 | 4, hex(w[1])
+        await patch_address(v, 0, prog, 0x55)
+    h.lines("0")
+    await Timer(10, "us")
+    h.lines("J")
+    await Timer(1, "us")
+    assert await event() == 0x30000, "bus reset"
+    dut._log.info(f"RESULT usb {'low' if ls else 'full'} speed {ppm:+} ppm: device turnaround "
+                  f"{min(h.turn):.2f}-{max(h.turn):.2f} bit times")
+    assert 2 <= min(h.turn) and max(h.turn) <= 6.5, h.turn
+    assert not (await v.status(0)).late
+
+
+@cocotb.test(timeout_time=8, timeout_unit="ms")
+async def usb_low_speed(dut):
+    for ppm in (0, 15000, -15000):
+        await usb_enumerate(dut, 40, ppm)
+
+
+@cocotb.test(timeout_time=8, timeout_unit="ms")
+async def usb_full_speed(dut):
+    for ppm in (0, 2500, -2500):
+        await usb_enumerate(dut, 5, ppm)

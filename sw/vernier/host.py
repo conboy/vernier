@@ -57,6 +57,10 @@ class Vernier:
             self.running &= ~(1 << e)
         await self.write(RUN, self.running)
 
+    async def set_flags(self, on=0, off=0):
+        """Set and clear shared flags f0-f3 without disturbing the others."""
+        await self.write(FLAGS, off << 4 | on)
+
     async def status(self, e):
         return Status(await self.read(self._e(e, STATUS)))
 
