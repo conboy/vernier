@@ -164,7 +164,6 @@ async def spdif(dut):
     await Timer(4 * 32 * cell * 1.02, "ns", round_mode="round")
     # decode: edges to cells, cells to subframes
     cell *= 1 - 40e-6                         # 16.666 ns instead of 1/60 MHz in the simulation
-    ts = ts[4:]
     pos = [round((t - ts[0]) / cell) for t in ts]
     err = [t - ts[0] - p * cell for t, p in zip(ts, pos)]
     slope = (err[-1] - err[0]) / pos[-1]
@@ -188,7 +187,7 @@ async def shmoo(dut):
     """Setup, hold and clock-to-output of a part on the pads, with the chip as the instrument."""
     v = await setup(dut, 34, cal=False)
     cal, _ = await v.calibrate(0, fw("cal"))
-    for e in (1, 2, 3):                         # same silicon, same numbers
+    for e in (1, 2):                            # same silicon, same numbers
         await v.set_cal(e, *cal)
     ts, th, tco = 3.4, 1.3, 6.2
     cocotb.start_soon(flip_flop(dut, Pad(dut, 0), Pad(dut, 1), Pad(dut, 2), ts, th, tco))
@@ -196,27 +195,30 @@ async def shmoo(dut):
     res = {}
     for hold in (0, 1):
         await v.load(0, fw("margin", HOLD=hold))
-        # two engines stamp D and CLK (then Q) as they leave the chip
+        # two engines stamp D and CLK where they meet the part
         await v.load(1, assemble(stamp))
         await v.load(2, assemble(stamp.replace("uio0", "uio1")))
-        await v.load(3, assemble(stamp.replace("uio0", "uio2")))
-        await v.start(0, 1, 2, 3)
+        await v.start(0, 1, 2)
         good = []
         for f in range(0, 64):
-            for e in (1, 2, 3):
+            for e in (1, 2):
                 await v.write(v._e(e, 2), 0)    # drop old stamps
             await v.send(0, f)
             q = (await v.recv(0))[0] & 1
             d = (await v.read(v._e(1, 6)))
-            tc = [await v.read(v._e(2, 6))]
-            good.append((f, q, d, tc[0], await v.read(v._e(3, 6))))
+            good.append((f, q, d, await v.read(v._e(2, 6))))
         sgn = lambda x: (x + (1 << 23) & 0xFFFFFF) - (1 << 23)
-        gap = [(q, sgn(c - d if not hold else d - c) / 64 * CLK) for _, q, d, c, _ in good]
+        gap = [(q, sgn(c - d if not hold else d - c) / 64 * CLK) for _, q, d, c in good]
         res[hold] = min(g for q, g in gap if q), max(g for q, g in gap if not q)
-        if not hold:
-            co = [sgn(qq - c) / 64 * CLK for _, q, d, c, qq in good if q]
+        if not hold:                            # engine 1 now listens to Q instead of D
+            await v.write(v._e(1, 1), assemble(stamp.replace("uio0", "uio2")).in_map)
+            co = []
+            for f in range(40, 64):
+                await v.send(0, f)
+                await v.recv(0)
+                co.append(sgn(await v.read(v._e(1, 6)) - await v.read(v._e(2, 6))) / 64 * CLK)
             res["co"] = sum(co) / len(co)
-        await v.stop(0, 1, 2, 3)
+        await v.stop(0, 1, 2)
     dut._log.info(f"RESULT {CORNER}: setup between {res[0][1]:.2f} and {res[0][0]:.2f} ns (part: {ts}), hold between "
                   f"{res[1][1]:.2f} and {res[1][0]:.2f} ns (part: {th}), clock to output {res['co']:.2f} ns (part: {tco})")
     tol = 1.5 * TAP_WORST + CLK / 64

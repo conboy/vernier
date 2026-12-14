@@ -42,7 +42,7 @@ class Vernier:
     async def load(self, e, prog, entry=0):
         """Stop engine e and load an assembled program."""
         await self.stop(e)
-        await self.write(MEM + 256 * e, *prog.words)
+        await self.write(MEM + 512 * e, *prog.words)
         await self.write(self._e(e, OMAP), prog.out_map, prog.in_map, 1)
         await self.write(self._e(e, ENTRY), entry)
 
@@ -89,7 +89,7 @@ class Vernier:
 
     async def data(self, e, word, *values):
         """Write data memory (word address; shared with the program, which starts at 0)."""
-        await self.write(MEM + 256 * e + word, *values)
+        await self.write(MEM + 512 * e + word, *values)
 
     async def set_cal(self, e, out_rise, out_fall, in_rise, in_fall):
         """Taps per clock period, for each line and edge direction."""

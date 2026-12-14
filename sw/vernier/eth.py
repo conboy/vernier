@@ -12,7 +12,7 @@ def tx_words(frame):
     return n, [int.from_bytes(b[i:i + 4], "little") for i in range(0, len(b), 4)]
 
 
-async def send(v, e, frame, word=40):
+async def send(v, e, frame, word=64):
     """Load a frame into engine e's memory and start it."""
     n, w = tx_words(frame)
     await v.data(e, word, *w)

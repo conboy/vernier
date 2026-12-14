@@ -269,13 +269,13 @@ async def ethernet_rx(dut):
     await v.start(1, 2)
     await Timer(2, "us")
     rnd = random.Random(9)
-    for ppm, jit, n in ((0, 0, 60), (200, 4, 61), (-200, 4, 90), (100, 6, 200)):
+    for ppm, jit, n in ((0, 0, 60), (200, 4, 61), (-200, 4, 90), (100, 6, 1514)):
         f = bytes(rnd.randrange(256) for _ in range(n))
         await eth_send(rxp, f, ppm, jit, rnd)
         end = (await v.recv(1))[0]
         w = []
         for a in range(64, end // 4, 8):
-            r = await v.read(0x2100 + a, min(8, end // 4 - a))
+            r = await v.read(0x2200 + a, min(8, end // 4 - a))
             w += r if isinstance(r, list) else [r]
         assert rx_frame(w) == f, (ppm, jit, n, end, [i for i, (a, b) in enumerate(zip(b"".join(x.to_bytes(4, "little") for x in w), f)) if a != b][:9])
         assert not (await v.status(1)).late

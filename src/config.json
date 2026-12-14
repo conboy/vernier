@@ -42,7 +42,7 @@
   "//": "Delay taps and tap selectors are placed as written: no resizing, no buffering.",
   "RSZ_DONT_TOUCH_RX": "u_dly|u_mux|u_in\\.t\\[|u_out\\.t\\[",
 
-  "//": "======== four IHP SRAM macros (256x32), one per engine ========",
+  "//": "======== three IHP SRAM macros (512x32), one per engine ========",
 
   "//": "Insert the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) after the PDN generator.",
   "meta": {
@@ -51,21 +51,20 @@
   },
 
   "//": "Macro views straight from the PDK (sg13cmos5l_sram is a link to sg13g2_sram).",
-  "//": "The four sit side by side along the bottom edge, flipped (FS) so that their pins face up towards the logic. The x positions are 3.36 + 38*11.24*i, which keeps every macro on the same power-stripe grid.",
+  "//": "The three sit side by side along the bottom edge, flipped (FS) so that their pins face up towards the logic. The x positions are 3.36 + 38*11.24*i, which keeps every macro on the same power-stripe grid.",
   "MACROS": {
-    "RM_IHPSG13_1P_256x32_c2_bm_bist": {
+    "RM_IHPSG13_1P_512x32_c2_bm_bist": {
       "instances": {
         "g_e[0].u_mem.u_sram": { "location": [3.36, 3.78], "orientation": "FS" },
         "g_e[1].u_mem.u_sram": { "location": [430.48, 3.78], "orientation": "FS" },
-        "g_e[2].u_mem.u_sram": { "location": [857.6, 3.78], "orientation": "FS" },
-        "g_e[3].u_mem.u_sram": { "location": [1284.72, 3.78], "orientation": "FS" }
+        "g_e[2].u_mem.u_sram": { "location": [857.6, 3.78], "orientation": "FS" }
       },
-      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x32_c2_bm_bist.gds"],
-      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x32_c2_bm_bist.lef"],
+      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_512x32_c2_bm_bist.gds"],
+      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_512x32_c2_bm_bist.lef"],
       "lib": {
-        "*_typ_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x32_c2_bm_bist_typ_1p20V_25C.lib"],
-        "*_fast_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x32_c2_bm_bist_fast_1p32V_m55C.lib"],
-        "*_slow_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x32_c2_bm_bist_slow_1p08V_125C.lib"]
+        "*_typ_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_typ_1p20V_25C.lib"],
+        "*_fast_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_fast_1p32V_m55C.lib"],
+        "*_slow_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_slow_1p08V_125C.lib"]
       }
     }
   },

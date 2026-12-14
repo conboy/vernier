@@ -16,7 +16,7 @@ module vn_engine (
     // program / data memory
     output reg         mem_en,
     output reg         mem_we,
-    output reg  [7:0]  mem_addr,
+    output reg  [8:0]  mem_addr,
     output reg  [3:0]  mem_bm,
     output reg  [31:0] mem_din,
     input  wire [31:0] mem_dout,
@@ -287,19 +287,19 @@ module vn_engine (
   wire feed = c_feed & exec & ~done & ~is_ld & ~is_st & ~tx_full & ~tx_feed & (y != 24'd0);
 
   always @* begin
-    mem_en = 1'b0; mem_we = 1'b0; mem_addr = npc; mem_bm = 4'hf;
+    mem_en = 1'b0; mem_we = 1'b0; mem_addr = {1'b0, npc}; mem_bm = 4'hf;
     mem_din = ir[24] ? isr : {4{isr[7:0]}};
     if (state == S_MEM) begin
-      mem_en = 1'b1; mem_addr = pc;
+      mem_en = 1'b1; mem_addr = {1'b0, pc};
     end else if (is_ld | is_st) begin
-      mem_en = 1'b1; mem_we = is_st; mem_addr = x[9:2];
+      mem_en = 1'b1; mem_we = is_st; mem_addr = x[10:2];
       if (!ir[24]) mem_bm = 4'b0001 << x[1:0];
     end else if (done & ~halting) mem_en = 1'b1;
     else if (feed) begin
-      mem_en = 1'b1; mem_addr = x[9:2];
+      mem_en = 1'b1; mem_addr = x[10:2];
     end
     else if (state == S_HALT && run && !st_halted) begin
-      mem_en = 1'b1; mem_addr = entry;
+      mem_en = 1'b1; mem_addr = {1'b0, entry};
     end
   end
 

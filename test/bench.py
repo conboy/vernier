@@ -83,7 +83,7 @@ async def setup(dut, spi_half=50, cal=True, phase=0):
     if cal:
         # what calibrate() would find; test_subclock checks the real procedure
         r, f = (CLK / t for t in TAP)
-        for e in range(4):
+        for e in range(3):
             await v.set_cal(e, r, f, r, f)
     return v
 

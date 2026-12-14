@@ -11,7 +11,7 @@ module tt_um_conboy_vernier (
     input  wire       clk,
     input  wire       rst_n
 );
-  localparam NE = 4;
+  localparam NE = 3;
 
   // reset: asserted at once, released on a clock edge
   /* verilator lint_off SYNCASYNCNET */
@@ -36,14 +36,13 @@ module tt_um_conboy_vernier (
   vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]),
                 .miso(miso), .addr(h_addr), .wr(h_wr), .wdata(h_wdata), .rd_req(h_rd),
                 .rdata(h_rdata), .rd_ack(h_ack), .hold_addr(h_fifo));
-  // address map: 0x2000 + 256*e + word: memory of engine e
+  // address map: 0x2000 + 512*e + word: memory of engine e
   //              0x0000 + r: global registers; 0x0010*(e+1) + r: engine e
   wire is_mem  = h_addr[13];
   wire is_glob = ~h_addr[13] & (h_addr[7:4] == 4'd0);
 
-  reg  [3:0]  run;
+  reg  [NE-1:0] run;
   reg  [3:0]  flags;
-  reg  [1:0]  snap_sel;
   reg         snap_arm;
   reg  [63:0] snap;
 
@@ -71,7 +70,7 @@ module tt_um_conboy_vernier (
   generate
     for (e = 0; e < NE; e = e + 1) begin : g_e
       wire sel_reg = ~h_addr[13] & (h_addr[7:4] == e + 1);
-      wire sel_mem = h_addr[13] & (h_addr[9:8] == e);
+      wire sel_mem = h_addr[13] & (h_addr[10:9] == e);
       reg [19:0] om;  reg [3:0] od;
       reg [19:0] im;
       reg [31:0] cal;               // {in fall, in rise, out fall, out rise}
@@ -111,21 +110,21 @@ module tt_um_conboy_vernier (
 
       // program and data memory; the host gets any cycle the engine leaves free
       wire        c_en, c_we;
-      wire [7:0]  c_addr;
+      wire [8:0]  c_addr;
       wire [3:0]  c_bm;
       wire [31:0] c_din;
       reg         hm_wr, hm_rd, hm_got;
-      reg  [7:0]  hm_addr;
+      reg  [8:0]  hm_addr;
       reg  [31:0] hm_d;
       wire        hm_go = (hm_wr | hm_rd) & ~c_en;
       always @(posedge clk or negedge rstn)
-        if (!rstn) begin hm_wr <= 1'b0; hm_rd <= 1'b0; hm_got <= 1'b0; hm_addr <= 8'd0; hm_d <= 32'd0; end
+        if (!rstn) begin hm_wr <= 1'b0; hm_rd <= 1'b0; hm_got <= 1'b0; hm_addr <= 9'd0; hm_d <= 32'd0; end
         else begin
           if (hm_go) begin hm_wr <= 1'b0; hm_rd <= 1'b0; end
           hm_got <= hm_go & hm_rd;
           if (hm_got) hm_d <= m_q;
-          if (h_wr & sel_mem) begin hm_wr <= 1'b1; hm_addr <= h_addr[7:0]; hm_d <= h_wdata; end
-          if (h_rd & sel_mem) begin hm_rd <= 1'b1; hm_addr <= h_addr[7:0]; end
+          if (h_wr & sel_mem) begin hm_wr <= 1'b1; hm_addr <= h_addr[8:0]; hm_d <= h_wdata; end
+          if (h_rd & sel_mem) begin hm_rd <= 1'b1; hm_addr <= h_addr[8:0]; end
         end
       vn_mem u_mem (.clk(clk), .en(c_en | hm_go), .we(c_en ? c_we : hm_wr),
                     .addr(c_en ? c_addr : hm_addr), .bm(c_en ? c_bm : 4'hf),
@@ -222,30 +221,30 @@ module tt_um_conboy_vernier (
     for (g = 0; g < NE; g = g + 1) begin fs = fs | fset[4*g+:4]; fc = fc | fclr[4*g+:4]; end
   end
   always @(posedge clk or negedge rstn)
-    if (!rstn) begin run <= 4'd0; flags <= 4'd0; snap_sel <= 2'd0; snap_arm <= 1'b0; snap <= 64'd0; end
+    if (!rstn) begin run <= {NE{1'b0}}; flags <= 4'd0; snap_arm <= 1'b0; snap <= 64'd0; end
     else begin
       flags <= (flags & ~fc) | fs;
       if (h_wr & is_glob)
         case (h_addr[3:0])
-          4'd1: run <= h_wdata[3:0];
+          4'd1: run <= h_wdata[NE-1:0];
           4'd3: flags <= (((flags & ~fc) | fs) & ~h_wdata[7:4]) | h_wdata[3:0];
-          4'd5: begin snap_sel <= h_wdata[1:0]; snap_arm <= h_wdata[4]; end
+          4'd5: snap_arm <= h_wdata[4];
           default: ;
         endcase
       if (snap_arm) begin
-        snap <= e_snap[64*snap_sel+:64];
-        if (e_snap[64*snap_sel+63] != e_snap[64*snap_sel]) snap_arm <= 1'b0;
+        snap <= e_snap[63:0];
+        if (e_snap[63] != e_snap[0]) snap_arm <= 1'b0;
       end
     end
   reg [31:0] grd;
   always @*
     case (h_addr[3:0])
       4'd0: grd = 32'h56524E31;     // "VRN1"
-      4'd1: grd = {28'd0, run};
+      4'd1: grd = {{(32 - NE){1'b0}}, run};
       4'd2: grd = {14'd0, now};
       4'd3: grd = {28'd0, flags};
       4'd4: grd = {12'd0, sy2};
-      4'd5: grd = {27'd0, snap_arm, 2'd0, snap_sel};
+      4'd5: grd = {27'd0, snap_arm, 4'd0};
       4'd6: grd = snap[31:0];
       4'd7: grd = snap[63:32];
       default: grd = 32'd0;

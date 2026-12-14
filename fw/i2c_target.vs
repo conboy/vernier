@@ -1,6 +1,6 @@
-; I2C target that behaves like a small EEPROM at address ADDR (24C02 style):
+; I2C target that behaves like a 256-byte EEPROM at address ADDR (24C02 style):
 ; write = pointer byte then data, read = data from the pointer on.
-; The contents are the engine's data memory, words 192-255, which the host can
+; The contents are the engine's data memory, words 256-319, which the host can
 ; read and change while the bus is running.
 .def ADDR = 0x50
 .pin o0 = uio4 od            ; SDA
@@ -20,7 +20,7 @@ started:
     jmp !yz read
     call get                 ; pointer
     mov x, isr
-    add x, 768
+    add x, 1024
     call ack
 write:
     call get
@@ -67,7 +67,7 @@ ack:
     wait i1 low stamp
     at +12 o0=1
     ret
-wrap:                        ; keep X inside the 256-byte block
+wrap:                        ; keep X inside the 256-byte page
     and x, 255
-    add x, 768
+    add x, 1024
     ret
