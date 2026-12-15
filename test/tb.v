@@ -35,16 +35,12 @@ module tb ();
   end endgenerate
 
 `ifdef GL_TEST
-  wire VPWR = 1'b1, VGND = 1'b0;
 `ifdef SDF_FILE
   // real cell and wire delays from the layout, so the delay lines are the real ones
   initial $sdf_annotate(`SDF_FILE, user_project);
 `endif
 `endif
   tt_um_conboy_vernier user_project (
-`ifdef GL_TEST
-      .VPWR(VPWR), .VGND(VGND),
-`endif
       .ui_in(ui_in), .uo_out(uo_out), .uio_in(uio_in), .uio_out(uio_out),
       .uio_oe(uio_oe), .ena(ena), .clk(clk), .rst_n(rst_n));
 endmodule
