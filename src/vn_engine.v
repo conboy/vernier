@@ -304,7 +304,15 @@ module vn_engine (
   wire is_st = exec & is_dat & (op == D_ST);
 
   // while an instruction waits, memory is free: use it to keep the TX queue full
-  wire feed = c_feed & exec & ~done & ~is_ld & ~is_st & ~tx_full & ~tx_feed & (y != 24'd0);
+  // An `at` whose deadline is two or more cycles away cannot finish in this
+  // cycle.  That is known a cycle ahead (far_q), so who gets the memory port
+  // does not wait for the deadline arithmetic: while the deadline is near, the
+  // next instruction is read every cycle (a read that turns out early is simply
+  // repeated), and while it is far, `feed` and the host have the port.
+  reg  far_q;
+  wire fetch = is_at ? ~far_q : (done & ~halting);
+  wire feed = c_feed & exec & (is_at ? far_q : ~done) & ~is_ld & ~is_st & ~tx_full & ~tx_feed
+              & (y != 24'd0);
 
   always @* begin
     mem_en = 1'b0; mem_we = 1'b0; mem_addr = {1'b0, npc}; mem_bm = 4'hf;
@@ -314,7 +322,7 @@ module vn_engine (
     end else if (is_ld | is_st) begin
       mem_en = 1'b1; mem_we = is_st; mem_addr = x[10:2];
       if (!ir[24]) mem_bm = 4'b0001 << x[1:0];
-    end else if (done & ~halting) mem_en = 1'b1;
+    end else if (exec & fetch) mem_en = 1'b1;
     else if (feed) begin
       mem_en = 1'b1; mem_addr = x[10:2];
     end
@@ -376,8 +384,10 @@ module vn_engine (
       ev_t[0] <= 24'd0; ev_t[1] <= 24'd0; ev_t[2] <= 24'd0; ev_t[3] <= 24'd0;
       flag_set <= 4'd0; flag_clr <= 4'd0;
       rx_push <= 1'b0; rx_data <= 32'd0; tx_feed <= 1'b0;
-      pd_v <= 1'b0; pd_e <= 24'd0;
+      pd_v <= 1'b0; pd_e <= 24'd0; far_q <= 1'b0;
     end else begin
+      // two or more cycles to go, and T is not being moved by clock recovery
+      far_q <= exec & is_at & ~done & dn[17] & ~(&dn) & ~(c_track & pd_ok);
       rx_push  <= 1'b0;
       flag_set <= 4'd0;
       flag_clr <= 4'd0;
