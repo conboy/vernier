@@ -150,12 +150,16 @@ module vn_engine (
 
   // Does event descriptor d = {pin[2:0], type[2:0]} hold right now?
   //   types 0 low, 1 high, 2 rise, 3 fall, 4 any edge; pins 4-7 are flags
-  reg [3:0] fresh;                          // stored edge is newer than T
-  reg [23:0] age;
-  always @* for (k = 0; k < 4; k = k + 1) begin
-      age = ev_t[k] - t;
-      fresh[k] = (k < 2) & ev_v[k] & ~age[23] & (age != 24'd0);   // edges: i0 and i1 only
-    end
+  // stored edge is newer than T (modulo 2^24): ev_t - t is positive.  The sign
+  // comes from a prefix adder and the zero test compares directly, in parallel:
+  // this decides whether a wait ends, and with it the next memory address.
+  wire [3:0]  fresh;
+  wire [23:0] age0, age1;
+  vn_add #(24) u_age0 (.a(ev_t[0]), .b(~t), .ci(1'b1), .s(age0));
+  vn_add #(24) u_age1 (.a(ev_t[1]), .b(~t), .ci(1'b1), .s(age1));
+  assign fresh = {2'b00,                                             // edges: i0 and i1 only
+                  ev_v[1] & ~age1[23] & (ev_t[1] != t),
+                  ev_v[0] & ~age0[23] & (ev_t[0] != t)};
   function hit(input [2:0] pin, input [2:0] ty, input [3:0] lv, input [3:0] fl,
                input [3:0] fr, input [3:0] pol);
     if (pin[2]) hit = (fl[pin[1:0]] == ty[0]);
