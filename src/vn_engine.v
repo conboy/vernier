@@ -125,7 +125,14 @@ module vn_engine (
     else if (state == S_FETCH) delta <= delta_f;
   wire        at_now = is_at & (dfield[7:6] == 2'b10) & dfield[0];   // `at now`
   wire [23:0] tn   = at_now ? {now, 6'd0} : t + delta;
-  wire [17:0] dn   = now - tn[23:6];        // 0: on time, positive: late
+  // now - tn[23:6] straight from t and delta: one carry-save step and one
+  // carry chain, instead of the sum's carry chain followed by the difference's
+  wire        c6   = ({1'b0, t[5:0]} + {1'b0, delta[5:0]}) >> 6;
+  wire [17:0] ni   = ~t[23:6], nd = ~delta[23:6];
+  wire [17:0] cs_s = now ^ ni ^ nd;
+  wire [17:0] cs_c = (now & ni) | (now & nd) | (ni & nd);
+  wire [18:0] cs_r = {cs_s, 1'b1} + {cs_c[16:0], ~c6, 1'b1};   // now + ~t + ~d + 2 - c6
+  wire [17:0] dn   = at_now ? 18'd0 : cs_r[18:1];   // 0: on time, positive: late
   wire        due_now = ~dn[17];
   wire        late    = due_now && (dn != 18'd0);
   wire [5:0]  frac    = late ? 6'd0 : tn[5:0];   // too late: the nearest instant still within reach
@@ -337,7 +344,13 @@ module vn_engine (
   // "newer than T" keeps its meaning however long the wire stays idle
   wire [17:0] dn_age = now - t[23:6];
   wire drag = (state == S_EXEC) & ~done & ~dn_age[17] & dn_age[16];
-  wire [23:0] t_base = (fire_at | (exec & is_br & br == B_WAIT & ~evA & tmo)) ? tn : t;
+  wire        t_adv  = fire_at | (exec & is_br & br == B_WAIT & ~evA & tmo);
+  wire [23:0] t_base = t_adv ? tn : t;
+  // with clock recovery: t + delta + correction as one carry-save sum, in parallel
+  wire [23:0] k_s  = t ^ delta ^ pd_adj;
+  wire [23:0] k_c  = (t & delta) | (t & pd_adj) | (delta & pd_adj);
+  wire [23:0] t_dp = at_now ? {now, 6'd0} + pd_adj : k_s + {k_c[22:0], 1'b0};
+  wire [23:0] t_trk = t_adv ? t_dp : t + pd_adj;
 
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
@@ -380,7 +393,7 @@ module vn_engine (
       t <= t_base;
       if (state == S_HALT) t <= {now, 6'd0};
       if (drag) t[23:6] <= t[23:6] + 18'd1;
-      if (c_track & pd_ok) t <= t_base + pd_adj;
+      if (c_track & pd_ok) t <= t_trk;
       if (exec && is_br && ((br == B_WAIT && evA && ir[20]) ||
                             (br == B_WAITE && done && ir[14]))) t <= evtime;
       if (exec && is_br && br == B_SYS && ir[26]) t <= {now, 6'd0} + delta;

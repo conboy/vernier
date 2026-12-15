@@ -27,6 +27,11 @@ PDK_LIBS_REF = $(PDK_ROOT)/$(PDK)/libs.ref
 VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_udp.v)
 VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
+# SDF=path/to/file.sdf: annotate the layout's delays (cocotb's CORNER then only names the run)
+ifneq ($(SDF),)
+COMPILE_ARGS += -gspecify -DSDF_FILE=\"$(abspath $(SDF))\"
+SIM_BUILD = sim_build/gl_sdf
+endif
 endif
 ifeq ($(DUMP),1)
 COMPILE_ARGS += -DDUMP
