@@ -16,6 +16,7 @@ Syntax (docs/isa.md has the semantics):
     ...
 """
 import re
+import warnings
 
 PADS_OUT = {f"uio{i}": i for i in range(8)} | {f"uo{i}": 8 + i for i in range(6)} | {f"net{i}": 16 + i for i in range(4)}
 PADS_IN = {f"uio{i}": i for i in range(8)} | {f"ui{i}": 8 + i for i in range(5)} | {f"net{i}": 16 + i for i in range(4)}
@@ -35,6 +36,10 @@ CTL = {"w8": 0, "w16": 1, "w32": 2, "lsb": 0, "msb": 1 << 2, "nrzi": 1 << 3, "in
 
 
 class AsmError(Exception):
+    pass
+
+
+class AsmWarning(UserWarning):
     pass
 
 
@@ -107,6 +112,13 @@ def assemble(src, pins={}, **defs):
         raise AsmError(f"no .def for {sorted(unknown)}")
     if len(lines) > 256:
         raise AsmError(f"{len(lines)} instructions, a program holds at most 256")
+    apull = False                               # straight-line view, good enough for a warning
+    for no, s in lines:
+        if s.startswith("ctl "):
+            apull = "autopull" in s.split()
+        elif apull and s.startswith("pull"):
+            warnings.warn(f"line {no}: `pull` with autopull on: the background refill may already "
+                          "have taken the word, so this takes the next one", AsmWarning)
     for pc, (no, s) in enumerate(lines):
         try:
             w = _encode(s, ev, prog.labels)

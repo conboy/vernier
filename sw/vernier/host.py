@@ -2,8 +2,8 @@
 """Host side of Vernier, independent of how the SPI bytes travel.
 
 `link` needs one coroutine: await link.xfer(bytes_out) -> bytes_in, one chip
-select per call.  The test bench drives it from cocotb; sw/rp2350_link.py
-does the same on the demo board."""
+select per call.  The test bench drives it from cocotb (test/bench.py); on the
+demo board, any SPI master on ui[5:7]/uo[7] will do."""
 
 ENG, MEM = 0x10, 0x2000
 ID, RUN, NOW, FLAGS, PINS, SCOPE = 0, 1, 2, 3, 4, 5
