@@ -204,15 +204,14 @@ module vn_engine (
   wire       crc_bit  = c_src ? ibit : obit;
   wire       trk_step = c_src ? cm_ok : (fire_at & shifts_out);
   wire       trk_bit  = c_src ? ibit : obit;
-  // A CRC step is applied one cycle after it is decided (crc_pend, crc_bq), so
+  // A CRC step is applied one cycle after it is decided (crc_pend, cfb_q), so
   // that the deadline logic behind crc_step does not also drive 32 flops.  Reads
   // see crc_e, which includes a pending step: programs cannot tell the
   // difference, except that a change of polynomial or bit order in the cycle
   // right after a step applies to that step.
-  reg        crc_pend, crc_bq;
-  wire       cfb      = crc_bq ^ (c_msb ? crc[31] : crc[0]);
-  wire [31:0] crc_n   = c_msb ? ({crc[30:0], 1'b0} ^ (cfb ? poly : 32'd0))
-                              : ({1'b0, crc[31:1]} ^ (cfb ? poly : 32'd0));
+  reg        crc_pend, cfb_q;
+  wire [31:0] crc_n   = c_msb ? ({crc[30:0], 1'b0} ^ (cfb_q ? poly : 32'd0))
+                              : ({1'b0, crc[31:1]} ^ (cfb_q ? poly : 32'd0));
   wire [31:0] crc_e   = crc_pend ? crc_n : crc;
   wire [31:0] crc_al  = !c_msb ? crc_e : (c_w == 2'd0) ? {24'd0, crc_e[31:24]}
                                        : (c_w == 2'd1) ? {16'd0, crc_e[31:16]} : crc_e;
@@ -389,7 +388,7 @@ module vn_engine (
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
       state <= S_HALT; pc <= 8'd0; link <= 8'd0; ir <= 32'd0;
-      osr <= 32'd0; isr <= 32'd0; crc <= 32'd0; crc_pend <= 1'b0; crc_bq <= 1'b0; poly <= 32'd0;
+      osr <= 32'd0; isr <= 32'd0; crc <= 32'd0; crc_pend <= 1'b0; cfb_q <= 1'b0; poly <= 32'd0;
       c <= 16'd0; x <= 24'd0; y <= 24'd0; t <= 24'd0; ctl <= 22'd0;
       p[0] <= 22'd0; p[1] <= 22'd0; p[2] <= 22'd0; p[3] <= 22'd0;
       ocnt <= 6'd0; icnt <= 6'd0;
@@ -483,7 +482,7 @@ module vn_engine (
           end
         end
       end
-      crc <= crc_e; crc_pend <= crc_step; crc_bq <= crc_bit;
+      crc <= crc_e; crc_pend <= crc_step; cfb_q <= crc_bit ^ (c_msb ? crc_e[31] : crc_e[0]);
       if (trk_step) begin
         runbit <= trk_bit;
         if (c_same) runlen <= (trk_bit == runbit && runlen != 3'd0) ? runlen + 3'd1 : 3'd1;
