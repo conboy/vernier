@@ -3,23 +3,23 @@
 ```
               host SPI (ui5-7, uo7)            uo6: data waiting
                      |
-        +------------+-------------------------------------------+
-        | host port: registers, program/data memory, queues      |
-        +---+-----------------------+-----------------------+----+
-            |                       |                       |
-     +------+------+         +------+------+         +------+------+
-     |  engine 0   |         |  engine 1   |         |  engine 2   |
-     | 512x32 SRAM |         | 512x32 SRAM |         | 512x32 SRAM |
-     | TX/RX queue |         | TX/RX queue |         | TX/RX queue |
-     | out line o0 |         | out line o0 |         | out line o0 |
-     | in line  i0 |         | in line  i0 |         | in line  i0 |
-     +--+---+---+--+         +--+---+---+--+         +--+---+---+--+
-        |   |   |   flags f0-f3, shared  |   |            |   |
-     +--+---+---+------------------------+---+------------+---+--+
-     |  crossbar: any engine pin to any pad or internal net       |
-     |  (lows win; open drain per pin)                            |
-     +--+----------------------+---------------------+-----------+
-     uio0-7 (in/out)         uo0-5 (out)         ui0-4 (in)   net0-3 (inside)
+        +------------+-------------------------------+
+        | host port: registers, memories, queues     |
+        +---+------------------------------------+---+
+            |                                    |
+     +------+------+                      +------+------+
+     |  engine 0   |   flags f0-f3,       |  engine 1   |
+     | 512x32 SRAM |<----- shared ------->| 512x32 SRAM |
+     | TX/RX queue |                      | TX/RX queue |
+     | out line o0 |                      | out line o0 |
+     | in line  i0 |                      | in line  i0 |
+     +--+---+---+--+                      +--+---+---+--+
+        |   |   |                            |   |   |
+     +--+---+---+----------------------------+---+---+--+
+     |  crossbar: any engine pin to any pad or net       |
+     |  (lows win; open drain per pin)                   |
+     +--+--------------+--------------+--------------+---+
+     uio0-7 (in/out)  uo0-5 (out)   ui0-4 (in)   net0-3 (inside)
 ```
 
 ## Time base
@@ -116,8 +116,16 @@ queue registers.
 | + 9 | `T` |
 | 0x2000 + 512 x e + w | engine e's SRAM, word w |
 
-## Why three engines
+## Why two engines
 
-The tile has Metal2 to Metal4 for signals, and Metal3 is the only horizontal layer. Area was never
-the limit; wiring is. Four engines with 256-word memories placed at 64 % utilisation but would not
-route. Three engines with 512 words each fit.
+The tile routes signals on Metal2 to Metal4 only, and Metal3 is the only horizontal layer. Area was
+never the limit; wiring was. Each SRAM macro also blocks Metal2 and Metal3 over its whole footprint.
+
+| Configuration | Global routing demand on Metal3 | Result |
+|---|---|---|
+| 4 engines, 256 words each | over capacity | did not place legally / did not route |
+| 3 engines, 512 words each | 88 %, 8,300 overflowing points | detailed routing stalled at about 5,000 violations |
+| 2 engines, 512 words each | 52 %, no overflow | routes cleanly |
+
+Two engines with a full 2 KB each keep every protocol in this repository, including 1514-byte
+Ethernet frames, and leave margin for timing and for the hold fixes of the fast corner.

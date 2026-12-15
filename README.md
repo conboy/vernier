@@ -3,7 +3,7 @@
 **A protocol engine that keeps time in 1/64ths of a clock.**
 
 Vernier is an entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
-for Tiny Tapeout on IHP SG13CMOS5L (8x4 tiles). It has three programmable engines. Each has its own
+for Tiny Tapeout on IHP SG13CMOS5L (8x4 tiles). It has two programmable engines. Each has its own
 2 KB SRAM and a small instruction set built around one idea: **a pin changes only at a deadline, and
 deadlines are kept to 1/64 of a clock cycle.**
 
@@ -49,8 +49,9 @@ All of these are firmware in [`fw/`](fw), tested against independent models of t
 | S/PDIF | TX | 19 |
 | Setup/hold/clock-to-output measurement | instrument | 12 + 16 + 4 |
 
-The three engines run at once, on any pads. The test `three_at_once` runs an Ethernet transmitter,
-an SWD host and an I2C target together over one host link.
+Both engines run at once, on any pads. The test `two_at_once` runs an Ethernet transmitter and an
+I2C target together over one host link. Protocols that need two state machines, such as CAN (one
+sends, one listens) or Ethernet receive (one takes bits, one watches for the carrier), use both.
 
 ## A taste of the instruction set
 

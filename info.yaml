@@ -3,7 +3,7 @@ project:
   title:        "Vernier: a protocol engine with sub-clock time"
   author:       "conboy"
   discord:      ""
-  description:  "Three programmable protocol engines that keep time in 1/64ths of a clock cycle, with delay lines to place and timestamp edges about 0.4 ns apart"
+  description:  "Two programmable protocol engines that keep time in 1/64ths of a clock cycle, with delay lines to place and timestamp edges about 0.4 ns apart"
   language:     "Verilog"
   clock_hz:     60000000
 

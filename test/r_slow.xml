@@ -1,11 +1,11 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1797291289" />
-    <testcase name="calibrate" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="43" time="26.28716230392456" sim_time_ns="8896549.994" ratio_time="338437.0625912628" />
-    <testcase name="edge_placement" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="61" time="4.584531307220459" sim_time_ns="716342.4760000017" ratio_time="156252.06329637012" />
-    <testcase name="timestamps" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="81" time="5.071404218673706" sim_time_ns="1545149.8670000006" ratio_time="304678.9016167389" />
-    <testcase name="sampling" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="107" time="18.632294178009033" sim_time_ns="5783149.993999999" ratio_time="310383.14116066415" />
-    <testcase name="spdif" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="136" time="3.87479829788208" sim_time_ns="634191.2459999993" ratio_time="163670.77644961313" />
-    <testcase name="shmoo" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="189" time="24.89242935180664" sim_time_ns="7948941.994000003" ratio_time="319331.70851494593" />
+    <property name="random_seed" value="1797353568" />
+    <testcase name="calibrate" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="43" time="21.41402506828308" sim_time_ns="8896549.994" ratio_time="415454.35599479766" />
+    <testcase name="edge_placement" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="61" time="3.8876054286956787" sim_time_ns="711342.6760000009" ratio_time="182977.0765184526" />
+    <testcase name="timestamps" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="81" time="3.827402353286743" sim_time_ns="1540149.8670000006" ratio_time="402400.8256350191" />
+    <testcase name="sampling" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="107" time="15.548013687133789" sim_time_ns="5778166.66" ratio_time="371633.7518265448" />
+    <testcase name="spdif" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="136" time="3.353634834289551" sim_time_ns="630791.2459999993" ratio_time="188091.8099819383" />
+    <testcase name="shmoo" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="189" time="19.864738702774048" sim_time_ns="7520949.994000003" ratio_time="378608.05050255836" />
   </testsuite>
 </testsuites>

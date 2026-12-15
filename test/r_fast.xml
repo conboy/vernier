@@ -1,13 +1,11 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1797291289" />
-    <testcase name="calibrate" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="43" time="26.372650146484375" sim_time_ns="8896549.994" ratio_time="337340.0073403682" />
-    <testcase name="edge_placement" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="61" time="4.552182674407959" sim_time_ns="716342.4760000017" ratio_time="157362.41869800768" />
-    <testcase name="timestamps" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="81" time="5.064024448394775" sim_time_ns="1545149.8670000006" ratio_time="305122.9082216993" />
-    <testcase name="sampling" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="107" time="18.718939304351807" sim_time_ns="5783149.993999999" ratio_time="308946.45791471336" />
-    <testcase name="spdif" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="136" time="3.867417812347412" sim_time_ns="634191.2459999993" ratio_time="163983.12175509773">
-      <failure error_type="AssertionError" error_msg="assert (0.37756221524734773 - -0.41788273618973265) &lt; (2.5 * 0.31)&#10; +  where 0.37756221524734773 = max([0.0, -0.009529641666246822, -0.010706187318664325, -0.41788273618973265, -0.2574123760678401, -0.16858892186926924, ...])&#10; +  and   -0.41788273618973265 = min([0.0, -0.009529641666246822, -0.010706187318664325, -0.41788273618973265, -0.2574123760678401, -0.16858892186926924, ...])" />
-    </testcase>
-    <testcase name="shmoo" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="189" time="24.967283487319946" sim_time_ns="7948941.994000003" ratio_time="318374.3236638862" />
+    <property name="random_seed" value="1797353568" />
+    <testcase name="calibrate" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="43" time="21.438801765441895" sim_time_ns="8896549.994" ratio_time="414974.21783808473" />
+    <testcase name="edge_placement" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="61" time="4.423775911331177" sim_time_ns="711342.6760000009" ratio_time="160799.88911236415" />
+    <testcase name="timestamps" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="81" time="4.953364610671997" sim_time_ns="1540149.8670000006" ratio_time="310930.0421135476" />
+    <testcase name="sampling" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="107" time="15.556519746780396" sim_time_ns="5778166.66" ratio_time="371430.5483522984" />
+    <testcase name="spdif" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="136" time="3.2640905380249023" sim_time_ns="630791.2459999993" ratio_time="193251.76144828706" />
+    <testcase name="shmoo" classname="test_subclock" file="/home/conrad/src/vernier/test/test_subclock.py" lineno="189" time="19.756138563156128" sim_time_ns="7520949.994000003" ratio_time="380689.2713349394" />
   </testsuite>
 </testsuites>

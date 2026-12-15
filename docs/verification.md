@@ -47,7 +47,7 @@ every test also checks that no engine ever missed a deadline (the sticky `late` 
 | `can` | CAN 2.0A, both ends | a node model with a 0.4 % fast clock: 0 to 8 data bytes both ways, acknowledge, arbitration lost and retried |
 | `usb_low_speed`, `usb_full_speed` | USB 1.1 device, endpoint 0 | enumeration to SET_ADDRESS; host clock off by ±1.5 % (low speed) and ±0.25 % (full speed) |
 | `ethernet_tx`, `ethernet_rx` | 10BASE-T | TX 60 and 121 bytes; RX 60 to 1514 bytes at up to ±200 ppm with 4-6 ns edge jitter; link pulses ignored |
-| `three_at_once` | Ethernet out, SWD and an I2C target together | 789 µs with all three active, one host link |
+| `two_at_once` | Ethernet out and an I2C target together | 752 µs with both active, one host link |
 
 Measured USB turnaround (device response after the host's end of packet, in bit times; the
 specification allows 2 to 6.5):
@@ -115,11 +115,11 @@ what the on-chip calibration measures through the host port, as on silicon.
 | Edge jitter p-p, period 10.629 clocks, fine / clock grid | 0.30 / 14.58 ns | 0.45 / 14.58 ns | 0.17 / 14.58 ns |
 | ... period 8.6806 clocks | 0.36 / 15.62 ns | 0.63 / 15.62 ns | 0.27 / 15.62 ns |
 | ... period 5.03125 clocks | 0.50 / 16.15 ns | 0.63 / 16.15 ns | 0.32 / 16.15 ns |
-| Timestamp error, 239 random intervals: max / rms | 0.66 / 0.23 ns | 0.69 / 0.29 ns | 0.53 / 0.18 ns |
+| Timestamp error, 239 random intervals: max / rms | 0.61 / 0.25 ns | 0.72 / 0.29 ns | 0.40 / 0.17 ns |
 | S/PDIF 44.1 kHz cell jitter p-p (AES3 allows 4.1 ns) | 0.80 ns | 1.24 ns | 0.80 ns |
 | Setup time of a flip-flop model on the pads (true 3.4 ns) | 3.39-3.65 ns | 3.12-3.91 ns | 3.65-3.91 ns |
 | Hold time (true 1.3 ns) | 0.78-1.30 ns | 1.30-2.08 ns | 1.56-1.82 ns |
-| Clock to output (true 6.2 ns) | 6.25 ns | 6.31 ns | 5.99 ns |
+| Clock to output (true 6.2 ns) | 6.25 ns | 6.25 ns | 5.73 ns |
 
 "Clock grid" is the same tone with the delay line off: what a design that places edges on clock
 edges can do. The S/PDIF stream decodes bit-exactly, and its rate error is within 1 ppm.

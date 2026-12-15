@@ -4,7 +4,7 @@ This file is the project's page in the Tiny Tapeout datasheet.
 
 ## How it works
 
-Vernier is three small programmable protocol engines that keep time in 1/64ths of a clock cycle.
+Vernier is two small programmable protocol engines that keep time in 1/64ths of a clock cycle.
 Each engine has its own 2 KB SRAM for program and data, a four-word queue each way to the host, and a
 serial datapath that does bit order, NRZI, bit stuffing (USB and CAN kinds), CRC, Manchester halves and
 differential pairs. Its program decides every edge: UART, SPI, I2C, JTAG, SWD, 1-Wire, PS/2, WS2812,
@@ -21,7 +21,7 @@ against the clock themselves, and the chip measures its own pad round trip.
 
 Engine outputs reach the pads through a crossbar: any engine pin to any `uio`/`uo` pad, or to one of
 four internal nets that another engine can read. Four flags shared by all engines and the host
-synchronise them. All three can start in the same clock cycle.
+synchronise them. Both can start in the same clock cycle.
 
 See `docs/isa.md` for the instruction set and `docs/architecture.md` for the hardware.
 
