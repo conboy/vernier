@@ -10,6 +10,8 @@ from vernier.host import Vernier
 GL = os.environ.get("GATES") == "yes"
 CORNER = os.environ.get("CORNER") or "typ"
 TAP = {"typ": (0.415, 0.430), "slow": (0.63, 0.66), "fast": (0.30, 0.31)}[CORNER]
+if os.environ.get("VN_SDF_TAP"):    # gate level with the layout's delays: its delay-line cell
+    TAP = tuple(map(float, os.environ["VN_SDF_TAP"].split()))
 CLK_PS = 16666
 CLK = CLK_PS / 1000
 NE = 2                              # engines

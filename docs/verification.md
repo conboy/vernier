@@ -101,9 +101,10 @@ Queues (`formal/fifo_props.vh`): count is exact, and any word the solver picks c
 order.
 
 Each property has a cover check, so a vacuous proof would be noticed. `formal/mutate.sh` goes
-further: it plants five known bugs in a copy of the RTL (a stopped engine that keeps driving, firing
-a cycle early, a late action not flagged, a fetch past the program area, a tap select that moves
-without a launch), and requires each proof to fail. All five are caught.
+further: it plants six known bugs in a copy of the RTL and requires each proof to fail. The bugs
+are a stopped engine that keeps driving, firing a cycle early, a late action not flagged, a fetch past
+the program area, an early fetch skipped one cycle too soon, and a tap select that moves without a
+launch. All six are caught.
 
 ## 4. Sub-clock behaviour
 

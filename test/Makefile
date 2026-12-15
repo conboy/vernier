@@ -26,11 +26,19 @@ PDK_CELL_PREFIX = $(patsubst ihp-%,%,$(PDK))
 PDK_LIBS_REF = $(PDK_ROOT)/$(PDK)/libs.ref
 VERILOG_SOURCES += $(wildcard $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_udp.v)
 VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL_PREFIX)_stdcell.v
-VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
-# SDF=path/to/file.sdf: annotate the layout's delays (cocotb's CORNER then only names the run)
+# SDF=path/to/file.sdf: annotate the layout's cell delays (cocotb's CORNER then only names the run).
+# scripts/sdf_for_icarus.py prepares the SDF and the netlist (see there for what it leaves out),
+# and measures the delay-line cell, which the tests then expect instead of the modelled tap delay.
 ifneq ($(SDF),)
-COMPILE_ARGS += -gspecify -DSDF_FILE=\"$(abspath $(SDF))\"
 SIM_BUILD = sim_build/gl_sdf
+SDF_DIR := $(PWD)/$(SIM_BUILD)
+$(shell mkdir -p $(SDF_DIR) && python3 $(PWD)/../scripts/sdf_for_icarus.py $(abspath $(SDF)) \
+    $(PWD)/gate_level_netlist.v $(SDF_DIR)/cells.sdf $(SDF_DIR)/netlist.v $(SDF_DIR)/tap)
+VERILOG_SOURCES += $(SDF_DIR)/netlist.v
+COMPILE_ARGS += -gspecify -DSDF_FILE=\"$(SDF_DIR)/cells.sdf\"
+export VN_SDF_TAP := $(shell cat $(SDF_DIR)/tap)
+else
+VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 endif
 endif
 ifeq ($(DUMP),1)

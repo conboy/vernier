@@ -318,11 +318,12 @@ module vn_engine (
   reg  far_q;
   // The same for an `at` arriving from memory, without arithmetic on the memory
   // output: right after an `at` fired on time, T's whole part is one less than
-  // `now`, so an `at` with a delta of 4 or more cycles is at least 2 away.
+  // `now`, so an `at` with a delta of 3 or more cycles cannot fire in its first
+  // execute cycle.  (A 10 Mbit/s Ethernet half bit is exactly 3 cycles.)
   reg  ontime_q;
   wire far_f = (state == S_FETCH) & run & ontime_q & ~mem_dout[31]
                & ~(dfield_f[7:6] == 2'b10 & dfield_f[0])             // not `at now`
-               & (delta_f[23:22] == 2'b00) & (delta_f[21:8] != 14'd0);
+               & (delta_f[23:22] == 2'b00) & ((delta_f[21:8] != 14'd0) | (delta_f[7:6] == 2'b11));
   // the same holds for `wait` with a timeout: its next address depends only on
   // the event, so the read can be made every cycle while the deadline is near.
   // (A read in a cycle that halts is harmless.)
