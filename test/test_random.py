@@ -104,12 +104,13 @@ async def lockstep(dut):
                 prog_mem[k:k + 8] = fill
         for k in range(272, 512, 32):
             await v.data(1, k, *[0] * 32)
-        pins, rx, start = [], [], [None]
+        pins, rx, start, seen_to = [], [], [None], [0]
 
         async def watch():
             fired = False
             while True:
                 await RisingEdge(dut.clk)
+                seen_to[0] = int(u.now.value)
                 if start[0] is None and int(u.state.value) == 2:
                     start[0] = int(u.now.value)
                 if fired:
@@ -132,7 +133,8 @@ async def lockstep(dut):
             last = s.pc if s.tx == 0 else None
         w.cancel()
         m = Model(prog_mem, start[0], tx)
-        end = pins[-1][0] + 400 if pins else start[0] + 4000
+        # a halted program is run to its end; a running one only as far as it was watched
+        end = (pins[-1][0] + 400 if pins else start[0] + 4000) if s.halted else start[0] + (seen_to[0] - start[0] & 0x3FFFF) - 4
         m.execute(end)
         want = [(c & 0x3FFFF, f, l, o) for c, f, l, o in m.pins if not (m.halted and (c, f) == m.pins[-1][:2] and o == (0,) * 4 and l == (1,) * 4)]
         n = min(len(want), len(pins))
