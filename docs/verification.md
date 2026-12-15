@@ -20,6 +20,7 @@ All of it runs in CI (`.github/workflows/test.yaml`) on every push.
     SEED=1 COUNT=200 COCOTB_TEST_MODULES=test_random make
     GATES=yes make                               # gate level, after hardening (see below)
     sh ../formal/run.sh                          # needs SymbiYosys and boolector
+    sh ../formal/mutate.sh                       # the proofs must catch planted bugs
 
 Needs Icarus Verilog 12 or 13, Python 3.11 or newer, and `pip install -r test/requirements.txt`.
 
@@ -99,7 +100,10 @@ switches while an edge is inside it.
 Queues (`formal/fifo_props.vh`): count is exact, and any word the solver picks comes out once and in
 order.
 
-Each property has a cover check, so a vacuous proof would be noticed.
+Each property has a cover check, so a vacuous proof would be noticed. `formal/mutate.sh` goes
+further: it plants five known bugs in a copy of the RTL (a stopped engine that keeps driving, firing
+a cycle early, a late action not flagged, a fetch past the program area, a tap select that moves
+without a launch), and requires each proof to fail. All five are caught.
 
 ## 4. Sub-clock behaviour
 
