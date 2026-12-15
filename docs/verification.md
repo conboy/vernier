@@ -136,9 +136,93 @@ timing results below, and on silicon the chip measures them itself.
 
 ## 5. Implementation checks
 
-*To be completed when the layout routes cleanly:* precheck, static timing at the three corners,
-gate-level simulation with SDF, linearity of the delay line on the extracted netlist, and the SRAM
-supply check (`scripts/check_sram_power.py`).
+All on the final layout (LibreLane 3.1.0rc1, IHP-Open-PDK `e73adb4`, Tiny Tapeout 8x4 tile, 60 MHz).
+Hardening the same commit twice gives an identical DEF.
+
+**Tiny Tapeout precheck** (`tt-support-tools/precheck`): passes, including the SG13CMOS5L KLayout
+DRC, pin, boundary, layer and cell-name checks. Routing ends with 0 DRC violations; LVS is clean; no
+antenna violations.
+
+**Static timing**, setup and hold, multi-corner with parasitics:
+
+| Corner | Setup slack | Hold slack |
+|---|---|---|
+| typical, 1.20 V, 25 °C | +6.13 ns | +0.21 ns |
+| slow, 1.08 V, 125 °C | +0.16 ns | +0.39 ns |
+| fast, 1.32 V, -40 °C | +9.70 ns | +0.08 ns |
+
+The delay lines are excluded by `src/vernier.sdc` (they are sampled at all phases on purpose), and so
+are the pad inputs, which all enter synchronisers or lines. The resizer leaves slew warnings: 172 pins at
+the slow corner, 61 at typical and 45 at fast. None are in the delay lines. Most are high-fanout
+control nets, and 63 are SRAM inputs, whose characterised limit is only 0.6 ns (the address pins
+see up to 1.5 ns at the slow corner). Static timing computes with these slews, extrapolating the
+macro's tables, and passes. On silicon that is a small risk at the slow corner only. Magic reports 88
+"illegal overlaps" between the SRAM macros' Metal4 obstruction and the power straps' vias. They are
+where the straps land on the macros' power pins: LVS confirms the connections.
+
+**SRAM supply** (`scripts/check_sram_power.py`): every power pin of both macros (VDD!, VDDARRAY!,
+VSS!) connects to the grid, on 15 to 19 of each pin's 32 or 36 shapes.
+
+**Gate-level simulation** of the final netlist (no delays): `test.py` 7 of 7 and `test_protocols.py` 11 of 11, Ethernet and full-speed USB included. CI runs
+`test.py` at gate level again with Tiny Tapeout's own action.
+
+**Delay lines in the layout** (`scripts/line_linearity.py`, cell and wire delays from the SDF):
+
+| Corner | Tap delay, rise/fall | Input line spans | Output line spans | Worst DNL | Worst INL |
+|---|---|---|---|---|---|
+| typical | 0.37-0.39 / 0.38-0.40 ns | 1.40-1.50 clocks | 1.53-1.62 clocks | 0.39 tap | 0.30 tap |
+| slow | 0.58-0.61 / 0.61-0.64 ns | 2.21-2.41 clocks | 2.43-2.58 clocks | 0.39 tap | 0.30 tap |
+| fast | 0.25-0.26 / 0.26-0.27 ns | 0.96-1.01 clocks | 1.04-1.09 clocks | 0.37 tap | 0.28 tap |
+
+The lines are linear to a third of a tap. Two things the uniform RTL model could not show:
+
+* At the fast corner the 63-tap input line is slightly shorter than a clock. The 67-tap output line is
+  not. Edges in the last 0.7 ns or less of a cycle then cannot get a fine stamp. Calibration used to
+  divide by zero in that case. It now falls back to 64 taps per clock (a clock is at least 63 taps
+  then) and reports it in `short_line`. On the demo board at nominal supply and room temperature the
+  input line spans 1.4 clocks.
+* The fixed path from the line to the pad is faster for falling edges than rising ones by 0.44-0.72
+  ns at typical, 0.7-1.1 ns slow and 0.28-0.45 ns fast (`scripts/pad_skew.py`). It is identical for
+  every tap, so it is a constant duty-cycle error, not a loss of resolution. The chip sees part of it
+  itself: the pad round trip it measures differs by polarity. Trimming it per polarity is the
+  obvious next feature.
+
+**Gate-level simulation with the layout's delays** (`make GATES=yes SDF=...`, test_subclock):
+cell delays from the SDF, for every standard cell. Wire delays are left out, because Icarus crashes
+with `-ginterconnect`; static timing covers them, and in the lines they add 1 to 2 % to the tap delay. The tests allow
+for the pad-path skew above, explicitly, and for nothing else.
+
+| Measurement, layout delays | typ | slow | fast |
+|---|---|---|---|
+| Tests passed | 6 of 6 | 6 of 6 | 4 of 6 (`calibrate`, `spdif` fail) |
+| Calibration, out line taps/clock (rise/fall), from the layout's cells in brackets | 42.95/41.36 (43.78/42.65) | 26.97/25.78 (27.68/26.61) | fails: 130/130 (64.22/63.49) |
+| ... in line | 43.27/42.00 | 27.47/26.69 | 64/64, the fallback |
+| Pad round trip measured by the chip (bench model: 7.00 ns) | 7.33/7.56 ns | 7.36/7.66 ns | - |
+| Edge jitter p-p, period 10.629 clocks, fine / clock grid | 0.78 / 14.45 ns | 1.10 / 14.34 ns | 0.82 / 14.51 ns |
+| ... period 8.6806 clocks | 0.95 / 15.49 ns | 1.34 / 15.38 ns | 0.81 / 15.55 ns |
+| ... period 5.03125 clocks | 1.00 / 16.02 ns | 1.32 / 15.91 ns | 0.82 / 16.08 ns |
+| Timestamp error, 239 random intervals: max / rms | 0.65 / 0.26 ns | 1.12 / 0.37 ns | 0.72 / 0.33 ns |
+| S/PDIF 44.1 kHz cell jitter p-p (AES3 allows 4.1 ns) | 1.86 ns | 2.17 ns | 1.60 ns (test bound 1.37 ns) |
+| Setup time of a flip-flop model on the pads (true 3.4 ns) | 3.12-3.65 ns | 3.65-4.17 ns | 3.12-3.39 ns |
+| Hold time (true 1.3 ns) | 0.78-1.30 ns | 0.26-1.04 ns | 1.82-2.08 ns |
+| Clock to output (true 6.2 ns) | 6.25 ns | 5.73 ns | 6.25 ns |
+
+As in RTL, only `calibrate` runs the chip's own calibration; the other tests load what it should
+find (here the layout's mean cell delay). Compared with the RTL table in section 4, edges are 0.5 to
+0.7 ns less even. That is the pad-path skew above: rising and falling edges are each placed as
+finely as before, but the two sets are offset from each other. Edges stay 11 to 19 times
+finer than the clock grid, and S/PDIF stays within AES3 at every corner.
+
+The fast corner (1.32 V, -40 °C) is where the layout falls short. The chip calibrates its output line
+by timing it through its input line. With the input line shorter than a clock, that measurement
+fails, so the chip cannot calibrate itself there. Given correct calibration, edge placement,
+timestamps, sampling and the setup/hold measurement pass. S/PDIF misses the test's own bound (1.60
+against 1.37 ns), although it is well inside the 4.1 ns that AES3 allows. Two remedies:
+* Clocking a little faster: the line must be longer than a clock period, and the fast corner has
+  9.7 ns of setup slack to spare. At 64 MHz the shortest input line spans 1.02 clocks. This
+  follows from the numbers above; it has not been simulated.
+* Lengthening the input line, in a later revision. The 8-bit calibration registers hold up to 63.75
+  taps per clock today, so they would have to widen too.
 
 ## Bugs found, and what found them
 
@@ -155,5 +239,6 @@ supply check (`scripts/check_sram_power.py`).
 | Autopull race in S/PDIF start-up; Ethernet TX polling too slowly | sub-clock and Ethernet tests |
 | CAN receiver took the ACK slot for a start of frame | CAN test |
 | A timing fix (fetching ahead while a deadline is near) at first gave `feed` no memory slots in a loop of 3-cycle `at`s, so Ethernet frames stopped after the preamble | Ethernet tests, then a formal invariant and a mutation that pin the threshold down |
+| Calibration divided by zero when the input line is shorter than a clock (fast corner of the real layout) | gate-level simulation with the layout's delays |
 | Testbench still wired power pins that the IHP netlist does not have | first gate-level run |
 | Model bugs (SWD turnaround, CAN bit timing and stuffing after CRC, USB host transitions) | disagreement between model and design, settled against the specifications |

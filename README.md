@@ -102,11 +102,16 @@ the program only says *when*. Everything is in [`docs/isa.md`](docs/isa.md).
 
 ## Status
 
-* RTL: all protocol, sub-clock and lockstep tests pass; formal proofs pass.
-* Physical design: see `docs/verification.md`, section 5.
-* Not run on an FPGA or on silicon. The delay-line numbers come from simulation with modelled tap
-  delays at three corners. On silicon, the chip measures its own lines, and the method is built to
-  work for any tap delay from 0.26 to 0.65 ns.
+* RTL: all protocol, sub-clock and lockstep tests pass. The formal proofs pass, and they catch six
+  planted bugs.
+* Layout: the Tiny Tapeout precheck passes. Timing is met at 60 MHz at all three corners (worst setup
+  slack +0.16 ns at 1.08 V/125 °C), with 0 DRC, clean LVS and no antenna violations. The gate-level
+  netlist passes every test. With the layout's cell delays, the sub-clock tests pass at the typical
+  and slow corners. The delay lines in the layout are linear to a third of a tap. What the layout
+  showed is in `docs/verification.md`, section 5: a 0.3-1.1 ns rise/fall skew in the pad path, and at
+  the fast corner (1.32 V, -40 °C) an input line just short of one clock, where the chip cannot
+  calibrate itself at 60 MHz.
+* Not run on an FPGA or on silicon. On silicon, the chip measures its own lines.
 
 ## License
 
