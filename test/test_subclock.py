@@ -49,13 +49,14 @@ async def calibrate(dut):
     dut._log.info(f"RESULT {CORNER}: taps/clock out {orise:.2f}/{ofall:.2f} in {irise:.2f}/{ifall:.2f}"
                   f" (simulated {want[0]:.2f}/{want[1]:.2f})")
     for got, w in ((orise, want[0]), (ofall, want[1]), (irise, want[0]), (ifall, want[1])):
-        assert abs(got - w) < 0.02 * w + 0.3, (got, w)
+        # the layout's reference is a plain mean of its cell delays, so allow 4 %
+        assert abs(got - w) < (0.04 if SKEW else 0.02) * w + 0.3, (got, w)
     # the same loop, closed outside the chip: the difference is the pad round trip
     _, lag2 = await v.calibrate(0, fw("cal", VIA=1))
     rtt = [(b - a) * CLK for a, b in zip(lag, lag2)]
     dut._log.info(f"RESULT {CORNER}: pad round trip {rtt[0]:.2f}/{rtt[1]:.2f} ns (simulated 7.00)")
     # two averaged stamps, each good to half a tap out, half a tap in and 1/64 clock of rounding
-    assert all(abs(r - 7.0) < 2 * (TAP_WORST + CLK / 64) for r in rtt), rtt
+    assert all(abs(r - 7.0) < 2 * (TAP_WORST + CLK / 64) + SKEW for r in rtt), rtt
 
 
 @cocotb.test()
@@ -74,8 +75,8 @@ async def edge_placement(dut):
             res[fine] = spread([t for t, _ in e], q)
         dut._log.info(f"RESULT {CORNER}: period {cyc} clk: jitter p-p fine {res['fineout']:.2f} ns, "
                       f"clock grid {res['w8']:.2f} ns")
-        assert res["fineout"] < 2.2 * TAP_WORST
-        assert res["w8"] > 0.9 * CLK * (1 - 1 / 32)
+        assert res["fineout"] < 2.2 * TAP_WORST + SKEW
+        assert res["w8"] > 0.9 * CLK * (1 - 1 / 32) - SKEW
 
 
 @cocotb.test()
@@ -101,7 +102,7 @@ async def timestamps(dut):
         d.append(((gb - ga) & 0xFFFFFF) / 64 * CLK - (b - a))
     rms = (sum(x * x for x in d) / len(d)) ** .5
     dut._log.info(f"RESULT {CORNER}: {len(d)} intervals, error max {max(map(abs, d)):.2f} ns, rms {rms:.2f} ns")
-    assert max(map(abs, d)) < 2.3 * TAP_WORST
+    assert max(map(abs, d)) < 2.3 * TAP_WORST + SKEW
 
 
 @cocotb.test()
@@ -171,7 +172,7 @@ async def spdif(dut):
     err = [e - slope * p for e, p in zip(err, pos)]
     dut._log.info(f"RESULT {CORNER}: S/PDIF cell {cell:.2f} ns, jitter p-p {max(err) - min(err):.2f} ns, "
                   f"rate error {slope / cell * 1e6:+.0f} ppm (AES3 allows 4.1 ns, 50 ppm)")
-    assert max(err) - min(err) < 2.5 * TAP_WORST + CLK / 64      # the cadence moves by 1/64 clock
+    assert max(err) - min(err) < 2.5 * TAP_WORST + CLK / 64 + SKEW     # the cadence moves by 1/64 clock
     assert abs(slope / cell) < 25e-6
     on = set(pos)
     exp = [1 - (x >> i & 1) for x in w for i in range(32)]
@@ -228,5 +229,5 @@ async def shmoo(dut):
     res["co"] = sum(co) / len(co)
     dut._log.info(f"RESULT {CORNER}: setup between {res[0][1]:.2f} and {res[0][0]:.2f} ns (part: {ts}), hold between "
                   f"{res[1][1]:.2f} and {res[1][0]:.2f} ns (part: {th}), clock to output {res['co']:.2f} ns (part: {tco})")
-    tol = 1.5 * TAP_WORST + CLK / 64
+    tol = 1.5 * TAP_WORST + CLK / 64 + SKEW
     assert abs(res[0][0] - ts) < tol and abs(res[1][0] - th) < tol and abs(res["co"] - tco) < tol, res

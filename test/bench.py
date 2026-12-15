@@ -12,6 +12,12 @@ CORNER = os.environ.get("CORNER") or "typ"
 TAP = {"typ": (0.415, 0.430), "slow": (0.63, 0.66), "fast": (0.30, 0.31)}[CORNER]
 if os.environ.get("VN_SDF_TAP"):    # gate level with the layout's delays: its delay-line cell
     TAP = tuple(map(float, os.environ["VN_SDF_TAP"].split()))
+# With the layout's delays, the fixed path between the line and the pad (and from
+# the pad to the line) is slower for one edge direction than for the other.  The
+# skew is the same for every tap, so it is a constant duty-cycle error, not a
+# resolution limit.  Static timing of the final layout measures it (worst engine
+# and pad; docs/verification.md, section 5); the uniform RTL model has none.
+SKEW = {"typ": 0.72, "slow": 1.14, "fast": 0.45}[CORNER] if os.environ.get("VN_SDF_TAP") else 0.0
 CLK_PS = 16666
 CLK = CLK_PS / 1000
 NE = 2                              # engines

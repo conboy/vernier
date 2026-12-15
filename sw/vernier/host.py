@@ -121,7 +121,12 @@ class Vernier:
                 a, b, _ = await edge(tap)
                 if a < b < 64:
                     n_in[pol].append(b - a)
-        in_fall, in_rise = (sum(n_in[p]) / len(n_in[p]) for p in (0, 1))
+        # A line shorter than one clock (the input line, 63 taps, at a fast corner)
+        # never shows an edge twice: then a clock is at least 63 taps, and 64 is
+        # within a few percent.  short_line says that this happened.
+        self.short_line = getattr(self, "short_line", {})
+        self.short_line[e] = [not n_in[p] for p in (0, 1)]
+        in_fall, in_rise = (sum(n_in[p]) / len(n_in[p]) if n_in[p] else 64.0 for p in (0, 1))
         await self.write(self._e(e, CAL), round(in_fall * 4) << 24 | round(in_rise * 4) << 16 | 0xFFFF)
 
         # Output line: slope of arrival time against tap number.

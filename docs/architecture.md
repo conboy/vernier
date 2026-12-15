@@ -92,19 +92,24 @@ The hardest corner is 1.08 V and 125 °C, where a cell is about twice as slow as
 critical paths all started at `T`: deadline arithmetic decided whether the instruction finished,
 which decided the next memory address, which had to reach the SRAM in the same cycle. The first
 routed two-engine layout, which already decoded each instruction's delta while fetching it, missed by
-3.35 ns there. These changes brought it to +0.17 ns without making any instruction slower:
+3.35 ns there. These changes brought it to +0.16 ns without making any instruction slower:
 
 * `T + delta` and its comparison with `now` use carry-save and prefix adders.
 * The memory port no longer waits for the comparison. A flag registered a cycle earlier (`far_q`)
   says whether the deadline is at least two cycles away. While it is not, the next instruction is
   read every cycle (a read that turns out early is repeated), and while it is, `feed` and the host
   have the port. Right after an `at` that fired on time, the flag comes from the next instruction's
-  delta alone, so a stream of `at`s keeps `feed` going. Two formal properties state what the flags
-  mean, and the induction proof covers them.
+  delta alone (3 cycles or more), so a stream of `at`s keeps `feed` going. Two formal properties
+  state what the flags mean, and the induction proof covers them. For untimed instructions the port
+  uses a copy of the completion logic written without the deadline terms; a third property proves
+  the two equal.
+* Whether a stored edge is newer than `T` (which ends a `wait`, and so picks the next address) takes
+  its sign from a prefix adder and its zero test from a direct comparison, in parallel.
 * A CRC step is applied one cycle after it is decided, so the deadline logic no longer drives 32
   flip-flops through the feedback bit. Reads see the pending step, so programs see the same values in
   the same cycles.
-* Placement is timing-driven, and the resizer runs once more after global routing.
+* Placement is timing-driven at 60 % target density, and the resizer runs once more after global
+  routing.
 
 Clock recovery (`ctl track`) is a phase detector on the timestamps of `i0`. Each edge's distance from
 the middle between two sample points, taken modulo `p0`, nudges `T` by a fraction set by `gain`.
