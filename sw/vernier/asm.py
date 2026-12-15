@@ -58,7 +58,8 @@ class Program:
 
 
 def assemble(src, pins={}, **defs):
-    """Assemble a program.  `pins` moves pads, {"uio0": "uio6"}; other keywords override .def."""
+    """Assemble a program.  `pins` moves pads, {"uio0": "uio6"}, or one pin, {"i0": "uio2"};
+    other keywords override .def."""
     prog, env = Program(), {}
     lines = []
 
@@ -90,7 +91,7 @@ def assemble(src, pins={}, **defs):
                 env[m[1]] = defs[m[1]] if m[1] in defs else ev(m[2])
             elif m := re.fullmatch(r"\.pin\s+([oi])([0-3])\s*=\s*(\w+)(\s+od)?", s):
                 k = int(m[2])
-                pad = pins.get(m[3], m[3])
+                pad = pins.get(f"{m[1]}{m[2]}", pins.get(m[3], m[3]))
                 if m[1] == "o":
                     prog.om[k] = PADS_OUT[pad]
                     prog.od |= bool(m[4]) << k

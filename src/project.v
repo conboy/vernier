@@ -11,7 +11,7 @@ module tt_um_conboy_vernier (
     input  wire       clk,
     input  wire       rst_n
 );
-  localparam NE = 3;
+  localparam NE = 2;
 
   // reset: asserted at once, released on a clock edge
   /* verilator lint_off SYNCASYNCNET */

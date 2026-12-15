@@ -12,6 +12,7 @@ CORNER = os.environ.get("CORNER") or "typ"
 TAP = {"typ": (0.415, 0.430), "slow": (0.63, 0.66), "fast": (0.30, 0.31)}[CORNER]
 CLK_PS = 16666
 CLK = CLK_PS / 1000
+NE = 2                              # engines
 FW = os.path.join(os.path.dirname(__file__), "..", "fw")
 
 
@@ -87,14 +88,14 @@ async def setup(dut, spi_half=50, cal=True, phase=0):
     if cal:
         # what calibrate() would find; test_subclock checks the real procedure
         r, f = (CLK / t for t in TAP)
-        for e in range(3):
+        for e in range(NE):
             await v.set_cal(e, r, f, r, f)
     return v
 
 
 async def on_time(v):
     """No engine that ran has missed a deadline."""
-    for e in range(3):
+    for e in range(NE):
         s = await v.status(e)
         assert not s.late and not s.overflow, (e, s)
 

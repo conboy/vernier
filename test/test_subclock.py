@@ -123,10 +123,10 @@ async def sampling(dut):
 """
     seen = []
     for k in range(128, 448, 4):
-        await v.load(2, assemble(src, D=k / 64))
-        await v.start(2)
-        seen.append((k, (await v.recv(2, 1))[0] & 1))
-        await v.stop(2)
+        await v.load(1, assemble(src, D=k / 64))
+        await v.start(1)
+        seen.append((k, (await v.recv(1, 1))[0] & 1))
+        await v.stop(1)
         await Timer(100, "ns")
     flips = [k for (k, a), (_, b) in zip(seen, seen[1:]) if a != b]
     assert len(flips) == 1, seen
@@ -191,32 +191,40 @@ async def shmoo(dut):
     """Setup, hold and clock-to-output of a part on the pads, with the chip as the instrument."""
     v = await setup(dut, 34, cal=False)
     cal, _ = await v.calibrate(0, fw("cal"))
-    for e in (1, 2):                            # same silicon, same numbers
-        await v.set_cal(e, *cal)
+    await v.set_cal(1, *cal)                    # same silicon, same numbers
     ts, th, tco = 3.4, 1.3, 6.2
     cocotb.start_soon(flip_flop(dut, Pad(dut, 0), Pad(dut, 1), Pad(dut, 2), ts, th, tco))
     sgn = lambda x: ((x + (1 << 23) & 0xFFFFFF) - (1 << 23)) / 64 * CLK
     res, co = {}, []
     await v.load(1, fw("margin_clk"))
-    await v.load(2, fw("stamp", pins={"uio0": "uio2"}))
+
+    async def shot(d_at, c_at):
+        """One D edge and one CLK edge; returns Q and the stamps of engines 0 and 1."""
+        await v.send(0, d_at)
+        await v.send(1, c_at)
+        await v.set_flags(on=8)
+        q = (await v.recv(1))[0] & 1
+        st = [await v.read(v._e(e, 6)) for e in range(2)]
+        await v.set_flags(off=8)
+        return q, st
+    # setup and hold: engine 0's input line watches D, engine 1's watches CLK
     for hold in (0, 1):
         await v.load(0, fw("margin_d", HOLD=hold))
-        await v.start(0, 1, 2)
+        await v.start(0, 1)
         shots = []
         for f in range(-16, 33):                # CLK after D, or D after CLK, in 1/64 clock
-            w = (32, 32 + f) if not hold else (32 + f, 32)
-            await v.send(0, w[0])
-            await v.send(1, w[1])
-            await v.set_flags(on=8)
-            q = (await v.recv(1))[0] & 1
-            d, c, qt = [await v.read(v._e(e, 6)) for e in range(3)]
-            await v.set_flags(off=8)
+            q, (d, c) = await shot(*((32, 32 + f) if not hold else (32 + f, 32)))
             shots.append((q, sgn(c - d if not hold else d - c)))
-            if q and f > 20 and not hold:
-                co.append(sgn(qt - c))
-            await v.write(v._e(2, 2), 0)
         res[hold] = min(g for q, g in shots if q), max(g for q, g in shots if not q)
-        await v.stop(0, 1, 2)
+        await v.stop(0, 1)
+    # clock to output: engine 0's input line watches Q instead, with setup to spare
+    await v.load(0, fw("margin_d", HOLD=0, pins={"i0": "uio2"}))
+    await v.start(0, 1)
+    for _ in range(8):
+        q, (qt, c) = await shot(32, 60)
+        assert q
+        co.append(sgn(qt - c))
+    await v.stop(0, 1)
     res["co"] = sum(co) / len(co)
     dut._log.info(f"RESULT {CORNER}: setup between {res[0][1]:.2f} and {res[0][0]:.2f} ns (part: {ts}), hold between "
                   f"{res[1][1]:.2f} and {res[1][0]:.2f} ns (part: {th}), clock to output {res['co']:.2f} ns (part: {tco})")

@@ -83,18 +83,18 @@ async def ws2812(dut):
 @cocotb.test()
 async def onewire(dut):
     v = await setup(dut)
-    await v.load(2, fw("onewire"))
-    await v.start(2)
+    await v.load(1, fw("onewire"))
+    await v.start(1)
     got = []
     dev = cocotb.start_soon(onewire_device(dut, Pad(dut, 7), [0x28, 0xFF, 0x4B], got))
-    await v.send(2, 0x100, 0x33, 0xFF, 0xFF)
-    assert (await v.recv(2))[0] & 0x80 == 0, "presence"
-    r = await v.recv(2, 3)
+    await v.send(1, 0x100, 0x33, 0xFF, 0xFF)
+    assert (await v.recv(1))[0] & 0x80 == 0, "presence"
+    r = await v.recv(1, 3)
     assert got == [0x33] and [x & 255 for x in r[1:]] == [0x28, 0xFF], (got, r)
     dev.cancel()
     release_pads(dut)
-    await v.send(2, 0xFF, 0x100)
-    r = await v.recv(2, 2)
+    await v.send(1, 0xFF, 0x100)
+    r = await v.recv(1, 2)
     assert r[1] & 0x80, "no device, no presence pulse"
     await on_time(v)
 
@@ -264,39 +264,23 @@ async def ethernet_tx(dut):
 
 
 @cocotb.test(timeout_time=3, timeout_unit="ms")
-async def three_at_once(dut):
-    """Ethernet out, SWD host and I2C target together, on one set of pads and one host link."""
+async def two_at_once(dut):
+    """Ethernet out and an I2C target together, on one set of pads and one host link."""
     from vernier.eth import send
     v = await setup(dut, 34)
     await v.load(0, fw("eth_tx"))
-    await v.load(1, fw("swd", pins={"uio4": "uio2", "uio5": "uio3"}))
-    await v.load(2, fw("i2c_target"))
-    await v.data(2, 256, *[0] * 64)
-    await v.start(0, 1, 2)
-    frames, info, regs, log = [], {}, {(0, 0): 0x2BA01477, (0, 4): 0}, []
+    await v.load(1, fw("i2c_target"))
+    await v.data(1, 256, *[0] * 64)
+    await v.start(0, 1)
+    frames, info = [], {}
     cocotb.start_soon(eth_listen(dut, Pad(dut, 0), Pad(dut, 1), frames, info))
-    cocotb.start_soon(swd_target(dut, Pad(dut, 3), Pad(dut, 2), regs, log))
     rnd, spans = random.Random(9), {}
-    par = lambda x: bin(x).count("1") & 1
     sent = [bytes(rnd.randrange(256) for _ in range(150)) for _ in range(3)]
 
     async def ethernet():
         for f in sent:
             await send(v, 0, f)
             await Timer(150, "us")
-
-    async def debug():
-        for w in (0xFFFFFFFF, 0x00FFFFFF):
-            await v.send(1, 0x100, w)
-        await v.send(1, 0xA5)
-        assert (await v.recv(1, 3))[1] == 0x2BA01477
-        for _ in range(12):
-            w = rnd.getrandbits(32)
-            await v.send(1, 0xA9, w, par(w))
-            assert (await v.recv(1))[0] >> 5 == 1, log
-            await v.send(1, 0x8D)
-            r = await v.recv(1, 3)
-            assert r[0] >> 5 == 1 and r[1] == w, (r, hex(w), log)
 
     async def eeprom():
         h = I2cHost(dut, Pad(dut, 5), Pad(dut, 4), 400)
@@ -318,12 +302,12 @@ async def three_at_once(dut):
         t = now()
         await co
         spans[name] = t, now()
-    jobs = [cocotb.start_soon(timed(f.__name__, f())) for f in (ethernet, debug, eeprom)]
+    jobs = [cocotb.start_soon(timed(f.__name__, f())) for f in (ethernet, eeprom)]
     for j in jobs:
         await j
     assert frames == [(f, True, 0) for f in sent], info.get("len")
     common = min(b for _, b in spans.values()) - max(a for a, _ in spans.values())
-    dut._log.info(f"RESULT all three protocols active together for {common / 1000:.0f} us")
+    dut._log.info(f"RESULT both protocols active together for {common / 1000:.0f} us")
     assert common > 100000
     await on_time(v)
 
@@ -336,8 +320,8 @@ async def ethernet_rx(dut):
     rxp = Pad(dut, 2)
     rxp.drive(0)
     await v.load(1, fw("eth_rx"))
-    await v.load(2, fw("eth_carrier"))
-    await v.start(1, 2)
+    await v.load(0, fw("eth_carrier"))
+    await v.start(0, 1)
     await Timer(2, "us")
     rnd = random.Random(9)
     for ppm, jit, n in ((0, 0, 60), (200, 4, 61), (-200, 4, 90), (100, 6, 1514)):

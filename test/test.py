@@ -16,7 +16,7 @@ async def host_port(dut):
         v.link.half = half * 1000
         assert await v.read(0) == 0x56524E31
         rnd = random.Random(half)
-        for e in range(3):
+        for e in range(NE):
             w = [rnd.getrandbits(32) for _ in range(6)]
             await v.write(0x2000 + 512 * e + 250, *w)
             assert (await v.read(0x2000 + 512 * e + 250, 6) if half == 50 else w) == w
@@ -77,16 +77,16 @@ async def spi_target(dut):
     v = await setup(dut)
     sck, cs, mosi, miso = Pad(dut, 1), Pad(dut, 2), Pad(dut, 0), Pad(dut, 3)
     sck.drive(0), cs.drive(1), mosi.drive(1)
-    await v.load(2, fw("spi_target"))
-    await v.start(2)
-    await v.send(2, 0xA5, 0x3C, 0x0F)
+    await v.load(1, fw("spi_target"))
+    await v.start(1)
+    await v.send(1, 0xA5, 0x3C, 0x0F)
     r = await spi_host(dut, sck, cs, mosi, miso, [0x11, 0x92, 0xFE], 200)
     assert r == [0xA5, 0x3C, 0x0F]
-    assert await v.recv(2, 3) == [0x11, 0x92, 0xFE]
+    assert await v.recv(1, 3) == [0x11, 0x92, 0xFE]
     assert str(dut.uio_oe.value[3]) == "0", "MISO released"
     # a second frame with nothing queued reads zeros
     assert await spi_host(dut, sck, cs, mosi, miso, [0x77], 200) == [0]
-    assert await v.recv(2, 1) == [0x77]
+    assert await v.recv(1, 1) == [0x77]
     await on_time(v)
 
 
@@ -126,9 +126,9 @@ async def i2c_controller(dut):
 @cocotb.test()
 async def i2c_target(dut):
     v = await setup(dut)
-    await v.load(2, fw("i2c_target"))
-    await v.data(2, 256 + 8, 0x44332211)            # bytes 0x20..0x23
-    await v.start(2)
+    await v.load(1, fw("i2c_target"))
+    await v.data(1, 256 + 8, 0x44332211)            # bytes 0x20..0x23
+    await v.start(1)
     h = I2cHost(dut, Pad(dut, 5), Pad(dut, 4), 400)
     await Timer(2, "us")
 
@@ -137,7 +137,7 @@ async def i2c_target(dut):
     await h.start()
     assert await wr(0xA0, 0x21, 0x99, 0x77) == [0, 0, 0, 0]
     await h.stop()
-    assert await v.read(0x2000 + 2 * 512 + 256 + 8) == 0x44779911
+    assert await v.read(0x2000 + 1 * 512 + 256 + 8) == 0x44779911
     await h.start()
     assert await wr(0xA0, 0x20) == [0, 0]
     await h.start()

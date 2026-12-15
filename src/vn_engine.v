@@ -106,16 +106,23 @@ module vn_engine (
   wire       at_outn = ir[8];
 
   // ---- deadline --------------------------------------------------------------
+  // The increment depends only on the instruction and the period registers,
+  // and nothing writes those between fetch and execute: it is worked out
+  // while the instruction is fetched, off the critical path to T.
   wire [7:0]  dfield = is_at ? ir[29:22] : ir[18:11];
-  wire [21:0] psel   = p[dfield[5:4]];
-  reg  [23:0] delta;
+  wire [7:0]  dfield_f = ~mem_dout[31] ? mem_dout[29:22] : mem_dout[18:11];
+  wire [21:0] psel_f   = p[dfield_f[5:4]];
+  reg  [23:0] delta_f, delta;
   always @*
-    case (dfield[7:6])
-      2'b00: delta = {12'd0, dfield[5:0], 6'd0};
-      2'b01: delta = {15'd0, dfield[5:0], 3'd0};
-      2'b10: delta = {2'd0, psel >> dfield[3:1]};
-      default: delta = {2'd0, psel} + {{14{dfield[3]}}, dfield[3:0], 6'd0};
+    case (dfield_f[7:6])
+      2'b00: delta_f = {12'd0, dfield_f[5:0], 6'd0};
+      2'b01: delta_f = {15'd0, dfield_f[5:0], 3'd0};
+      2'b10: delta_f = {2'd0, psel_f >> dfield_f[3:1]};
+      default: delta_f = {2'd0, psel_f} + {{14{dfield_f[3]}}, dfield_f[3:0], 6'd0};
     endcase
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) delta <= 24'd0;
+    else if (state == S_FETCH) delta <= delta_f;
   wire        at_now = is_at & (dfield[7:6] == 2'b10) & dfield[0];   // `at now`
   wire [23:0] tn   = at_now ? {now, 6'd0} : t + delta;
   wire [17:0] dn   = now - tn[23:6];        // 0: on time, positive: late
