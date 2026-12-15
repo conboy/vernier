@@ -204,11 +204,18 @@ module vn_engine (
   wire       crc_bit  = c_src ? ibit : obit;
   wire       trk_step = c_src ? cm_ok : (fire_at & shifts_out);
   wire       trk_bit  = c_src ? ibit : obit;
-  wire       cfb      = crc_bit ^ (c_msb ? crc[31] : crc[0]);
+  // A CRC step is applied one cycle after it is decided (crc_pend, crc_bq), so
+  // that the deadline logic behind crc_step does not also drive 32 flops.  Reads
+  // see crc_e, which includes a pending step: programs cannot tell the
+  // difference, except that a change of polynomial or bit order in the cycle
+  // right after a step applies to that step.
+  reg        crc_pend, crc_bq;
+  wire       cfb      = crc_bq ^ (c_msb ? crc[31] : crc[0]);
   wire [31:0] crc_n   = c_msb ? ({crc[30:0], 1'b0} ^ (cfb ? poly : 32'd0))
                               : ({1'b0, crc[31:1]} ^ (cfb ? poly : 32'd0));
-  wire [31:0] crc_al  = !c_msb ? crc : (c_w == 2'd0) ? {24'd0, crc[31:24]}
-                                     : (c_w == 2'd1) ? {16'd0, crc[31:16]} : crc;
+  wire [31:0] crc_e   = crc_pend ? crc_n : crc;
+  wire [31:0] crc_al  = !c_msb ? crc_e : (c_w == 2'd0) ? {24'd0, crc_e[31:24]}
+                                       : (c_w == 2'd1) ? {16'd0, crc_e[31:16]} : crc_e;
   wire [31:0] crc_out = (c_cinv ? ~crc_al : crc_al) & wmask;
   wire [31:0] isr_n   = c_msb ? {isr[30:0], ibit}
                               : (c_w == 2'd0) ? {24'd0, ibit, isr[7:1]}
@@ -310,15 +317,13 @@ module vn_engine (
   // next instruction is read every cycle (a read that turns out early is simply
   // repeated), and while it is far, `feed` and the host have the port.
   reg  far_q;
-  // the same for an `at` arriving from memory, so that its first cycle can be a feed cycle
-  wire [6:0]  lo6_f = {1'b0, t[5:0]} + {1'b0, delta_f[5:0]};
-  wire [17:0] nd_f  = ~delta_f[23:6];
-  wire [17:0] fs_s  = now ^ ni ^ nd_f;
-  wire [17:0] fs_c  = (now & ni) | (now & nd_f) | (ni & nd_f);
-  wire [17:0] dn_f;
-  vn_add #(18) u_dnf (.a(fs_s), .b({fs_c[16:0], ~lo6_f[6]}), .ci(1'b1), .s(dn_f));
-  wire        far_f = (state == S_FETCH) & run & ~mem_dout[31] & ~(dfield_f[7:6] == 2'b10 & dfield_f[0])
-                      & dn_f[17] & ~(&dn_f);
+  // The same for an `at` arriving from memory, without arithmetic on the memory
+  // output: right after an `at` fired on time, T's whole part is one less than
+  // `now`, so an `at` with a delta of 4 or more cycles is at least 2 away.
+  reg  ontime_q;
+  wire far_f = (state == S_FETCH) & run & ontime_q & ~mem_dout[31]
+               & ~(dfield_f[7:6] == 2'b10 & dfield_f[0])             // not `at now`
+               & (delta_f[23:22] == 2'b00) & (delta_f[21:8] != 14'd0);
   // the same holds for `wait` with a timeout: its next address depends only on
   // the event, so the read can be made every cycle while the deadline is near.
   // (A read in a cycle that halts is harmless.)
@@ -384,7 +389,7 @@ module vn_engine (
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
       state <= S_HALT; pc <= 8'd0; link <= 8'd0; ir <= 32'd0;
-      osr <= 32'd0; isr <= 32'd0; crc <= 32'd0; poly <= 32'd0;
+      osr <= 32'd0; isr <= 32'd0; crc <= 32'd0; crc_pend <= 1'b0; crc_bq <= 1'b0; poly <= 32'd0;
       c <= 16'd0; x <= 24'd0; y <= 24'd0; t <= 24'd0; ctl <= 22'd0;
       p[0] <= 22'd0; p[1] <= 22'd0; p[2] <= 22'd0; p[3] <= 22'd0;
       ocnt <= 6'd0; icnt <= 6'd0;
@@ -397,9 +402,10 @@ module vn_engine (
       ev_t[0] <= 24'd0; ev_t[1] <= 24'd0; ev_t[2] <= 24'd0; ev_t[3] <= 24'd0;
       flag_set <= 4'd0; flag_clr <= 4'd0;
       rx_push <= 1'b0; rx_data <= 32'd0; tx_feed <= 1'b0;
-      pd_v <= 1'b0; pd_e <= 24'd0; far_q <= 1'b0;
+      pd_v <= 1'b0; pd_e <= 24'd0; far_q <= 1'b0; ontime_q <= 1'b0;
     end else begin
       // two or more cycles to go, and T is not being moved by clock recovery
+      ontime_q <= fire_at & ~late & ~(c_track & pd_ok);
       far_q <= ((exec & timed & ~done & dn[17] & ~(&dn)) | far_f) & ~(c_track & pd_ok);
       rx_push  <= 1'b0;
       flag_set <= 4'd0;
@@ -477,7 +483,7 @@ module vn_engine (
           end
         end
       end
-      if (crc_step) crc <= crc_n;
+      crc <= crc_e; crc_pend <= crc_step; crc_bq <= crc_bit;
       if (trk_step) begin
         runbit <= trk_bit;
         if (c_same) runlen <= (trk_bit == runbit && runlen != 3'd0) ? runlen + 3'd1 : 3'd1;
@@ -512,7 +518,7 @@ module vn_engine (
           4'd9: begin isr <= wval; icnt <= 6'd0; end
           4'd10: poly[31:16] <= wval[15:0];
           4'd11: poly[15:0] <= wval[15:0];
-          4'd12: crc <= c_msb ? {32{wval[0]}} : wval;   // left-aligned registers start as all 0 or all 1
+          4'd12: begin crc <= c_msb ? {32{wval[0]}} : wval; crc_pend <= 1'b0; end   // left-aligned registers start as all 0 or all 1
           4'd13: t <= wval[23:0];
           4'd14: begin st_late <= st_late & ~wval[0]; st_stuff <= st_stuff & ~wval[1];
                        st_mm <= st_mm & ~wval[2]; st_ovf <= st_ovf & ~wval[3]; end

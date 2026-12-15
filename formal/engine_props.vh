@@ -32,6 +32,10 @@
     if (tx_pop) a_pop: assert (!tx_empty);
     // 8. programs cannot leave their 256 words
     if ($past(mem_en) && state == 2'd1) a_fetch: assert (!$past(mem_addr[8]));
+    // 8b. why the early fetch is safe: `far` means the deadline cannot be met
+    //     in this cycle, and `ontime` means T's whole part is one behind `now`
+    if (far_q && exec && timed) a_far: assert (dn[17] && !fire_at && !tmo);
+    if (ontime_q) a_ontime: assert (state == S_FETCH && t[23:6] == now - 18'd1);
     // 9. one memory access at a time, and never a write outside `st`
     if (mem_we) a_store: assert (is_st);
     c_fire: cover (fire_at && $past(fire_at, 2));
