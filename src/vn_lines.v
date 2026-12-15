@@ -185,33 +185,48 @@ module vn_inline (
       if (edge_qq) cal_b <= cnt_q;
     end
 
-  // taps -> 1/64 cycles: q = (cnt - 1/2) * 64 / N, by long division
+  // taps -> 1/64 cycles: q = (cnt - 1/2) * 64 / N, by long division over
+  // two cycles (quotient bits 6-4, then 3-0)
   wire [7:0]  n = lvl_q ? n_rise : n_fall;
-  reg  [15:0] r;
-  reg  [6:0]  q;
+  reg  [15:0] ra, r;
+  reg  [6:0]  qa, q;
   integer j;
   always @* begin
-    r = {1'b0, cnt_q, 8'd0} - 16'd128;
-    q = 7'd0;
-    for (j = 6; j >= 0; j = j - 1)
-      if (r >= ({8'd0, n} << j)) begin
-        r = r - ({8'd0, n} << j);
+    ra = {1'b0, cnt_q, 8'd0} - 16'd128;
+    qa = 7'd0;
+    for (j = 6; j >= 4; j = j - 1)
+      if (ra >= ({8'd0, n} << j)) begin
+        ra = ra - ({8'd0, n} << j);
+        qa[j] = 1'b1;
+      end
+  end
+  reg [15:0] ra_q;
+  reg [6:0]  qa_q;
+  reg [7:0]  n_q;
+  always @* begin
+    r = ra_q;
+    q = qa_q;
+    for (j = 3; j >= 0; j = j - 1)
+      if (r >= ({8'd0, n_q} << j)) begin
+        r = r - ({8'd0, n_q} << j);
         q[j] = 1'b1;
       end
     if (q > 7'd64) q = 7'd64;
   end
   reg [6:0] q_q;
-  reg       e2, p2;
+  reg       e1, p1, e2, p2;
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
+      ra_q <= 16'd0; qa_q <= 7'd0; n_q <= 8'd0; e1 <= 1'b0; p1 <= 1'b0;
       q_q <= 7'd0; e2 <= 1'b0; p2 <= 1'b0; ev <= 1'b0; ev_pol <= 1'b0; ev_t <= 24'd0;
     end else begin
-      q_q <= q; e2 <= edge_q; p2 <= lvl_q;
+      ra_q <= ra; qa_q <= qa; n_q <= n; e1 <= edge_q; p1 <= lvl_q;
+      q_q <= q; e2 <= e1; p2 <= p1;
       ev  <= e2; ev_pol <= p2;
-      // s1 was taken at the start of cycle m; now == m + 3 here.  `in` at time T
+      // s1 was taken at the start of cycle m; now == m + 4 here.  `in` at time T
       // looks at the wire one cycle before T, so stamps carry the same offset:
       // an edge stamped T is exactly where `in` at T would have looked.
-      if (e2) ev_t <= {now - 18'd2, 6'd0} - {17'd0, q_q};
+      if (e2) ev_t <= {now - 18'd3, 6'd0} - {17'd0, q_q};
     end
   wire _unused = &{1'b0, sprod[7:0]};
 endmodule

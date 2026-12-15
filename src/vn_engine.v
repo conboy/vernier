@@ -127,7 +127,8 @@ module vn_engine (
   wire [23:0] tn   = at_now ? {now, 6'd0} : t + delta;
   // now - tn[23:6] straight from t and delta: one carry-save step and one
   // carry chain, instead of the sum's carry chain followed by the difference's
-  wire        c6   = ({1'b0, t[5:0]} + {1'b0, delta[5:0]}) >> 6;
+  wire [6:0]  lo6  = {1'b0, t[5:0]} + {1'b0, delta[5:0]};
+  wire        c6   = lo6[6];
   wire [17:0] ni   = ~t[23:6], nd = ~delta[23:6];
   wire [17:0] cs_s = now ^ ni ^ nd;
   wire [17:0] cs_c = (now & ni) | (now & nd) | (ni & nd);
@@ -252,7 +253,8 @@ module vn_engine (
   wire [31:0] opb  = ir[14] ? {{18{ir[13]}}, ir[13:0]} : srcv;
   reg  [31:0] alu;
   wire        asub = ir[16];                // add 01, sub 10
-  wire [23:0] asum = dstv[23:0] + (opb[23:0] ^ {24{asub}}) + {23'd0, asub};
+  wire [24:0] asum_c = {dstv[23:0], 1'b1} + {opb[23:0] ^ {24{asub}}, asub};   // carry in through bit 0
+  wire [23:0] asum = asum_c[24:1];
   always @*
     case (ir[17:15])
       3'd0: alu = opb;
