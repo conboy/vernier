@@ -36,17 +36,17 @@ every test also checks that no engine ever missed a deadline (the sticky `late` 
 |---|---|---|
 | `uart_tx`, `uart_rx` | UART, both directions | receiver with a 2 % fast clock |
 | `spi_controller_all_modes` | SPI controller | modes 0 to 3 against a device model |
-| `spi_target` | SPI target | an external controller at 5 MHz |
-| `i2c_controller` | I2C controller | 100 and 400 kHz, clock stretching, NACK |
+| `spi_target` | SPI target | an external controller at 2.5 MHz; MISO released after the frame |
+| `i2c_controller` | I2C controller | 100 and 400 kHz, 3 µs clock stretching, NACK of a missing device |
 | `i2c_target` | I2C target (EEPROM in engine memory) | random-address writes and reads, NACK of a wrong address |
 | `jtag` | JTAG controller | TAP model: IDCODE, IR and DR scans |
 | `swd` | SWD host | line reset, DPIDR, write and read back, FAULT |
 | `ws2812` | WS2812 chain | timing checked per bit |
 | `onewire` | 1-Wire controller | reset and presence, read and write slots; no device |
 | `ps2` | PS/2 device and host at once | two engines |
-| `can` | CAN 2.0A, both ends | arbitration lost and won, acknowledge, CRC |
+| `can` | CAN 2.0A, both ends | a node model with a 0.4 % fast clock: 0 to 8 data bytes both ways, acknowledge, arbitration lost and retried |
 | `usb_low_speed`, `usb_full_speed` | USB 1.1 device, endpoint 0 | enumeration to SET_ADDRESS; host clock off by ±1.5 % (low speed) and ±0.25 % (full speed) |
-| `ethernet_tx`, `ethernet_rx` | 10BASE-T | frames of 60 to 1514 bytes, ±200 ppm, edge jitter; link pulses ignored |
+| `ethernet_tx`, `ethernet_rx` | 10BASE-T | TX 60 and 121 bytes; RX 60 to 1514 bytes at up to ±200 ppm with 4-6 ns edge jitter; link pulses ignored |
 | `three_at_once` | Ethernet out, SWD and an I2C target together | 789 µs with all three active, one host link |
 
 Measured USB turnaround (device response after the host's end of packet, in bit times; the
