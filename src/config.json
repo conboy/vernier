@@ -20,6 +20,11 @@
   "//": "The value is in nanoseconds, so 16.6 ns == 60 MHz.",
   "SYNTH_STRATEGY": "AREA 0",
   "SYNTH_ADDER_TYPE": "CSA",
+
+  "//": "Timing: place for timing, and repair once more after global routing (the slow corner needs it).",
+  "PL_TIMING_DRIVEN": true,
+  "RUN_POST_GRT_RESIZER_TIMING": true,
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
   "CLOCK_PERIOD": 16.6,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
