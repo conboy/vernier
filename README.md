@@ -109,5 +109,7 @@ the program only says *when*. Everything is in [`docs/isa.md`](docs/isa.md).
 
 ## License
 
-Apache 2.0. The SRAM power step builds on the Tiny Tapeout SRAM example and LibreLane, both
-Apache 2.0.
+Apache 2.0. The SRAM power step (`odb_stripes.py`, `librelane_plugin_sram_pdn.py`) is adapted from
+Ken Pettit's [ihp-um-janestreet-prism](https://github.com/kdp1965/ihp-um-janestreet-prism)
+(Apache 2.0), and `src/pdn_cfg.tcl` from LibreLane (Apache 2.0). The SRAM simulation models in
+`test/sram_model/` are IHP's, from the open PDK. The project template is Tiny Tapeout's.
