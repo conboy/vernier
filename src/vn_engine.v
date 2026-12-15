@@ -124,7 +124,9 @@ module vn_engine (
     if (!rst_n) delta <= 24'd0;
     else if (state == S_FETCH) delta <= delta_f;
   wire        at_now = is_at & (dfield[7:6] == 2'b10) & dfield[0];   // `at now`
-  wire [23:0] tn   = at_now ? {now, 6'd0} : t + delta;
+  wire [23:0] t_pl_d;
+  vn_add #(24) u_tn (.a(t), .b(delta), .ci(1'b0), .s(t_pl_d));
+  wire [23:0] tn   = at_now ? {now, 6'd0} : t_pl_d;
   // now - tn[23:6] straight from t and delta: one carry-save step and one
   // carry chain, instead of the sum's carry chain followed by the difference's
   wire [6:0]  lo6  = {1'b0, t[5:0]} + {1'b0, delta[5:0]};
@@ -132,8 +134,9 @@ module vn_engine (
   wire [17:0] ni   = ~t[23:6], nd = ~delta[23:6];
   wire [17:0] cs_s = now ^ ni ^ nd;
   wire [17:0] cs_c = (now & ni) | (now & nd) | (ni & nd);
-  wire [18:0] cs_r = {cs_s, 1'b1} + {cs_c[16:0], ~c6, 1'b1};   // now + ~t + ~d + 2 - c6
-  wire [17:0] dn   = at_now ? 18'd0 : cs_r[18:1];   // 0: on time, positive: late
+  wire [17:0] cs_r;                                            // now + ~t + ~d + 2 - c6
+  vn_add #(18) u_dn (.a(cs_s), .b({cs_c[16:0], ~c6}), .ci(1'b1), .s(cs_r));
+  wire [17:0] dn   = at_now ? 18'd0 : cs_r;   // 0: on time, positive: late
   wire        due_now = ~dn[17];
   wire        late    = due_now && (dn != 18'd0);
   wire [5:0]  frac    = late ? 6'd0 : tn[5:0];   // too late: the nearest instant still within reach
@@ -253,8 +256,8 @@ module vn_engine (
   wire [31:0] opb  = ir[14] ? {{18{ir[13]}}, ir[13:0]} : srcv;
   reg  [31:0] alu;
   wire        asub = ir[16];                // add 01, sub 10
-  wire [24:0] asum_c = {dstv[23:0], 1'b1} + {opb[23:0] ^ {24{asub}}, asub};   // carry in through bit 0
-  wire [23:0] asum = asum_c[24:1];
+  wire [23:0] asum;
+  vn_add #(24) u_alu_add (.a(dstv[23:0]), .b(opb[23:0] ^ {24{asub}}), .ci(asub), .s(asum));
   always @*
     case (ir[17:15])
       3'd0: alu = opb;
@@ -351,8 +354,11 @@ module vn_engine (
   // with clock recovery: t + delta + correction as one carry-save sum, in parallel
   wire [23:0] k_s  = t ^ delta ^ pd_adj;
   wire [23:0] k_c  = (t & delta) | (t & pd_adj) | (delta & pd_adj);
-  wire [23:0] t_dp = at_now ? {now, 6'd0} + pd_adj : k_s + {k_c[22:0], 1'b0};
-  wire [23:0] t_trk = t_adv ? t_dp : t + pd_adj;
+  wire [23:0] k_sum, t_pl_a;
+  vn_add #(24) u_kd (.a(k_s), .b({k_c[22:0], 1'b0}), .ci(1'b0), .s(k_sum));
+  vn_add #(24) u_ta (.a(t), .b(pd_adj), .ci(1'b0), .s(t_pl_a));
+  wire [23:0] t_dp = at_now ? {now, 6'd0} + pd_adj : k_sum;
+  wire [23:0] t_trk = t_adv ? t_dp : t_pl_a;
 
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
@@ -524,4 +530,33 @@ module vn_engine (
 `ifdef VN_PROPS
 `include "engine_props.vh"
 `endif
+endmodule
+
+// Kogge-Stone adder: log2(W) levels of carry instead of W.  Ripple-carry
+// adders, which area-oriented synthesis prefers, do not meet 60 MHz at the
+// slow corner (1.08 V, 125 C).
+module vn_add #(parameter W = 24) (
+    input  wire [W-1:0] a,
+    input  wire [W-1:0] b,
+    input  wire         ci,
+    output wire [W-1:0] s
+);
+  // generate/propagate with the carry in folded into bit 0
+  wire [W-1:0] p0 = a ^ b;
+  reg  [W-1:0] g, p, gn, pn;
+  integer d, i;
+  always @* begin
+    g = a & b;
+    g[0] = g[0] | (p0[0] & ci);
+    p = p0;
+    for (d = 1; d < W; d = d * 2) begin
+      gn = g; pn = p;
+      for (i = d; i < W; i = i + 1) begin
+        gn[i] = g[i] | (p[i] & g[i-d]);
+        pn[i] = p[i] & p[i-d];
+      end
+      g = gn; p = pn;
+    end
+  end
+  assign s = p0 ^ {g[W-2:0], ci};
 endmodule
