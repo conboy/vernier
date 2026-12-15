@@ -36,6 +36,7 @@
     //     in this cycle, and `ontime` means T's whole part is one behind `now`
     if (far_q && exec && timed) a_far: assert (dn[17] && !fire_at && !tmo);
     if (ontime_q) a_ontime: assert (state == S_FETCH && t[23:6] == now - 18'd1);
+    if (exec && !timed) a_done_nt: assert (done == done_nt);
     // 9. one memory access at a time, and never a write outside `st`
     if (mem_we) a_store: assert (is_st);
     c_fire: cover (fire_at && $past(fire_at, 2));

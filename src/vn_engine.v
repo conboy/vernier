@@ -328,7 +328,22 @@ module vn_engine (
   // the event, so the read can be made every cycle while the deadline is near.
   // (A read in a cycle that halts is harmless.)
   wire timed = is_at | (is_br & (br == B_WAIT) & ir[19]);
-  wire fetch = timed ? (~far_q | (is_br & evA)) : done;   // an event ends a wait at any time
+  // done_nt is `done` for untimed instructions, written without the deadline
+  // terms, so that the memory port of an untimed instruction does not wait for them
+  reg  done_nt;
+  always @* begin
+    done_nt = 1'b0;
+    if (is_br)
+      case (br)
+        B_WAIT:  done_nt = evA;
+        B_WAITE: done_nt = evA | evB;
+        B_JMP, B_JEQ, B_CALL, B_RET, B_FLAG: done_nt = 1'b1;
+        default: done_nt = ir[26];
+      endcase
+    else if (!is_at)
+      done_nt = (op == D_PULL) ? (~tx_empty | ~ir[25]) : 1'b1;
+  end
+  wire fetch = timed ? (~far_q | (is_br & evA)) : (exec & done_nt);   // an event ends a wait at any time
   wire feed = c_feed & exec & ~fetch & ~is_ld & ~is_st & ~tx_full & ~tx_feed
               & (y != 24'd0);
 

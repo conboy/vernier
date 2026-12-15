@@ -154,4 +154,6 @@ supply check (`scripts/check_sram_power.py`).
 | A register read through a Verilog function saw stale values in simulation only (simulation/synthesis mismatch) | protocol tests, then lint |
 | Autopull race in S/PDIF start-up; Ethernet TX polling too slowly | sub-clock and Ethernet tests |
 | CAN receiver took the ACK slot for a start of frame | CAN test |
+| A timing fix (fetching ahead while a deadline is near) at first gave `feed` no memory slots in a loop of 3-cycle `at`s, so Ethernet frames stopped after the preamble | Ethernet tests, then a formal invariant and a mutation that pin the threshold down |
+| Testbench still wired power pins that the IHP netlist does not have | first gate-level run |
 | Model bugs (SWD turnaround, CAN bit timing and stuffing after CRC, USB host transitions) | disagreement between model and design, settled against the specifications |
