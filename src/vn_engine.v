@@ -310,6 +310,15 @@ module vn_engine (
   // next instruction is read every cycle (a read that turns out early is simply
   // repeated), and while it is far, `feed` and the host have the port.
   reg  far_q;
+  // the same for an `at` arriving from memory, so that its first cycle can be a feed cycle
+  wire [6:0]  lo6_f = {1'b0, t[5:0]} + {1'b0, delta_f[5:0]};
+  wire [17:0] nd_f  = ~delta_f[23:6];
+  wire [17:0] fs_s  = now ^ ni ^ nd_f;
+  wire [17:0] fs_c  = (now & ni) | (now & nd_f) | (ni & nd_f);
+  wire [17:0] dn_f;
+  vn_add #(18) u_dnf (.a(fs_s), .b({fs_c[16:0], ~lo6_f[6]}), .ci(1'b1), .s(dn_f));
+  wire        far_f = (state == S_FETCH) & run & ~mem_dout[31] & ~(dfield_f[7:6] == 2'b10 & dfield_f[0])
+                      & dn_f[17] & ~(&dn_f);
   wire fetch = is_at ? ~far_q : (done & ~halting);
   wire feed = c_feed & exec & (is_at ? far_q : ~done) & ~is_ld & ~is_st & ~tx_full & ~tx_feed
               & (y != 24'd0);
@@ -387,7 +396,7 @@ module vn_engine (
       pd_v <= 1'b0; pd_e <= 24'd0; far_q <= 1'b0;
     end else begin
       // two or more cycles to go, and T is not being moved by clock recovery
-      far_q <= exec & is_at & ~done & dn[17] & ~(&dn) & ~(c_track & pd_ok);
+      far_q <= ((exec & is_at & ~done & dn[17] & ~(&dn)) | far_f) & ~(c_track & pd_ok);
       rx_push  <= 1'b0;
       flag_set <= 4'd0;
       flag_clr <= 4'd0;
