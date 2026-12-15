@@ -112,13 +112,20 @@ def assemble(src, pins={}, **defs):
         raise AsmError(f"no .def for {sorted(unknown)}")
     if len(lines) > 256:
         raise AsmError(f"{len(lines)} instructions, a program holds at most 256")
-    apull = False                               # straight-line view, good enough for a warning
+    # Straight-line view, good enough for a warning: turning autopull on while OSR is
+    # empty starts a background refill that the next `pull` then races with.
+    apull = full = False
     for no, s in lines:
-        if s.startswith("ctl "):
-            apull = "autopull" in s.split()
-        elif apull and s.startswith("pull"):
-            warnings.warn(f"line {no}: `pull` with autopull on: the background refill may already "
-                          "have taken the word, so this takes the next one", AsmWarning)
+        w = s.split()
+        if w[0] == "ctl":
+            apull = "autopull" in w and not full
+        elif w[0] in ("pull", "ld") or (w[0] in ALU or w[0] == "ldi") and w[1].rstrip(",") == "osr":
+            if apull and w[0] == "pull":
+                warnings.warn(f"line {no}: `pull` with autopull on: the background refill may already "
+                              "have taken the word, so this takes the next one", AsmWarning)
+            apull, full = False, True
+        elif w[0] == "at" and ("out" in w):
+            full = False
     for pc, (no, s) in enumerate(lines):
         try:
             w = _encode(s, ev, prog.labels)
