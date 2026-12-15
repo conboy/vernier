@@ -123,7 +123,8 @@ never the limit; wiring was. Each SRAM macro also blocks Metal2 and Metal3 over 
 
 | Configuration | Global routing demand on Metal3 | Result |
 |---|---|---|
-| 4 engines, 256 words each | over capacity | did not place legally / did not route |
+| 4 engines, 512 words each | not reached | placement could not legalise |
+| 4 engines, 256 words each | not recorded | detailed routing still at 67,000 violations, stopped |
 | 3 engines, 512 words each | 88 %, 8,300 overflowing points | detailed routing stalled at about 5,000 violations |
 | 2 engines, 512 words each | 52 %, no overflow | routes cleanly |
 
