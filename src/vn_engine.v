@@ -136,7 +136,7 @@ module vn_engine (
   reg [23:0] age;
   always @* for (k = 0; k < 4; k = k + 1) begin
       age = ev_t[k] - t;
-      fresh[k] = ev_v[k] & ~age[23] & (age != 24'd0);
+      fresh[k] = (k < 2) & ev_v[k] & ~age[23] & (age != 24'd0);   // edges: i0 and i1 only
     end
   function hit(input [2:0] pin, input [2:0] ty, input [3:0] lv, input [3:0] fl,
                input [3:0] fr, input [3:0] pol);

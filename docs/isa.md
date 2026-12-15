@@ -143,7 +143,8 @@ empty. A `pull` right after turning it on therefore takes the *second* word. Use
 | `sync [TIME]` | `T` = now + TIME |
 | `halt` | stop and release the pins |
 
-Events are `iN low`, `iN high`, `iN rise`, `iN fall`, `iN edge`, `fN low`, `fN high`. Levels look at
+Events are `iN low`, `iN high`, `iN rise`, `iN fall`, `iN edge`, `fN low`, `fN high`. Edges are
+kept for `i0` and `i1` only; `i2` and `i3` have levels. Levels look at
 the pin now. Edges look at the newest edge of that pin *later than `T`*, so an edge that came while the
 program was busy is still found, with its exact time, and one that was already handled is not found
 twice. `f0`-`f3` are flags shared by all engines and the host.

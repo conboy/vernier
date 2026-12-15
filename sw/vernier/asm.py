@@ -141,6 +141,8 @@ def _delta(s, ev):
 
 def _event(pin, ty):
     if m := re.fullmatch(r"i([0-3])", pin):
+        if int(m[1]) > 1 and EVENTS[ty] > 1:
+            raise AsmError("edges are stored for i0 and i1 only; i2 and i3 have levels")
         return int(m[1]) << 3 | EVENTS[ty]
     if m := re.fullmatch(r"f([0-3])", pin):
         if ty not in ("low", "high"):
