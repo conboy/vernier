@@ -319,8 +319,12 @@ module vn_engine (
   vn_add #(18) u_dnf (.a(fs_s), .b({fs_c[16:0], ~lo6_f[6]}), .ci(1'b1), .s(dn_f));
   wire        far_f = (state == S_FETCH) & run & ~mem_dout[31] & ~(dfield_f[7:6] == 2'b10 & dfield_f[0])
                       & dn_f[17] & ~(&dn_f);
-  wire fetch = is_at ? ~far_q : (done & ~halting);
-  wire feed = c_feed & exec & (is_at ? far_q : ~done) & ~is_ld & ~is_st & ~tx_full & ~tx_feed
+  // the same holds for `wait` with a timeout: its next address depends only on
+  // the event, so the read can be made every cycle while the deadline is near.
+  // (A read in a cycle that halts is harmless.)
+  wire timed = is_at | (is_br & (br == B_WAIT) & ir[19]);
+  wire fetch = timed ? (~far_q | (is_br & evA)) : done;   // an event ends a wait at any time
+  wire feed = c_feed & exec & ~fetch & ~is_ld & ~is_st & ~tx_full & ~tx_feed
               & (y != 24'd0);
 
   always @* begin
@@ -396,7 +400,7 @@ module vn_engine (
       pd_v <= 1'b0; pd_e <= 24'd0; far_q <= 1'b0;
     end else begin
       // two or more cycles to go, and T is not being moved by clock recovery
-      far_q <= ((exec & is_at & ~done & dn[17] & ~(&dn)) | far_f) & ~(c_track & pd_ok);
+      far_q <= ((exec & timed & ~done & dn[17] & ~(&dn)) | far_f) & ~(c_track & pd_ok);
       rx_push  <= 1'b0;
       flag_set <= 4'd0;
       flag_clr <= 4'd0;
