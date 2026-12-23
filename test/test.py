@@ -14,12 +14,12 @@ async def host_port(dut):
     for half in (50, 34):
         v = await setup(dut, half) if half == 50 else v
         v.link.half = half * 1000
-        assert await v.read(0) == 0x56524E31
+        assert await v.read(0) == 0x56524E32
         rnd = random.Random(half)
         for e in range(NE):
             w = [rnd.getrandbits(32) for _ in range(6)]
-            await v.write(0x2000 + 512 * e + 250, *w)
-            assert (await v.read(0x2000 + 512 * e + 250, 6) if half == 50 else w) == w
+            await v.write(0x2000 + 1024 * e + 250, *w)
+            assert (await v.read(0x2000 + 1024 * e + 250, 6) if half == 50 else w) == w
 
 
 @cocotb.test()
@@ -137,7 +137,7 @@ async def i2c_target(dut):
     await h.start()
     assert await wr(0xA0, 0x21, 0x99, 0x77) == [0, 0, 0, 0]
     await h.stop()
-    assert await v.read(0x2000 + 1 * 512 + 256 + 8) == 0x44779911
+    assert await v.read(0x2000 + 1024 + 256 + 8) == 0x44779911
     await h.start()
     assert await wr(0xA0, 0x20) == [0, 0]
     await h.start()

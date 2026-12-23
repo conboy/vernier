@@ -56,7 +56,7 @@ async def reset(link, cal=True):
     link.control(0)
     link.control(1)
     v = Vernier(link)
-    assert await v.read(0) == 0x56524E31
+    assert await v.read(0) == 0x56524E32
     if cal:
         if not CAL:
             await calibration(v)

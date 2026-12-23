@@ -82,14 +82,18 @@ module vn_outline (
     input  wire       lvl,
     input  wire [5:0] frac,
     input  wire       fine,    // 0: bypass, edge on the clock
-    input  wire [7:0] n_rise,  // taps per clock period, unsigned 6.2
-    input  wire [7:0] n_fall,
+    input  wire [8:0] n_rise,  // taps per clock period, unsigned 7.2
+    input  wire [8:0] n_fall,
+    input  wire [3:0] trim_r,  // extra taps, unsigned 2.2: evens out the pad path,
+    input  wire [3:0] trim_f,  // which is not equally fast for both edges
     output wire       y
 );
   reg        launch, busy;
   reg  [5:0] tap;
-  wire [7:0]  n    = lvl ? n_rise : n_fall;
-  wire [13:0] prod = frac * n + 14'd128;
+  wire [8:0]  n    = lvl ? n_rise : n_fall;
+  wire [3:0]  trim = lvl ? trim_r : trim_f;
+  wire [15:0] prod = frac * n + {6'd0, trim, 6'd0} + 16'd128;
+  wire [5:0]  pick = (prod[15:14] != 2'b00) ? 6'd63 : prod[13:8];
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
       launch <= 1'b1;
@@ -100,7 +104,7 @@ module vn_outline (
       if (lvl != launch && !busy) begin
         launch <= lvl;
         busy   <= 1'b1;
-        tap    <= prod[13:8];
+        tap    <= pick;
       end
     end
   wire [67:0] t;
@@ -120,18 +124,21 @@ module vn_outline (
 `endif
 endmodule
 
-// Input line: every clock takes a 64-sample picture of the last period of
+// Input line: every clock takes a 72-sample picture of the last period of
 // the wire.  From it come (a) the level at any 1/64-cycle instant and
-// (b) a 1/64-cycle timestamp for each edge.
+// (b) a 1/64-cycle timestamp for each edge.  72 samples are more than one
+// clock at the fast corner (tap delays 0.25 ns), so no edge falls between two
+// pictures.
 module vn_inline (
     input  wire        clk,
     input  wire        rst_n,
     input  wire        a,          // raw, asynchronous
     input  wire [17:0] now,
-    input  wire [7:0]  n_rise,     // taps per clock period, unsigned 6.2
-    input  wire [7:0]  n_fall,
-    input  wire [5:0]  sfrac,      // sample instant inside the previous cycle
-    output wire        sbit,
+    input  wire [8:0]  n_rise,     // taps per clock period, unsigned 7.2
+    input  wire [8:0]  n_fall,
+    input  wire [5:0]  sfrac,      // sample instant inside this cycle ...
+    input  wire        szero,      // ... or its start
+    output wire        sbit,       // the level there, one cycle later
     output reg         ev,         // an edge was seen
     output reg         ev_pol,     // 1 = rising
     output reg  [23:0] ev_t,       // when, 18.6 cycles
@@ -140,41 +147,49 @@ module vn_inline (
     output reg         cal_pol,
     output wire [63:0] snap
 );
-  wire [63:0] t;
+  localparam NS = 72;
+  wire [NS-1:0] t;
   assign t[0] = a;
   genvar i;
   generate
-    for (i = 0; i < 63; i = i + 1) begin : g_t
+    for (i = 0; i < NS - 1; i = i + 1) begin : g_t
       vn_dly d (.a(t[i]), .x(t[i+1]));
     end
   endgenerate
 
-  (* keep *) reg [63:0] s1;        // may go metastable; only s2 is used
-  reg [63:0] s2;
+  (* keep *) reg [NS-1:0] s1;      // may go metastable; only s2 is used
+  reg [NS-1:0] s2;
   always @(posedge clk) begin
     s1 <= t;
     s2 <= s1;
   end
-  assign snap = s2;
+  assign snap = s2[63:0];
 
-  // (a) the level at `sfrac`
-  wire [14:0] sprod = {8'd0, 7'd64 - {1'b0, sfrac}} * {7'd0, n_rise} + 15'd128;
-  wire [5:0]  sidx  = sprod[14] ? 6'd63 : sprod[13:8];
-  assign sbit = s2[sidx];
+  // (a) the level at `sfrac`: which sample that is, is worked out in the cycle
+  // before it is used.  szero comes late, so it only chooses between two results.
+  wire [15:0] sprod = {9'd0, 7'd64 - {1'b0, sfrac}} * {7'd0, n_rise} + 16'd128;
+  wire [15:0] sprod0 = {1'b0, n_rise, 6'd0} + 16'd128;
+  wire [6:0]  sidx  = szero ? sprod0[14:8] : sprod[14:8];
+  wire        sbig  = szero ? sprod0[15] : sprod[15];
+  reg  [6:0]  sidx_q;
+  always @(posedge clk or negedge rst_n)
+    if (!rst_n) sidx_q <= 7'd0;
+    else sidx_q <= (sbig | sidx > NS - 1) ? 7'd71 : sidx;
+  assign sbit = s2[sidx_q];
 
   // (b) distance, in taps, from the newest sample back to the last edge
   reg [6:0] cnt;
   integer k;
   always @* begin
-    cnt = 7'd64;
-    for (k = 63; k > 0; k = k - 1)
+    cnt = 7'd72;
+    for (k = NS - 1; k > 0; k = k - 1)
       if (s2[k] != s2[0]) cnt = k[6:0];
   end
   reg        lvl_q, edge_q, edge_qq;
   reg [6:0]  cnt_q;
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
-      lvl_q <= 1'b1; edge_q <= 1'b0; edge_qq <= 1'b0; cnt_q <= 7'd64;
+      lvl_q <= 1'b1; edge_q <= 1'b0; edge_qq <= 1'b0; cnt_q <= 7'd72;
       cal_a <= 7'd0; cal_b <= 7'd0; cal_pol <= 1'b0;
     end else begin
       lvl_q   <= s2[0];
@@ -187,7 +202,7 @@ module vn_inline (
 
   // taps -> 1/64 cycles: q = (cnt - 1/2) * 64 / N, by long division over
   // two cycles (quotient bits 6-4, then 3-0)
-  wire [7:0]  n = lvl_q ? n_rise : n_fall;
+  wire [8:0]  n = lvl_q ? n_rise : n_fall;
   reg  [15:0] ra, r;
   reg  [6:0]  qa, q;
   integer j;
@@ -195,20 +210,20 @@ module vn_inline (
     ra = {1'b0, cnt_q, 8'd0} - 16'd128;
     qa = 7'd0;
     for (j = 6; j >= 4; j = j - 1)
-      if (ra >= ({8'd0, n} << j)) begin
-        ra = ra - ({8'd0, n} << j);
+      if (ra >= ({7'd0, n} << j)) begin
+        ra = ra - ({7'd0, n} << j);
         qa[j] = 1'b1;
       end
   end
   reg [15:0] ra_q;
   reg [6:0]  qa_q;
-  reg [7:0]  n_q;
+  reg [8:0]  n_q;
   always @* begin
     r = ra_q;
     q = qa_q;
     for (j = 3; j >= 0; j = j - 1)
-      if (r >= ({8'd0, n_q} << j)) begin
-        r = r - ({8'd0, n_q} << j);
+      if (r >= ({7'd0, n_q} << j)) begin
+        r = r - ({7'd0, n_q} << j);
         q[j] = 1'b1;
       end
     if (q > 7'd64) q = 7'd64;
@@ -217,7 +232,7 @@ module vn_inline (
   reg       e1, p1, e2, p2;
   always @(posedge clk or negedge rst_n)
     if (!rst_n) begin
-      ra_q <= 16'd0; qa_q <= 7'd0; n_q <= 8'd0; e1 <= 1'b0; p1 <= 1'b0;
+      ra_q <= 16'd0; qa_q <= 7'd0; n_q <= 9'd0; e1 <= 1'b0; p1 <= 1'b0;
       q_q <= 7'd0; e2 <= 1'b0; p2 <= 1'b0; ev <= 1'b0; ev_pol <= 1'b0; ev_t <= 24'd0;
     end else begin
       ra_q <= ra; qa_q <= qa; n_q <= n; e1 <= edge_q; p1 <= lvl_q;
@@ -228,5 +243,5 @@ module vn_inline (
       // an edge stamped T is exactly where `in` at T would have looked.
       if (e2) ev_t <= {now - 18'd3, 6'd0} - {17'd0, q_q};
     end
-  wire _unused = &{1'b0, sprod[7:0]};
+  wire _unused = &{1'b0, sprod[7:0], sprod0[7:0]};
 endmodule

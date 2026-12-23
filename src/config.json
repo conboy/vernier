@@ -44,7 +44,7 @@
   "//": "Delay taps and tap selectors are placed as written: no resizing, no buffering.",
   "RSZ_DONT_TOUCH_RX": "u_dly|u_mux|u_in\\.t\\[|u_out\\.t\\[",
 
-  "//": "======== two IHP SRAM macros (512x32), one per engine ========",
+  "//": "======== two IHP SRAM macros (1024x32), one per engine ========",
 
   "//": "Insert the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) after the PDN generator.",
   "meta": {
@@ -53,28 +53,28 @@
   },
 
   "//": "Macro views straight from the PDK (sg13cmos5l_sram is a link to sg13g2_sram).",
-  "//": "The two sit side by side along the bottom edge, flipped (FS) so that their pins face up towards the logic. The x positions are 3.36 + 38*11.24*i, which keeps every macro on the same power-stripe grid.",
+  "//": "One in each bottom corner, flipped (FS) so that their pins face up towards the logic: each engine settles around its own memory, and the host port and the pads sit between them. The x positions are 3.36 + 11.24*k (k = 0, 115), which keeps both macros on the same power-stripe grid.",
   "MACROS": {
-    "RM_IHPSG13_1P_512x32_c2_bm_bist": {
+    "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
       "instances": {
         "g_e[0].u_mem.u_sram": { "location": [3.36, 3.78], "orientation": "FS" },
-        "g_e[1].u_mem.u_sram": { "location": [430.48, 3.78], "orientation": "FS" }
+        "g_e[1].u_mem.u_sram": { "location": [1295.96, 3.78], "orientation": "FS" }
       },
-      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_512x32_c2_bm_bist.gds"],
-      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_512x32_c2_bm_bist.lef"],
+      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x32_c2_bm_bist.gds"],
+      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef"],
       "lib": {
-        "*_typ_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_typ_1p20V_25C.lib"],
-        "*_fast_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_fast_1p32V_m55C.lib"],
-        "*_slow_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_slow_1p08V_125C.lib"]
+        "*_typ_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_typ_1p20V_25C.lib"],
+        "*_fast_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_fast_1p32V_m55C.lib"],
+        "*_slow_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_slow_1p08V_125C.lib"]
       }
     }
   },
 
   "//": "The macro abstract leaves gaps in its Metal2-4 blockage. The global router takes them for tracks, and the detailed router then shorts thousands of wires against the array and its power stripes: keep signals off the macros, except along the pin edge.",
   "ROUTING_OBSTRUCTIONS": [
-    "Metal2 3.36 3.78 847.12 190.0",
-    "Metal3 3.36 3.78 847.12 190.0",
-    "Metal4 3.36 3.78 847.12 190.0"
+    "Metal2 3.36 3.78 420.0 335.1", "Metal2 1295.96 3.78 1712.6 335.1",
+    "Metal3 3.36 3.78 420.0 335.1", "Metal3 1295.96 3.78 1712.6 335.1",
+    "Metal4 3.36 3.78 420.0 335.1", "Metal4 1295.96 3.78 1712.6 335.1"
   ],
 
   "//": "The SRAM has two supply rails (VDD!, VDDARRAY!) and one ground rail (VSS!).",

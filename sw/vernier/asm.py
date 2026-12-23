@@ -7,6 +7,7 @@
 Syntax (docs/isa.md has the semantics):
 
     .pin o0 = uio0 [od]          pads: uio0-7, uo0-5 (outputs), ui0-4 (inputs), net0-3
+    .pin b1 = uio1               bus pins b1-b3 carry lanes 1-3 of an `out` in x4 mode (lane 0 is o0)
     .def NAME = expr             overridden by keyword arguments of assemble()
     .if expr / .else / .endif    conditional assembly; {expr} is replaced by its value
     label:
@@ -25,14 +26,14 @@ REGS = {"c": 0, "x": 1, "y": 2, "osr": 3, "p0": 4, "p1": 5, "p2": 6, "p3": 7, "c
 FIXED = {"p0", "p1", "p2", "p3", "t"}            # immediates given in cycles, stored in 1/64 cycles
 CONDS = {"cz": 1, "xz": 2, "yz": 3, "i0": 4, "i1": 5, "i2": 6, "i3": 7, "txe": 8, "rxf": 9, "crcok": 10,
          "stufferr": 11, "late": 12, "last": 13, "mismatch": 14, "oe": 15, "f0": 16, "f1": 17, "f2": 18,
-         "f3": 19, "xy": 20, "due": 21, "se0": 22}
+         "f3": 19, "xy": 20, "due": 21, "se0": 22, "xn": 23, "ob": 24}
 EVENTS = {"low": 0, "high": 1, "rise": 2, "fall": 3, "edge": 4}
 ALU = {"mov": 0, "add": 1, "sub": 2, "and": 3, "or": 4, "xor": 5, "shr": 6, "shl": 7}
 CTL = {"w8": 0, "w16": 1, "w32": 2, "lsb": 0, "msb": 1 << 2, "nrzi": 1 << 3, "inv": 1 << 4, "stuff": 1 << 5,
        "same": 1 << 6, "ones": 0, "on_in": 1 << 7, "on_out": 0, "crc": 1 << 8, "autopull": 1 << 9,
        "autopush": 1 << 10, "track": 1 << 11, "strict": 1 << 12, "crcinv": 1 << 13, "fineout": 1 << 14,
        "finein": 1 << 15, "diff": 1 << 16, "gain0": 0, "gain1": 1 << 17, "gain2": 2 << 17, "gain3": 3 << 17,
-       "lim5": 1 << 19, "lim6": 0, "usb": 1 << 20, "feed": 1 << 21}
+       "lim5": 1 << 19, "lim6": 0, "usb": 1 << 20, "feed": 1 << 21, "x4": 1 << 22, "peer": 1 << 23}
 
 
 class AsmError(Exception):
@@ -46,7 +47,7 @@ class AsmWarning(UserWarning):
 class Program:
     def __init__(self):
         self.words, self.labels, self.listing = [], {}, []
-        self.om, self.od, self.im = [31] * 4, 0, [31] * 4
+        self.om, self.od, self.im, self.bm = [31] * 4, 0, [31] * 4, [31] * 3
 
     @property
     def out_map(self):
@@ -55,6 +56,10 @@ class Program:
     @property
     def in_map(self):
         return sum(p << 5 * i for i, p in enumerate(self.im))
+
+    @property
+    def bus_map(self):
+        return sum(p << 5 * i for i, p in enumerate(self.bm))
 
 
 def assemble(src, pins={}, **defs):
@@ -89,12 +94,16 @@ def assemble(src, pins={}, **defs):
             s = re.sub(r"\{(.*?)\}", lambda m: str(ev(m[1])), s)
             if m := re.fullmatch(r"\.def\s+(\w+)\s*=\s*(.+)", s):
                 env[m[1]] = defs[m[1]] if m[1] in defs else ev(m[2])
-            elif m := re.fullmatch(r"\.pin\s+([oi])([0-3])\s*=\s*(\w+)(\s+od)?", s):
+            elif m := re.fullmatch(r"\.pin\s+([oib])([0-3])\s*=\s*(\w+)(\s+od)?", s):
                 k = int(m[2])
                 pad = pins.get(f"{m[1]}{m[2]}", pins.get(m[3], m[3]))
                 if m[1] == "o":
                     prog.om[k] = PADS_OUT[pad]
                     prog.od |= bool(m[4]) << k
+                elif m[1] == "b":
+                    if k == 0 or m[4]:
+                        raise AsmError("bus pins are b1-b3; lane 0 is o0, whose `od` holds for all four")
+                    prog.bm[k - 1] = PADS_OUT[pad]
                 else:
                     prog.im[k] = PADS_IN[pad]
             else:
@@ -261,12 +270,16 @@ def _encode(s, ev, labels):
             raise AsmError("pull [block] [sync]")
         return dt(0) | ("block" in a) << 25 | ("sync" in a) << 24
     if op == "push":
-        return dt(1) | ("clear" in a) << 25 | REGS[a[0]] << 18
+        if set(a[1:]) - {"clear", "peer"}:
+            raise AsmError("push REG [clear] [peer]")
+        return dt(1) | ("clear" in a) << 25 | ("peer" in a) << 24 | REGS[a[0]] << 18
     if op == "ctl":
         v = 0
         for t in a:
             v |= CTL[t]
-        return dt(2) | REGS["ctl"] << 22 | v
+        if "x4" in a and (no := {"nrzi", "stuff", "crc", "diff", "usb"} & set(a)):
+            raise AsmError(f"{', '.join(sorted(no))}: only with one bit at a time, not with x4")
+        return dt(6) | v
     if op == "ldi":
         r, _, e = rest.partition(",")
         v = ev(e)

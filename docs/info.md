@@ -30,7 +30,7 @@ See `docs/isa.md` for the instruction set and `docs/architecture.md` for the har
 The host talks SPI mode 0 on `ui[5]` (SCK), `ui[6]` (CS_N), `ui[7]` (MOSI) and `uo[7]` (MISO), up
 to about 10 MHz with the default 60 MHz clock. `uo[6]` is high while any engine has received data waiting.
 
-1. Read address 0: it returns `0x56524E31` ("VRN1").
+1. Read address 0: it returns `0x56524E32` ("VRN2").
 2. Assemble a program and load it with `sw/vernier/host.py`:
 
        from vernier.asm import assemble

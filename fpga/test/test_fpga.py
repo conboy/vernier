@@ -69,7 +69,7 @@ async def through_jtag(dut):
         dut._log.info(f"skew {s}: id {(await l.xfer(bytes(8))).hex()}")
     l.skew = JtagLink.skew
     v = Vernier(l)
-    assert await v.read(0) == 0x56524E31
+    assert await v.read(0) == 0x56524E32
     a = await l.ascan(0xFFFF, 0, 64)
     assert a >> 56 == 0xA5 and a >> 48 & 1
     w = [random.getrandbits(32) for _ in range(20)]

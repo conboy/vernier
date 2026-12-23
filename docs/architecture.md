@@ -124,7 +124,7 @@ queue registers.
 
 | Address | Register |
 |---|---|
-| 0x0000 | ID, "VRN1" |
+| 0x0000 | ID, "VRN2" |
 | 0x0001 | run: one bit per engine; one write starts or stops several engines in the same cycle |
 | 0x0002 | `now` |
 | 0x0003 | flags: read; write bits 3:0 to set, 7:4 to clear |

@@ -16,7 +16,7 @@ module vn_engine (
     // program / data memory
     output reg         mem_en,
     output reg         mem_we,
-    output reg  [8:0]  mem_addr,
+    output reg  [9:0]  mem_addr,
     output reg  [3:0]  mem_bm,
     output reg  [31:0] mem_din,
     input  wire [31:0] mem_dout,
@@ -28,16 +28,21 @@ module vn_engine (
     output reg         tx_feed,      // push mem_dout into the TX queue
     output reg  [31:0] rx_data,
     output reg         rx_push,
+    output reg         rx_peer,      // the word is for the other engine's TX queue
     input  wire        rx_full,
+    input  wire        px_full,      // the other engine's TX queue has no room
     // pins
     output reg  [3:0]  o_lvl,        // o_lvl[0]/o_frac go to the output line
     output reg  [5:0]  o_frac,
     output reg  [3:0]  o_oe,
+    output reg  [2:0]  b_lvl,        // bus pins b1-b3: lanes 1-3 of a four bit wide `out`
+    output reg         b_oe,
     output wire        fine_out,
     input  wire [3:0]  i_now,        // synchronised level (newest usable)
     input  wire [3:0]  i_prev,       // the same one cycle earlier
-    input  wire        fine_bit,
-    output wire [5:0]  fine_frac,
+    input  wire        fine_bit,     // the level at the instant given one cycle earlier in
+    output wire [5:0]  fine_frac,    // these two
+    output wire        fine_zero,
     input  wire        fine_ev,
     input  wire        fine_pol,
     input  wire [23:0] fine_t,
@@ -54,7 +59,7 @@ module vn_engine (
   reg [15:0] c;
   reg [23:0] x, y, t;
   reg [21:0] p [0:3];
-  reg [21:0] ctl;
+  reg [23:0] ctl;
   reg [5:0]  ocnt, icnt;
   reg        st_late, st_stuff, st_mm, st_ovf, st_halted;
   reg        lastb;
@@ -81,6 +86,8 @@ module vn_engine (
   wire       c_usb   = ctl[20];             // `in` ignores samples taken while i0 and i1 are both low
   wire       c_feed  = ctl[21];             // copy Y words from address X to the TX queue
   wire       c_lim5  = ctl[19];             // 5 instead of 6 bits before a stuff bit
+  wire       c_x4    = ctl[22];             // `out` and `in` move four bits, on o0+b1-b3 and i0-i3
+  wire       c_peer  = ctl[23];             // autopush goes to the other engine's TX queue
 
   wire [5:0] width = (c_w == 2'd0) ? 6'd8 : (c_w == 2'd1) ? 6'd16 : 6'd32;
 
@@ -95,7 +102,7 @@ module vn_engine (
   wire [3:0] op      = ir[29:26];
   localparam B_JMP = 3'd0, B_WAIT = 3'd1, B_WAITE = 3'd2, B_JEQ = 3'd3,
              B_CALL = 3'd4, B_RET = 3'd5, B_FLAG = 3'd6, B_SYS = 3'd7;
-  localparam D_PULL = 4'd0, D_PUSH = 4'd1, D_LDI = 4'd2, D_ALU = 4'd3, D_LD = 4'd4, D_ST = 4'd5;
+  localparam D_PULL = 4'd0, D_PUSH = 4'd1, D_LDI = 4'd2, D_ALU = 4'd3, D_LD = 4'd4, D_ST = 4'd5, D_CTL = 4'd6;
 
   wire [3:0] at_mask = ir[21:18];
   wire [3:0] at_val  = ir[17:14];
@@ -112,12 +119,13 @@ module vn_engine (
   wire [7:0]  dfield = is_at ? ir[29:22] : ir[18:11];
   wire [7:0]  dfield_f = ~mem_dout[31] ? mem_dout[29:22] : mem_dout[18:11];
   wire [21:0] psel_f   = p[dfield_f[5:4]];
+  wire [21:0] pshr_f   = psel_f >> dfield_f[3:1];
   reg  [23:0] delta_f, delta;
   always @*
     case (dfield_f[7:6])
       2'b00: delta_f = {12'd0, dfield_f[5:0], 6'd0};
       2'b01: delta_f = {15'd0, dfield_f[5:0], 3'd0};
-      2'b10: delta_f = {2'd0, psel_f >> dfield_f[3:1]};
+      2'b10: delta_f = {2'd0, pshr_f};
       default: delta_f = {2'd0, psel_f} + {{14{dfield_f[3]}}, dfield_f[3:0], 6'd0};
     endcase
   always @(posedge clk or negedge rst_n)
@@ -183,7 +191,9 @@ module vn_engine (
   reg        runbit;
   wire       due    = c_stuff && (runlen == (c_lim5 ? 3'd5 : 3'd6));
   wire       sbitv  = c_same ? ~runbit : 1'b0;
-  wire       obit_r = c_msb ? ((c_w == 2'd0) ? osr[7] : (c_w == 2'd1) ? osr[15] : osr[31]) : osr[0];
+  wire [3:0] otop   = (c_w == 2'd0) ? osr[7:4] : (c_w == 2'd1) ? osr[15:12] : osr[31:28];
+  wire       obit_r = c_msb ? (c_x4 ? otop[0] : otop[3]) : osr[0];
+  wire [2:0] onib   = c_msb ? otop[3:1] : osr[3:1];       // lanes 1-3 when four bits go out at once
   wire       due_o  = due;
   wire       skip   = due;                  // a stuff bit does not count as a loop pass
   wire       obit   = due_o ? sbitv : obit_r;
@@ -196,9 +206,11 @@ module vn_engine (
   // commit stage: what `in` sampled is consumed one cycle after the deadline
   reg        cm_in, cm_due;
   reg  [1:0] cm_pin;
-  reg  [5:0] cm_frac;
   reg        lastraw, lastout;
-  assign     fine_frac = cm_frac;
+  // the input line picks its tap from these while the instruction executes, and
+  // has the level ready in the commit cycle
+  assign     fine_frac = at_now ? 6'd0 : t_pl_d[5:0];
+  assign     fine_zero = late;
   wire       cm_ok = cm_in & ~(c_usb & ~i_prev[0] & ~i_prev[1]);
   wire       raw  = (cm_pin == 2'd0 && c_fine) ? fine_bit : i_prev[cm_pin];
   wire       ibit = c_nrzi ? (raw == lastraw) : (raw ^ c_inv);
@@ -220,9 +232,15 @@ module vn_engine (
   wire [31:0] crc_al  = !c_msb ? crc_e : (c_w == 2'd0) ? {24'd0, crc_e[31:24]}
                                        : (c_w == 2'd1) ? {16'd0, crc_e[31:16]} : crc_e;
   wire [31:0] crc_out = (c_cinv ? ~crc_al : crc_al) & wmask;
-  wire [31:0] isr_n   = c_msb ? {isr[30:0], ibit}
+  wire [3:0]  inib    = {i_prev[3:1] ^ {3{c_inv}}, ibit};
+  wire [31:0] isr_4   = c_msb ? {isr[27:0], inib}
+                              : (c_w == 2'd0) ? {24'd0, inib, isr[7:4]}
+                              : (c_w == 2'd1) ? {16'd0, inib, isr[15:4]} : {inib, isr[31:4]};
+  wire [31:0] isr_1   = c_msb ? {isr[30:0], ibit}
                               : (c_w == 2'd0) ? {24'd0, ibit, isr[7:1]}
                               : (c_w == 2'd1) ? {16'd0, ibit, isr[15:1]} : {ibit, isr[31:1]};
+  wire [31:0] isr_n   = c_x4 ? isr_4 : isr_1;
+  wire [5:0]  icnt_n  = icnt + (c_x4 ? 6'd4 : 6'd1);
 
   // ---- branch conditions -----------------------------------------------------
   reg cond;
@@ -237,7 +255,7 @@ module vn_engine (
       5'd6:  cond = i_now[2];
       5'd7:  cond = i_now[3];
       5'd8:  cond = tx_empty;
-      5'd9:  cond = rx_full;
+      5'd9:  cond = c_peer ? px_full : rx_full;
       5'd10: cond = ((isr & wmask) == crc_out);
       5'd11: cond = st_stuff;
       5'd12: cond = st_late;
@@ -251,13 +269,15 @@ module vn_engine (
       5'd20: cond = (x[15:0] == y[15:0]);
       5'd21: cond = due;
       5'd22: cond = ~(i_now[0] | i_now[1]);   // single-ended zero
+      5'd23: cond = x[23];                    // x is negative
+      5'd24: cond = obit_r;                   // the next bit to go out
       default: cond = 1'b0;
     endcase
   wire jeq = ((isr[7:0] ^ ir[26:19]) & ir[18:11]) == 8'd0;
 
   // ---- ALU -------------------------------------------------------------------
   // sixteen readable registers, as one flat bus so both read ports see every change
-  wire [511:0] regs = {32'd0, 32'd0, {8'd0, t}, crc_out, 32'd0, 32'd0, isr, {10'd0, ctl},
+  wire [511:0] regs = {32'd0, 32'd0, {8'd0, t}, crc_out, 32'd0, 32'd0, isr, {8'd0, ctl},
                        {10'd0, p[3]}, {10'd0, p[2]}, {10'd0, p[1]}, {10'd0, p[0]},
                        osr, {8'd0, y}, {8'd0, x}, {16'd0, c}};
   wire [3:0]  dsel = ir[25:22];
@@ -280,6 +300,7 @@ module vn_engine (
     endcase
   wire [31:0] wval = (op == D_LDI) ? {10'd0, ir[21:0]} : alu;
   wire        regwr = exec & is_dat & (op == D_LDI || op == D_ALU);
+  wire        ctlwr = (exec & is_dat & (op == D_CTL)) | (regwr & (dsel == 4'd8));
 
   // ---- sequencing ------------------------------------------------------------
   assign fire_at = exec & is_at & due_now & ~(shifts_out & o_starved);
@@ -325,9 +346,17 @@ module vn_engine (
   // `now`, so an `at` with a delta of 3 or more cycles cannot fire in its first
   // execute cycle.  (A 10 Mbit/s Ethernet half bit is exactly 3 cycles.)
   reg  ontime_q;
-  wire far_f = (state == S_FETCH) & run & ontime_q & ~mem_dout[31]
-               & ~(dfield_f[7:6] == 2'b10 & dfield_f[0])             // not `at now`
-               & (delta_f[23:22] == 2'b00) & ((delta_f[21:8] != 14'd0) | (delta_f[7:6] == 2'b11));
+  // Only the time operands that need no adder are judged here; for `+pK+N` the
+  // flag comes a cycle later, from the comparison itself.
+  reg  long_f;
+  always @*
+    case (dfield_f[7:6])
+      2'b00: long_f = (dfield_f[5:2] != 4'd0) | (dfield_f[1:0] == 2'b11);
+      2'b01: long_f = dfield_f[5] | (dfield_f[4:3] == 2'b11);
+      2'b10: long_f = ~dfield_f[0] & ((pshr_f[21:8] != 14'd0) | (pshr_f[7:6] == 2'b11));   // not `at now`
+      default: long_f = 1'b0;
+    endcase
+  wire far_f = (state == S_FETCH) & run & ontime_q & ~mem_dout[31] & long_f;
   // the same holds for `wait` with a timeout: its next address depends only on
   // the event, so the read can be made every cycle while the deadline is near.
   // (A read in a cycle that halts is harmless.)
@@ -351,25 +380,30 @@ module vn_engine (
   // read ahead: the host, and `feed` with the very word it waits for, need the port.
   wire starved = is_at & shifts_out & o_starved;
   wire fetch = timed ? ((~far_q & ~starved) | (is_br & evA)) : (exec & done_nt);   // an event ends a wait at any time
-  wire feed = c_feed & exec & ~fetch & ~is_ld & ~is_st & ~tx_full & ~tx_feed
-              & (y != 24'd0);
+  // The port is also free while the instruction read in the previous cycle is
+  // being taken in, so `feed` gets a slot per instruction even if none waits.
+  wire feed = c_feed & ((exec & ~fetch & ~is_ld & ~is_st) | ((state == S_FETCH) & run))
+              & ~tx_full & ~tx_feed & (y != 24'd0);
 
   always @* begin
-    mem_en = 1'b0; mem_we = 1'b0; mem_addr = {1'b0, npc}; mem_bm = 4'hf;
+    mem_en = 1'b0; mem_we = 1'b0; mem_addr = {2'b00, npc}; mem_bm = 4'hf;
     mem_din = ir[24] ? isr : {4{isr[7:0]}};
     if (state == S_MEM) begin
-      mem_en = 1'b1; mem_addr = {1'b0, pc};
+      mem_en = 1'b1; mem_addr = {2'b00, pc};
     end else if (is_ld | is_st) begin
-      mem_en = 1'b1; mem_we = is_st; mem_addr = x[10:2];
+      mem_en = 1'b1; mem_we = is_st; mem_addr = x[11:2];
       if (!ir[24]) mem_bm = 4'b0001 << x[1:0];
     end else if (exec & fetch) mem_en = 1'b1;
     else if (feed) begin
-      mem_en = 1'b1; mem_addr = x[10:2];
+      mem_en = 1'b1; mem_addr = x[11:2];
     end
     else if (state == S_HALT && run && !st_halted) begin
-      mem_en = 1'b1; mem_addr = {1'b0, entry};
+      mem_en = 1'b1; mem_addr = {2'b00, entry};
     end
   end
+
+  // `push` names its queue; autopush (which never comes in an execute cycle) uses ctl
+  wire q_full   = (exec ? ir[24] : c_peer) ? px_full : rx_full;
 
   // FIFO refill in the gaps between instructions
   wire do_pull  = exec & is_dat & (op == D_PULL) & ~tx_empty;
@@ -412,18 +446,18 @@ module vn_engine (
     if (!rst_n) begin
       state <= S_HALT; pc <= 8'd0; link <= 8'd0; ir <= 32'd0;
       osr <= 32'd0; isr <= 32'd0; crc <= 32'd0; crc_pend <= 1'b0; cfb_q <= 1'b0; poly <= 32'd0;
-      c <= 16'd0; x <= 24'd0; y <= 24'd0; t <= 24'd0; ctl <= 22'd0;
+      c <= 16'd0; x <= 24'd0; y <= 24'd0; t <= 24'd0; ctl <= 24'd0;
       p[0] <= 22'd0; p[1] <= 22'd0; p[2] <= 22'd0; p[3] <= 22'd0;
       ocnt <= 6'd0; icnt <= 6'd0;
       st_late <= 1'b0; st_stuff <= 1'b0; st_mm <= 1'b0; st_ovf <= 1'b0; st_halted <= 1'b0;
       lastb <= 1'b0; lastraw <= 1'b1; lastout <= 1'b1;
       runlen <= 3'd0; runbit <= 1'b0; ldsel <= 2'd0;
-      cm_in <= 1'b0; cm_due <= 1'b0; cm_pin <= 2'd0; cm_frac <= 6'd0;
-      o_lvl <= 4'hf; o_frac <= 6'd0; o_oe <= 4'd0;
+      cm_in <= 1'b0; cm_due <= 1'b0; cm_pin <= 2'd0;
+      o_lvl <= 4'hf; o_frac <= 6'd0; o_oe <= 4'd0; b_lvl <= 3'b111; b_oe <= 1'b0;
       ev_v <= 4'd0; ev_p <= 4'd0; ev_old <= 4'd0;
       ev_t[0] <= 24'd0; ev_t[1] <= 24'd0; ev_t[2] <= 24'd0; ev_t[3] <= 24'd0;
       flag_set <= 4'd0; flag_clr <= 4'd0;
-      rx_push <= 1'b0; rx_data <= 32'd0; tx_feed <= 1'b0;
+      rx_push <= 1'b0; rx_peer <= 1'b0; rx_data <= 32'd0; tx_feed <= 1'b0;
       pd_v <= 1'b0; pd_e <= 24'd0; far_q <= 1'b0; ontime_q <= 1'b0;
     end else begin
       // two or more cycles to go, and T is not being moved by clock recovery
@@ -438,7 +472,7 @@ module vn_engine (
       case (state)
         S_HALT: if (run && !st_halted) begin
             state <= S_FETCH; pc <= entry; t <= {now, 6'd0};
-            o_lvl <= 4'hf; o_oe <= 4'd0; ctl <= 22'd0; ocnt <= 6'd0; icnt <= 6'd0; ev_v <= 4'd0;
+            o_lvl <= 4'hf; o_oe <= 4'd0; b_lvl <= 3'b111; b_oe <= 1'b0; ctl <= 24'd0; ocnt <= 6'd0; icnt <= 6'd0; ev_v <= 4'd0;
           end
         S_FETCH: begin ir <= mem_dout; state <= S_EXEC; end
         S_EXEC: if (is_ld | is_st) begin state <= S_MEM; pc <= pc1; end
@@ -462,23 +496,30 @@ module vn_engine (
       if (fire_at) begin
         if (late && !c_track) st_late <= 1'b1;
         o_frac <= frac;
-        if (at_dir) o_oe <= (o_oe & ~at_mask) | (at_val & at_mask);
-        else        o_lvl <= (o_lvl & ~at_mask) | (at_val & at_mask);
+        if (at_dir) begin
+          o_oe <= (o_oe & ~at_mask) | (at_val & at_mask);
+          if (at_mask[0]) b_oe <= at_val[0] & c_x4;     // the bus pins turn with o0, in x4 mode only
+        end else o_lvl <= (o_lvl & ~at_mask) | (at_val & at_mask);
         if (at_out) begin
           o_lvl[0] <= olvl;
           if (c_diff) o_lvl[1] <= ~olvl;
+          if (c_x4) b_lvl <= onib ^ {3{c_inv ^ at_outn}};
         end
         if (shifts_out) begin
           lastout <= obit;
           if (!due_o) begin
-            osr  <= c_msb ? {osr[30:0], 1'b0} : {1'b0, osr[31:1]};
-            if (ocnt != 6'd0) ocnt <= ocnt - 6'd1;
+            if (c_x4) begin
+              osr  <= c_msb ? {osr[27:0], 4'd0} : {4'd0, osr[31:4]};
+              ocnt <= (ocnt[5:2] != 4'd0) ? ocnt - 6'd4 : 6'd0;
+            end else begin
+              osr  <= c_msb ? {osr[30:0], 1'b0} : {1'b0, osr[31:1]};
+              if (ocnt != 6'd0) ocnt <= ocnt - 6'd1;
+            end
           end
         end
         cm_in   <= at_in;
         cm_due  <= due;
         cm_pin  <= at_ipin;
-        cm_frac <= frac;
         if (at_loop && !skip && c != 16'd0) c <= c - 16'd1;
       end
 
@@ -487,6 +528,8 @@ module vn_engine (
         state <= S_HALT;
         o_oe  <= 4'd0;
         o_lvl <= 4'hf;
+        b_oe  <= 1'b0;
+        b_lvl <= 3'b111;
       end
 
       // --- commit of `in`
@@ -498,10 +541,10 @@ module vn_engine (
           if (ibit != sbitv) st_stuff <= 1'b1;
         end else begin
           isr  <= isr_n;
-          icnt <= icnt + 6'd1;
-          if (c_apush && icnt + 6'd1 == width) begin
-            icnt <= 6'd0; rx_push <= ~rx_full; rx_data <= isr_n & wmask;
-            if (rx_full) st_ovf <= 1'b1;
+          icnt <= icnt_n;
+          if (c_apush && icnt_n == width) begin
+            icnt <= 6'd0; rx_push <= ~q_full; rx_peer <= c_peer; rx_data <= isr_n & wmask;
+            if (q_full) st_ovf <= 1'b1;
           end
         end
       end
@@ -517,8 +560,8 @@ module vn_engine (
       if (exec && is_br && br == B_CALL) link <= pc1;
       if (exec && is_br && br == B_FLAG) begin flag_set <= ir[26:23]; flag_clr <= ir[22:19]; end
       if (exec && is_dat && op == D_PUSH) begin
-        rx_push <= ~rx_full;
-        if (rx_full) st_ovf <= 1'b1;
+        rx_push <= ~q_full; rx_peer <= ir[24];
+        if (q_full) st_ovf <= 1'b1;
         rx_data <= srcv;
         if (ir[25]) begin isr <= 32'd0; icnt <= 6'd0; end
       end
@@ -532,11 +575,6 @@ module vn_engine (
           4'd5: p[1] <= wval[21:0];
           4'd6: p[2] <= wval[21:0];
           4'd7: p[3] <= wval[21:0];
-          4'd8: begin                       // a new word; a new run and line state if the old mode had none
-            ctl <= wval[21:0]; icnt <= 6'd0;
-            if (!c_stuff) runlen <= 3'd0;
-            if (!c_nrzi) lastraw <= 1'b1;
-          end
           4'd9: begin isr <= wval; icnt <= 6'd0; end
           4'd10: poly[31:16] <= wval[15:0];
           4'd11: poly[15:0] <= wval[15:0];
@@ -546,6 +584,11 @@ module vn_engine (
                        st_mm <= st_mm & ~wval[2]; st_ovf <= st_ovf & ~wval[3]; end
           default: ;
         endcase
+      if (ctlwr) begin                      // a new word; a new run and line state if the old mode had none
+        ctl <= (op == D_CTL) ? ir[23:0] : wval[23:0]; icnt <= 6'd0;
+        if (!c_stuff) runlen <= 3'd0;
+        if (!c_nrzi) lastraw <= 1'b1;
+      end
       tx_feed <= feed;
       if (feed) y <= y - 24'd1;
       if (feed || ((is_ld | is_st) && ir[25])) x <= x + ((feed | ir[24]) ? 24'd4 : 24'd1);

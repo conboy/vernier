@@ -13,7 +13,7 @@
 
   always @(posedge clk) if (rst_n && pv) begin
     // 1. nothing but a timed instruction, a start or a stop moves a pin
-    if (o_lvl != $past(o_lvl) || o_oe != $past(o_oe))
+    if (o_lvl != $past(o_lvl) || o_oe != $past(o_oe) || b_lvl != $past(b_lvl) || b_oe != $past(b_oe))
       a_cause: assert ($past(fire_at) || $past(!run) || $past(halting) || $past(state) == 2'd0);
     // 2. a timed instruction never fires before its deadline ...
     if (fire_at) a_not_early: assert (($signed(now - tn[23:6])) >= 0);
@@ -21,17 +21,17 @@
     if ($past(fire_at) && $past(now != tn[23:6]) && !$past(c_track) && !$past(clr_sticky) && !$past(regwr))
       a_late_flag: assert (st_late);
     if ($past(fire_at) && $past(now != tn[23:6]) && $past(c_strict))
-      a_strict: assert (state == 2'd0 && o_oe == 4'd0);
+      a_strict: assert (state == 2'd0 && o_oe == 4'd0 && !b_oe);
     // 4. the fraction that goes to the line belongs to that deadline
     if ($past(fire_at) && $past(now == tn[23:6])) a_frac: assert (o_frac == $past(tn[5:0]));
     // 5. pin actions are at least two cycles apart: what vn_outline relies on
     if (fire_at) a_spacing: assert (since != 2'd0);
     // 6. a stopped or halted engine lets go of every pin
-    if ($past(!run) || $past(halting)) a_release: assert (o_oe == 4'd0);
+    if ($past(!run) || $past(halting)) a_release: assert (o_oe == 4'd0 && !b_oe);
     // 7. the queues are respected
     if (tx_pop) a_pop: assert (!tx_empty);
     // 8. programs cannot leave their 256 words
-    if ($past(mem_en) && state == 2'd1) a_fetch: assert (!$past(mem_addr[8]));
+    if ($past(mem_en) && state == 2'd1) a_fetch: assert ($past(mem_addr[9:8]) == 2'b00);
     // 8b. why the early fetch is safe: `far` means the deadline cannot be met
     //     in this cycle, and `ontime` means T's whole part is one behind `now`
     if (far_q && exec && timed) a_far: assert (dn[17] && !fire_at && !tmo);

@@ -7,7 +7,8 @@ demo board, any SPI master on ui[5:7]/uo[7] will do."""
 
 ENG, MEM = 0x10, 0x2000
 ID, RUN, NOW, FLAGS, PINS, SCOPE = 0, 1, 2, 3, 4, 5
-OMAP, IMAP, STATUS, FIFO, CAL, RCAL, STAMP, ENTRY, TIME = 0, 1, 2, 3, 4, 5, 6, 8, 9
+OMAP, IMAP, STATUS, FIFO, OCAL, RCAL, STAMP, ICAL, ENTRY, TIME, BMAP = range(11)
+WORDS = 1024                            # memory of one engine
 
 
 class Status:
@@ -42,8 +43,9 @@ class Vernier:
     async def load(self, e, prog, entry=0):
         """Stop engine e and load an assembled program."""
         await self.stop(e)
-        await self.write(MEM + 512 * e, *prog.words)
+        await self.write(MEM + WORDS * e, *prog.words)
         await self.write(self._e(e, OMAP), prog.out_map, prog.in_map, 1)
+        await self.write(self._e(e, BMAP), prog.bus_map)
         await self.write(self._e(e, ENTRY), entry)
 
     async def start(self, *engines):
@@ -89,12 +91,19 @@ class Vernier:
 
     async def data(self, e, word, *values):
         """Write data memory (word address; shared with the program, which starts at 0)."""
-        await self.write(MEM + 512 * e + word, *values)
+        await self.write(MEM + WORDS * e + word, *values)
+
+    # Falling edges leave the pads a little earlier than rising ones, by the same number
+    # of taps at every corner, because the pad path is made of the same kind of gates as
+    # the line (docs/verification.md).  These extra taps, (rise, fall), even it out.
+    trim = (0, 0)
 
     async def set_cal(self, e, out_rise, out_fall, in_rise, in_fall):
         """Taps per clock period, for each line and edge direction."""
-        q = lambda v: min(255, round(v * 4))
-        await self.write(self._e(e, CAL), q(in_fall) << 24 | q(in_rise) << 16 | q(out_fall) << 8 | q(out_rise))
+        q = lambda v: min(511, round(v * 4))
+        t = [round(4 * x) for x in self.trim]
+        await self.write(self._e(e, OCAL), t[1] << 28 | q(out_fall) << 16 | t[0] << 12 | q(out_rise))
+        await self.write(self._e(e, ICAL), q(in_fall) << 16 | q(in_rise))
 
     async def calibrate(self, e, cal_prog, taps=range(0, 60, 5)):
         """Measure both delay lines of engine e against the clock.
@@ -104,7 +113,8 @@ class Vernier:
         Returns (out_rise, out_fall, in_rise, in_fall) in taps per clock, and
         the fixed loop delay in clock cycles for each edge direction."""
         await self.load(e, cal_prog)
-        await self.write(self._e(e, CAL), 0xFFFFFFFF)       # 1 tap per 1/64 cycle: address taps directly
+        trim, self.trim = self.trim, (0, 0)
+        await self.set_cal(e, 64, 64, 64, 64)               # 1 tap per 1/64 cycle: address taps directly
         await self.start(e)
 
         async def edge(tap):
@@ -120,15 +130,15 @@ class Vernier:
         for tap in range(64):
             for pol in (0, 1):
                 a, b, _ = await edge(tap)
-                if a < b < 64:
+                if a < b < 72:
                     n_in[pol].append(b - a)
-        # A line shorter than one clock (the input line, 63 taps, at a fast corner)
-        # never shows an edge twice: then a clock is at least 63 taps, and 64 is
-        # within a few percent.  short_line says that this happened.
+        # A line shorter than one clock would never show an edge twice: a clock is then
+        # at least 71 taps, more than any corner of this process gives at 60 MHz.
+        # short_line says that this happened (a slower clock, or another process).
         self.short_line = getattr(self, "short_line", {})
         self.short_line[e] = [not n_in[p] for p in (0, 1)]
-        in_fall, in_rise = (sum(n_in[p]) / len(n_in[p]) if n_in[p] else 64.0 for p in (0, 1))
-        await self.write(self._e(e, CAL), round(in_fall * 4) << 24 | round(in_rise * 4) << 16 | 0xFFFF)
+        in_fall, in_rise = (sum(n_in[p]) / len(n_in[p]) if n_in[p] else 72.0 for p in (0, 1))
+        await self.set_cal(e, 64, 64, in_rise, in_fall)
 
         # Output line: slope of arrival time against tap number.
         res = []
@@ -144,6 +154,7 @@ class Vernier:
             # the requested time itself moved by tap/64
             res.append((1 / (slope + 1 / 64), my - slope * mx))
         (out_fall, lag_fall), (out_rise, lag_rise) = res
+        self.trim = trim
         await self.set_cal(e, out_rise, out_fall, in_rise, in_fall)
         await self.stop(e)
         return (out_rise, out_fall, in_rise, in_fall), (lag_rise, lag_fall)
