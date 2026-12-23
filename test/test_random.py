@@ -93,7 +93,7 @@ async def lockstep(dut):
     v = await setup(dut, 34)
     seed0, count = int(os.environ.get("SEED", "1")), int(os.environ.get("COUNT", "150"))
     u, top = dut.user_project.g_e[1].u_eng, dut.user_project
-    sram = top.g_e[1].u_mem.u_sram.i0.memory                  # behind the scenes, to save simulated host traffic
+    sram = top.g_e[1].u_mem.u_sram.i_SRAM_1P_behavioral_bm_bist.memory                  # behind the scenes, to save simulated host traffic
     for k in range(1024):
         sram[k].value = 0
     await v.load(0, assemble(DRAIN))
