@@ -45,6 +45,14 @@
     // 8c. a timed instruction that cannot complete for want of a word leaves the
     //     port alone, unless `feed` uses it to fetch that word
     if (exec && is_at && shifts_out && o_starved) a_starved: assert (!mem_en || feed);
+    // 8d. The port is there for others while an instruction waits: with two or more cycles to go
+    //     (and right after an `at` that was on time, with three or more to add) nothing is fetched
+    if ($past(exec && timed && !fire_at && $signed(dn) <= -2 && !(c_track && pd_ok)) && exec && timed && !(is_br && evA)) a_port: assert (!mem_en || feed);
+    if ($past(state == S_FETCH && ontime_q && !(c_track && pd_ok)) && exec && is_at && !at_now && dfield[7:6] != 2'b11 && delta_ir >= 24'd192)
+      a_port3: assert (!mem_en || feed);
+    if ($past(fire_at && now == tn[23:6] && !(c_track && pd_ok))) a_on: assert (ontime_q);
+    //     and with something to copy, `feed` leaves no free cycle unused
+    if ((exec || state == S_FETCH) && run && c_feed && !tx_full && !tx_feed && y != 24'd0) a_busy: assert (mem_en);
     // 9. one memory access at a time, and never a write outside `st`
     if (mem_we) a_store: assert (is_st);
     // 10. what the proof against the instruction set (isa_props.vh) takes for granted

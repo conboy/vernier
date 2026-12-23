@@ -12,9 +12,9 @@
 // invariants below, which engine.sby proves for every cycle since reset.  So what holds here
 // holds for every instruction of every program: either it completes, and the registers, the
 // pins, the queues and the memory port are what the model says, or it waits, and the engine
-// is as it was.  Four things go on beside the instruction, and are added to the model's
-// answer: autopull takes a word (refill), `feed` advances X and Y, clock recovery nudges T
-// (trk), and a long wait drags T along (drag).
+// is as it was.  Four things go on beside the instruction.  They are specified here (see
+// "beside the instruction") and added to the model's answer: autopull takes a word, `feed`
+// advances X and Y, clock recovery nudges T, and a long wait drags T along.
   reg [1:0] cyc = 2'd0;
   always @(posedge clk) if (cyc != 2'd3) cyc <= cyc + 2'd1;
   reg [17:0] now_q;
@@ -45,9 +45,9 @@
   reg  [47:0]  s_evt;
   reg  [7:0]   s_entry;
   reg          s_txe, s_rxf, s_pxf, s_rxf1, s_pxf1, s_look, s_evA, s_done, s_en, s_we, s_pop, s_cm, s_epoch, s_fz;
-  reg          refill0, refill1, feed0, feed1, trk0, trk1, drag0;
+  reg          feed0, feed1, s_fq, s_txf, txe1, pdv0, pdv1;
   reg  [31:0]  tx1;
-  reg  [23:0]  adj0, adj1;
+  reg  [23:0]  pde0, pde1;
   reg  [5:0]   s_frac, s_ff, frac1;
   reg  [1:0]   st1, s_new, s_newpol, ev1, pol1;
   reg  [47:0]  s_newt, evt1;
@@ -64,7 +64,7 @@
       s_newt <= {now_m1, 6'd32, c_fine ? fine_t : {now_m1, 6'd32}};
       s_done <= exec & (done | halting); s_en <= mem_en; s_we <= mem_we; s_addr <= mem_addr; s_bm <= mem_bm; s_din <= mem_din;
       s_pop <= tx_pop; s_frac <= o_frac; s_ff <= fine_frac; s_fz <= fine_zero;
-      refill0 <= refill; feed0 <= feed; trk0 <= c_track & pd_ok; adj0 <= pd_adj; drag0 <= drag;
+      feed0 <= feed; s_fq <= tx_feed; s_txf <= tx_full; pdv0 <= pd_v; pde0 <= pd_e;
       s_mem <= mem_dout;
     end
     if (cyc == 2'd1) begin
@@ -72,7 +72,7 @@
       frac1 <= o_frac; push1 <= rx_push; peer1 <= rx_peer; word1 <= rx_data; set1 <= flag_set; clr1 <= flag_clr;
       feed_q1 <= tx_feed;
       ev1 <= ev_v[1:0]; pol1 <= ev_p[1:0]; evt1 <= {ev_t[1], ev_t[0]};
-      refill1 <= refill; feed1 <= feed; trk1 <= c_track & pd_ok; adj1 <= pd_adj; tx1 <= tx_data;
+      feed1 <= feed; tx1 <= tx_data; txe1 <= tx_empty; pdv1 <= pd_v; pde1 <= pd_e;
       if (s_st == S_EXEC) s_mem <= mem_dout;               // the word that `ld` asked for in cycle 0
     end
   end
@@ -118,7 +118,24 @@
                       | (x_dat & (s_ir[29:26] == D_PULL) & s_ir[24] & m_took[0])
                       | (x_dat & ((s_ir[29:26] == D_LDI) | (s_ir[29:26] == D_ALU)) & (s_ir[25:22] == 4'd13));
 
-  // --- the four activities beside the instruction
+  // --- beside the instruction
+  wire [7:0]   b_pc, b_link;  wire [23:0] b_t, b_x, b_y, b_ctl;  wire [15:0] b_c;
+  wire [31:0]  b_osr, b_isr, b_crc, b_poly;  wire [87:0] b_p;  wire [5:0] b_ocnt, b_icnt;  wire [23:0] b_rest;
+  assign {b_pc, b_link, b_t, b_c, b_x, b_y, b_osr, b_isr, b_crc, b_poly, b_ctl, b_p, b_ocnt, b_icnt, b_rest} = s1;
+  // autopull: whenever OSR has run empty and a word is there, except while a data instruction or `ld` has the registers
+  wire         refill0 = ((s_st == S_FETCH) | (x_exec & ~x_dat)) & a_ctl[9] & (a_ocnt == 6'd0) & ~s_txe;
+  wire         refill1 = (st1 == S_FETCH) & b_ctl[9] & (b_ocnt == 6'd0) & ~txe1;
+  // clock recovery: the time from T to an edge, brought into one period; half a period is where it should be
+  wire signed [23:0] ph0 = pde0, ph1 = pde1;
+  wire signed [23:0] per0 = {2'd0, a_p[21:0]}, per1 = {2'd0, b_p[21:0]};
+  wire         trk0 = a_ctl[11] & pdv0 & (ph0 >= 0) & (ph0 < per0) & (s_st != S_HALT);
+  wire         trk1 = b_ctl[11] & pdv1 & (ph1 >= 0) & (ph1 < per1);
+  wire signed [23:0] err0 = ph0 - (per0 >>> 1), err1 = ph1 - (per1 >>> 1);
+  wire signed [23:0] adj0 = err0 >>> a_ctl[18:17], adj1 = err1 >>> b_ctl[18:17];
+  // a wait that lasts longer than 2^16 cycles takes T along, so that "later than T" keeps its meaning
+  wire [17:0]  behind = s_now - a_t[23:6];
+  wire         drag0 = x_exec & ~m_done & (behind[17:16] == 2'b01);
+
   function [A-1:0] beside(input [A-1:0] v, input rf, input [31:0] w, input fd, input tk, input [23:0] adj, input dg);
     reg [7:0] f_pc, f_link; reg [23:0] f_t, f_x, f_y, f_ctl; reg [15:0] f_c; reg [31:0] f_osr, f_isr, f_crc, f_poly;
     reg [87:0] f_p; reg [5:0] f_ocnt, f_icnt; reg [23:0] f_rest;
@@ -185,6 +202,11 @@
     a_edge0: assert (ev1[0] == (s_new[0] | (s_ev[0] & ~(m_done & m_ed0[0]) & ~(s_epoch & s_evold[0]))));
     a_edge1: assert (ev1[1] == (s_new[1] | (s_ev[1] & ~(m_done & m_ed1[0]) & ~(s_epoch & s_evold[1]))));
   end
+  // what the engine shows to the outside
+  always @* begin
+    a_status: assert (status[31] == st_halted && status[12:0] == {lastb, st_ovf, st_mm, st_stuff, st_late, pc});
+    a_out:    assert (dbg_t == t && fine_out == ctl[14]);
+  end
   // the model's registers never need more bits than the engine's have
   always @* if (look && x_exec && m_ok[0])
     a_range: assert (m_isr[39:32] == 8'd0 && m_osr[39:32] == 8'd0 && m_crc[39:32] == 8'd0 && m_poly[39:32] == 8'd0 &&
@@ -203,7 +225,13 @@
     if (s_st == S_MEM) a_mem: assert (st1 == S_FETCH);
     if ((s_st == S_FETCH || s_st == S_MEM && s_ir[29:26] == D_ST) && !s_cm)      // the others were looked at from cycle 0 of `at` and `ld`
       a_idle: assert (s1 == m_wait && frac1 == s_frac && !push1 && {set1, clr1} == 8'd0);
-    if (feed_q1) a_feed: assert (s_en && !s_we && s_addr == a_x[10:2] && a_y != 24'd0 && feed0);
+    // `feed`: a read at X, and the word goes to the TX queue in the next cycle, if there is one to copy and room for it
+    a_feedq: assert (feed_q1 == feed0);
+    if (feed0) a_feed: assert (s_en && !s_we && s_addr == a_x[10:2] && a_y != 24'd0 && a_ctl[21] && !s_txf && !s_fq && s_st != S_HALT && s_st != S_MEM);
+    // the phase detector takes every edge of i0, and brings it into range by one period per cycle
+    a_phase: assert (pdv1 == (a_ctl[11] & (s_new[0] | (pdv0 & ~((ph0 >= 0) & (ph0 < per0))))));
+    if (a_ctl[11] && s_new[0]) a_ph_new: assert (pde1 == s_newt[23:0] - a_t);
+    else if (pdv1) a_ph_step: assert (ph1 == (ph0 < 0 ? ph0 + per0 : ph0 - per0));
     if (s_st == S_HALT && !a_halted && !s_cm)                                   // a start: the registers keep what the last program left
       a_start: assert (st1 == S_FETCH && s1 == {s_entry, a_link, {s_now, 6'd0}, a_c, a_x, a_y, a_osr, a_isr, a_crc, a_poly, 24'd0, a_p,
                        12'd0, a_run, a_runbit, a_last, a_lastout, a_lastraw, 7'h7f, 5'd0, a_late, a_stuff, a_mm, a_ovf, 1'b0});

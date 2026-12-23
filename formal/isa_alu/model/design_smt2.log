@@ -96,38 +96,40 @@ Module vn_engine directly or indirectly contains formal properties -> setting "k
 
         +----------Local Count, excluding submodules.
         | 
-     1494 wires
-    16079 wire bits
-      492 public wires
-     8718 public wire bits
+     1577 wires
+    16816 wire bits
+      527 public wires
+     9315 public wire bits
        42 ports
       311 port bits
-     1378 cells
-       21   $add
-      134   $and
+     1444 cells
+       22   $add
+      153   $and
       118   $anyinit
         3   $anyseq
-       27   $assert
+       33   $assert
         7   $assume
-      141   $eq
+      146   $eq
         1   $ff
+        2   $ge
         1   $gt
-       93   $logic_and
-       60   $logic_not
+       98   $logic_and
+       64   $logic_not
         8   $logic_or
-        1   $lt
-      586   $mux
-        8   $ne
-       59   $not
-       34   $or
+        4   $lt
+      592   $mux
+        9   $ne
+       63   $not
+       36   $or
        14   $pmux
         1   $reduce_and
-       11   $reduce_bool
+       12   $reduce_bool
         3   $reduce_or
        12   $shiftx
         1   $shl
         2   $shr
-       12   $sub
+        2   $sshr
+       17   $sub
        20   $xor
         8 submodules
         1   $paramod\vn_add\W=s32'00000000000000000000000000010010
@@ -138,52 +140,52 @@ Module vn_engine directly or indirectly contains formal properties -> setting "k
 
         +----------Count including submodules.
         | 
-     4306 vn_engine
+     4372 vn_engine
       151 $paramod\vn_add\W=s32'00000000000000000000000000010010
       235 $paramod\vn_add\W=s32'00000000000000000000000000011000
      1367 isa_step
 
         +----------Count including submodules.
         | 
-     5232 wires
-    39573 wire bits
-     2829 public wires
-    30656 public wire bits
+     5315 wires
+    40310 wire bits
+     2864 public wires
+    31253 public wire bits
       166 ports
      1928 port bits
         - memories
         - memory bits
         - processes
-     4306 cells
-       34   $add
-     1124   $and
+     4372 cells
+       35   $add
+     1143   $and
       118   $anyinit
         3   $anyseq
-       27   $assert
+       33   $assert
         7   $assume
-      227   $eq
+      232   $eq
         1   $ff
-        9   $ge
+       11   $ge
         3   $gt
         9   $le
-       93   $logic_and
-      105   $logic_not
+       98   $logic_and
+      109   $logic_not
         8   $logic_or
-        3   $lt
-     1692   $mux
-       13   $ne
-       59   $not
-      610   $or
+        6   $lt
+     1698   $mux
+       14   $ne
+       63   $not
+      612   $or
        14   $pmux
         1   $reduce_and
-       23   $reduce_bool
+       24   $reduce_bool
         3   $reduce_or
        12   $shiftx
         1   $shl
         2   $shr
         8   $sshl
-        7   $sshr
-       32   $sub
+        9   $sshr
+       37   $sub
        58   $xor
         8 submodules
         1   $paramod\vn_add\W=s32'00000000000000000000000000010010
@@ -200,6 +202,6 @@ Creating SMT-LIBv2 representation of module $paramod\vn_add\W=s32'00000000000000
 Creating SMT-LIBv2 representation of module $paramod\vn_add\W=s32'00000000000000000000000000010010.
 Creating SMT-LIBv2 representation of module vn_engine.
 
-End of script. Logfile hash: 98647e4c66, time: 0.11s, user: 0.09s, system: 0.02s, MEM: 31.60 MB peak
+End of script. Logfile hash: 7749a9b040, time: 0.06s, user: 0.05s, system: 0.01s, MEM: 25.61 MB peak
 Yosys 0.71+245 (git sha1 db1aa28dd, Release, Clang /usr/bin/clang++ 21.1.8)
-Time spent: 74% 2x write_smt2 (0 sec), 17% 2x read_rtlil (0 sec), ...
+Time spent: 76% 2x write_smt2 (0 sec), 16% 2x read_rtlil (0 sec), ...
