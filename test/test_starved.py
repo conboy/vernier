@@ -40,9 +40,9 @@ async def host_reaches_memory(dut):
     await v.load(0, assemble(WAITS))
     await v.start(0)
     await Timer(5, "us")
-    assert await v.read(0x2000 + 256, 4) == [1, 2, 3, 4]
+    assert await v.peek(0, 256, 4) == [1, 2, 3, 4]
     await v.data(0, 257, 0xAB, 0xCD)
-    assert await v.read(0x2000 + 256, 4) == [1, 0xAB, 0xCD, 4]
+    assert await v.peek(0, 256, 4) == [1, 0xAB, 0xCD, 4]
     await v.send(0, 0x12345678)
     assert await v.recv(0) == [77]              # and the wait still ends when a word comes
 

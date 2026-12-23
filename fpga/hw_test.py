@@ -17,7 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "../sw"), os.path.join(HERE, "../test")]
 from link import JtagLink
 from vernier.asm import assemble
-from vernier.host import Vernier
+from vernier.host import Vernier, WORDS
+from vernier.wave import write_vcd, sigrok, available
 
 CLK = 1e3 / 60                                  # ns
 SEED, COUNT = int(os.environ.get("SEED", 1)), int(os.environ.get("COUNT", 200))
@@ -52,9 +53,11 @@ def note(s):
     print("      ", s)
 
 
-async def reset(link, cal=True):
+async def reset(link, cal=True, board=0):
+    """A fresh chip; board=2 connects uio4-7 to the motion sensor."""
     link.control(0)
-    link.control(1)
+    link.control(1 | board)
+    link.board = board
     v = Vernier(link)
     assert await v.read(0) == 0x56524E32
     if cal:
@@ -73,6 +76,43 @@ async def calibration(v):
              f"one tap = {CLK / o:.2f} ns, loop delay {lag[0]:.2f}/{lag[1]:.2f} clocks, short line {v.short_line[e]}")
 
 
+class Analyser:
+    """fpga/logic_an.v: every change of the pads, seen from outside the chip."""
+    def __init__(self, link):
+        self.link, self.port = link, Vernier(link)
+
+    async def _to(self, port, f, *a):
+        self.link.control(1 | self.link.board | port)
+        r = await f(*a)
+        self.link.control(1 | self.link.board)
+        return r
+
+    async def start(self):
+        await self._to(4, self.port.write, 0x4000, 0)
+
+    async def events(self):
+        """[(clock, levels)], from the start or the oldest of 16384 changes on"""
+        async def get():
+            n, out = await self.port.read(0x4000), []
+            for k in range(0, n, 256):
+                r = await self.port.read(k, min(256, n - k))
+                out += r if isinstance(r, list) else [r]
+            return out
+        t, ev = 0, []
+        for w in await self._to(4, get):
+            t += w >> 16
+            ev.append((t, w & 0xFFFF))
+        return ev
+
+    async def vcd(self, name):
+        """Save the record; returns the file's name.  1 ns steps."""
+        os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
+        path = os.path.join(HERE, "build", name + ".vcd")
+        ev = await self.events()
+        write_vcd(path, [(round(t * CLK), s) for t, s in ev])
+        return path
+
+
 async def on_time(v):
     for e in range(2):
         s = await v.status(e)
@@ -88,7 +128,7 @@ async def capture(v, e, prog, feed, n=496, after=None):
     await v.start(e)
     await feed()
     assert await v.recv(c, 1) == [64 + 4 * n]
-    raw = await v.read(0x2000 + 512 * c + 16, n)
+    raw = await v.peek(c, 16, n)
     out, base = [0.0], raw[0]
     for a, b in zip(raw, raw[1:]):
         out.append(out[-1] + ((b - a) & 0xFFFFFF) / 64)
@@ -101,17 +141,18 @@ async def host_port(link):
     v = await reset(link, cal=False)
     r = random.Random(1)
     for rounds in range(4):
-        w = [[r.getrandbits(32) for _ in range(512)] for _ in range(2)]
+        w = [[r.getrandbits(32) for _ in range(WORDS)] for _ in range(2)]
         for e in range(2):
-            await v.write(0x2000 + 512 * e, *w[e])
+            for k in range(0, WORDS, 512):
+                await v.data(e, k, *w[e][k:k + 512])
         for e in range(2):
-            got = await v.read(0x2000 + 512 * e, 512)
+            got = await v.peek(e, 0, 512) + await v.peek(e, 512, 512)
             assert got == w[e], [(i, hex(a), hex(b)) for i, (a, b) in enumerate(zip(got, w[e])) if a != b][:5]
     _, locked, a = link.status(); t = time.monotonic()
     await asyncio.sleep(2)
     _, locked, b = link.status(); u = time.monotonic()
     f = (b - a) / (u - t) / 1e6
-    note(f"4 x 4 KB written and read back; clock {f:.3f} MHz, PLL locked {locked}")
+    note(f"4 x 8 KB written and read back; clock {f:.3f} MHz, PLL locked {locked}")
     assert locked and abs(f - 60) < .1
 
 
@@ -309,7 +350,7 @@ async def ethernet(link):
         await v.start(1)
         await send(v, 0, f)
         end = (await v.recv(1))[0]
-        w = await v.read(0x2200 + 64, end // 4 - 64)
+        w = await v.peek(1, 64, end // 4 - 64)
         assert rx_frame(w) == f, (n, end, hex(w[0]), f[:8].hex())
         s = await v.status(1)
         assert not s.late, s
@@ -333,6 +374,121 @@ async def ws2812(link):
     z, o = [h for h in hi if h < 600], [h for h in hi if h >= 600]
     note(f"0: {min(z):.1f}-{max(z):.1f} ns high, 1: {min(o):.1f}-{max(o):.1f} ns high (wanted 400 and 800)")
     assert max(abs(h - 400) for h in z) < 5 and max(abs(h - 800) for h in o) < 5
+
+
+class SensorI2c:
+    """The board's LSM9DS1 as an I2C target: SCL uio4, SDA uio5."""
+    A, M = 0x6B, 0x1E                           # accelerometer and gyroscope, magnetometer
+
+    def __init__(self, v, hz):
+        self.v, self.hz = v, hz
+
+    async def start(self):
+        await self.v.load(0, fw("i2c_controller", SCL_HZ=self.hz, pins={"uio4": "uio5", "uio5": "uio4"}))
+        await self.v.start(0)
+
+    async def bus(self, *w):
+        out = []
+        for i in range(0, len(w), 4):
+            await self.v.send(0, *w[i:i + 4])
+            out += await self.v.recv(0, len(w[i:i + 4]))
+        return out
+
+    async def read(self, dev, reg, n=1):
+        reg |= 0x80 if dev == self.M and n > 1 else 0       # the magnetometer needs a bit to step on
+        o = await self.bus(dev << 9 | 0x81, reg << 8 | 0x80, dev << 9 | 0x181,
+                           *[0xFF00] * (n - 1), 0xFF82)
+        assert not any(x & 1 for x in o[:3]), ("not acknowledged", o)
+        return bytes(x >> 1 for x in o[3:])
+
+    async def write(self, dev, reg, val):
+        o = await self.bus(dev << 9 | 0x81, reg << 8 | 0x80, val << 8 | 0x82)
+        assert not any(x & 1 for x in o), ("not acknowledged", o)
+
+
+class SensorSpi:
+    """The same part over four wires, SPI mode 3: SCK uio4, MOSI uio5, CS uio6 or uio7, MISO ui0 or ui1."""
+    A, M = 0, 1
+
+    def __init__(self, v, half):
+        self.v, self.half, self.dev = v, half, None
+
+    async def start(self):
+        pass
+
+    async def select(self, dev):
+        if dev != self.dev:                     # two chip selects: two pin maps for one program
+            self.dev = dev
+            await self.v.load(0, fw("spi_controller", CPOL=1, CPHA=1, HALF=self.half,
+                                    pins={"uio0": "uio5", "uio1": "uio4", "uio2": f"uio{6 + dev}", "uio3": f"ui{dev}"}))
+            await self.v.start(0)
+
+    async def bus(self, *b):
+        out = []
+        w = [*b[:-1], b[-1] | 256]
+        for i in range(0, len(w), 4):
+            await self.v.send(0, *w[i:i + 4])
+            out += await self.v.recv(0, len(w[i:i + 4]))
+        return bytes(out)
+
+    async def read(self, dev, reg, n=1):
+        await self.select(dev)
+        return (await self.bus(0x80 | (0x40 if dev and n > 1 else 0) | reg, *bytes(n)))[1:]
+
+    async def write(self, dev, reg, val):
+        await self.select(dev)
+        await self.bus(reg, val)
+
+
+async def motion(s, n=20):
+    """Switch the sensor on, read n samples, switch it off.  Returns g, gauss, degrees C (means)."""
+    le = lambda b: [int.from_bytes(b[i:i + 2], "little", signed=True) for i in range(0, len(b), 2)]
+    assert await s.read(s.A, 0x0F) == b"\x68" and await s.read(s.M, 0x0F) == b"\x3d", "WHO_AM_I"
+    await s.write(s.A, 0x10, 0x60)              # gyroscope and accelerometer, 119 samples a second
+    await s.write(s.A, 0x20, 0x60)
+    await s.write(s.M, 0x22, 0x00)              # magnetometer, 10 samples a second
+    await asyncio.sleep(.3)
+    acc, tmp = [], []
+    for _ in range(n):
+        while not (await s.read(s.A, 0x27))[0] & 1:
+            pass
+        acc.append([x * 0.061e-3 for x in le(await s.read(s.A, 0x28, 6))])
+        tmp.append(25 + le(await s.read(s.A, 0x15, 2))[0] / 16)
+    mag = [x * 0.14e-3 for x in le(await s.read(s.M, 0x28, 6))]
+    await s.write(s.A, 0x20, 0)                 # as it was after power-up
+    await s.write(s.A, 0x10, 0)
+    await s.write(s.M, 0x22, 3)
+    a = [sum(c) / n for c in zip(*acc)]
+    return a, mag, sum(tmp) / n
+
+
+async def sensor(link, s, wires):
+    a, m, t = await motion(s)
+    size = lambda x: sum(c * c for c in x) ** .5
+    note(f"{wires}: acceleration {' '.join(f'{x:+.3f}' for x in a)}, together {size(a):.3f} g; "
+         f"magnetic field {size(m):.2f} gauss; {t:.1f} degrees C")
+    assert .9 < size(a) < 1.1 and .05 < size(m) < 4 and 0 < t < 70, (a, m, t)
+
+
+@test
+async def sensor_i2c(link):
+    """A part nobody here designed: the board's LSM9DS1 motion sensor, over I2C"""
+    v = await reset(link, board=2)
+    for hz in (100e3, 400e3):
+        s = SensorI2c(v, hz)
+        await s.start()
+        await sensor(link, s, f"{hz / 1e3:.0f} kHz")
+        await v.stop(0)
+    await on_time(v)
+
+
+@test
+async def sensor_spi(link):
+    """The same sensor over SPI mode 3, up to its limit of 10 MHz"""
+    v = await reset(link, board=2)
+    for half in (30, 6, 3):
+        await sensor(link, SensorSpi(v, half), f"{30 / half:.0f} MHz")
+        await on_time(v)
 
 
 TONE = """
@@ -380,6 +536,7 @@ async def lockstep(link):
     exec(src_text[src_text.index("REGS ="):src_text.index("@cocotb.test()")], ns)
     from vernier.model import Model
     n_ins = n_push = halted = 0
+    relay = assemble("loop:\n pull block\n push osr\n jmp loop")
     for seed in range(SEED, SEED + COUNT):
         r = random.Random(seed)
         # the start time is unknown here, so absolute times must not reach a result
@@ -388,31 +545,39 @@ async def lockstep(link):
             warnings.simplefilter("ignore")
             prog = assemble(src)
         e, tx = seed & 1, [r.getrandbits(32) for _ in range(4)]
-        data = [r.getrandbits(32) for _ in range(256)]
+        data = [r.getrandbits(32) for _ in range(WORDS - 256)]
+        await v.load(1 - e, relay)              # what is pushed to the other engine comes back through it
+        await v.write(v._e(1 - e, 2), 0)
+        await v.start(1 - e)
         await v.load(e, prog)
         await v.write(v._e(e, 2), 0)
         await v.write(v._e(e, 3), *tx)
-        await v.data(e, 256, *data)
+        for k in range(0, len(data), 256):
+            await v.data(e, 256 + k, *data[k:k + 256])
         await v.start(e)
         m = Model((prog.words + [0] * 256)[:256] + data, 1000, tx)
         m.execute(1000 + 50_000_000)            # some loops run for many milliseconds
         await asyncio.sleep((m.now - 1000) * CLK * 1e-9 + .0005)
         s = await v.status(e)
         assert s.halted == m.halted, (seed, s, m.halted)
-        got = await v.recv(e, s.rx) if s.rx else []
-        want = m.rx[:4]                         # nobody read while it ran: the queue keeps the first four
-        assert got == want, f"seed {seed}: pushed {[hex(x) for x in got]}, model {[hex(x) for x in want]}\n{src}"
-        assert s.overflow == (len(m.rx) > 4), (seed, s, len(m.rx))
+        # nobody read while it ran: each queue keeps the first four
+        want = [[w for p, w in m.rx if p == q] for q in (0, 1)]
+        for q, n in ((0, s.rx), (1, (await v.status(1 - e)).rx)):
+            got = await v.recv(e ^ q, n) if n else []
+            assert got == want[q][:4], (f"seed {seed}: pushed {[hex(x) for x in got]}{' to the other engine' * q}, "
+                                        f"model {[hex(x) for x in want[q]]}\n{src}")
+            n_push += len(got)
+        assert s.overflow == (len(want[0]) > 4), (seed, s, len(want[0]))
         if m.halted:
             assert s.late == m.late, (seed, s, m.late)
             halted += 1
-        mem = await v.read(0x2000 + 512 * e + 256, 256)
-        assert mem == m.mem[256:], f"seed {seed}: memory differs\n{src}"
+        mem = await v.peek(e, 256, 384) + await v.peek(e, 640, 384)
+        bad = [(k + 256, hex(a), hex(b)) for k, (a, b) in enumerate(zip(m.mem[256:], mem)) if a != b]
+        assert not bad, f"seed {seed}: memory (word, model, chip) {bad[:5]}\n{src}"
         n_ins += len(prog.words)
-        n_push += len(got)
-        await v.stop(e)
+        await v.stop(e, 1 - e)
     note(f"{COUNT} programs ({halted} ran to a halt), {n_ins} instructions, {n_push} pushed words, "
-         f"{COUNT} KB of memory: identical")
+         f"{COUNT * 3} KB of memory: identical")
 
 
 async def main():

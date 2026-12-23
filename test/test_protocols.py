@@ -330,7 +330,7 @@ async def ethernet_rx(dut):
         end = (await v.recv(1))[0]
         w = []
         for a in range(64, end // 4, 8):
-            r = await v.read(0x2200 + a, min(8, end // 4 - a))
+            r = await v.peek(1, a, min(8, end // 4 - a))
             w += r if isinstance(r, list) else [r]
         assert rx_frame(w) == f, (ppm, jit, n, end, [i for i, (a, b) in enumerate(zip(b"".join(x.to_bytes(4, "little") for x in w), f)) if a != b][:9])
         assert not (await v.status(1)).late

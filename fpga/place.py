@@ -45,10 +45,11 @@ for e in range(2):
         bel(drv[b], x, y + i // 4, "ABCD"[i % 4] + "FF")
         count["flops"] += 1
         cells[drv[b]]["attributes"]["NEXTPNR_MCP_SETUP"] = "8"
-for b in nets["u_chip.sy1"]["bits"]:                # synchronisers: also fed from the output lines
-    if b in drv:
-        cells[drv[b]]["attributes"]["NEXTPNR_MCP_SETUP"] = "8"
-        count["async"] += 1
+for n in ("u_chip.sy1", "u_la.a"):                  # synchronisers: also fed from the output lines
+    for b in nets[n]["bits"]:
+        if b in drv:
+            cells[drv[b]]["attributes"]["NEXTPNR_MCP_SETUP"] = "8"
+            count["async"] += 1
 print(count)
-assert count["taps"] == 2 * (63 + 67) and count["flops"] == 128 and count["mux"] == 42, count
+assert count["taps"] == 2 * (71 + 67) and count["flops"] == 2 * 72 and count["mux"] == 42, count
 json.dump(d, open(sys.argv[2], "w"))

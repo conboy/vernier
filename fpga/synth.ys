@@ -1,5 +1,5 @@
 read_verilog -sv ../src/vn_engine.v
 delete vn_add
-read_verilog -sv add_xc7.v top.v jtag_spi.v cells_xc7.v ../src/project.v ../src/vn_lines.v ../src/vn_mem.v ../src/vn_fifo.v ../src/vn_spi.v
+read_verilog -sv add_xc7.v top.v jtag_spi.v logic_an.v cells_xc7.v ../src/project.v ../src/vn_lines.v ../src/vn_mem.v ../src/vn_fifo.v ../src/vn_spi.v
 synth_xilinx -flatten -abc9 -arch xc7 -top top
 write_json build/synth.json

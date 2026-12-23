@@ -93,6 +93,10 @@ class Vernier:
         """Write data memory (word address; shared with the program, which starts at 0)."""
         await self.write(MEM + WORDS * e + word, *values)
 
+    async def peek(self, e, word, n=1):
+        """Read data memory."""
+        return await self.read(MEM + WORDS * e + word, n)
+
     # Falling edges leave the pads a little earlier than rising ones, by the same number
     # of taps at every corner, because the pad path is made of the same kind of gates as
     # the line (docs/verification.md).  These extra taps, (rise, fall), even it out.
