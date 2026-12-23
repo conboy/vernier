@@ -60,15 +60,15 @@
       s_entry <= entry; s_evA <= evA;
       s_level <= i_now; s_flags <= flags; s_tx <= tx_data; s_txe <= tx_empty; s_rxf <= rx_full; s_pxf <= px_full;
       s_ev <= ev_v[1:0]; s_pol <= ev_p[1:0]; s_evt <= {ev_t[1], ev_t[0]}; s_evold <= ev_old[1:0]; s_epoch <= epoch;
-      s_new <= {ce[1], c_fine ? fine_ev : ce[0]}; s_newpol <= {i_now[1], c_fine ? fine_pol : i_now[0]};
-      s_newt <= {now_m1, 6'd32, c_fine ? fine_t : {now_m1, 6'd32}};
+      s_new <= {ce[1], ctl[15] ? fine_ev : ce[0]}; s_newpol <= {i_now[1], ctl[15] ? fine_pol : i_now[0]};
+      s_newt <= {now_m1, 6'd32, ctl[15] ? fine_t : {now_m1, 6'd32}};
       s_done <= exec & (done | halting); s_en <= mem_en; s_we <= mem_we; s_addr <= mem_addr; s_bm <= mem_bm; s_din <= mem_din;
       s_pop <= tx_pop; s_frac <= o_frac; s_ff <= fine_frac; s_fz <= fine_zero;
       feed0 <= feed; s_fq <= tx_feed; s_txf <= tx_full; pdv0 <= pd_v; pde0 <= pd_e;
       s_mem <= mem_dout;
     end
     if (cyc == 2'd1) begin
-      s1 <= arch; st1 <= state; ir1 <= ir; s_before <= i_prev; s_look <= c_fine ? fine_bit : i_prev[0]; s_rxf1 <= rx_full; s_pxf1 <= px_full;
+      s1 <= arch; st1 <= state; ir1 <= ir; s_before <= i_prev; s_look <= ctl[15] ? fine_bit : i_prev[0]; s_rxf1 <= rx_full; s_pxf1 <= px_full;
       frac1 <= o_frac; push1 <= rx_push; peer1 <= rx_peer; word1 <= rx_data; set1 <= flag_set; clr1 <= flag_clr;
       feed_q1 <= tx_feed;
       ev1 <= ev_v[1:0]; pol1 <= ev_p[1:0]; evt1 <= {ev_t[1], ev_t[0]};
