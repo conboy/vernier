@@ -347,7 +347,10 @@ module vn_engine (
     else if (!is_at)
       done_nt = (op == D_PULL) ? (~tx_empty | ~ir[25]) : 1'b1;
   end
-  wire fetch = timed ? (~far_q | (is_br & evA)) : (exec & done_nt);   // an event ends a wait at any time
+  // An `out` with nothing to send cannot complete, however late it is.  It must not
+  // read ahead: the host, and `feed` with the very word it waits for, need the port.
+  wire starved = is_at & shifts_out & o_starved;
+  wire fetch = timed ? ((~far_q & ~starved) | (is_br & evA)) : (exec & done_nt);   // an event ends a wait at any time
   wire feed = c_feed & exec & ~fetch & ~is_ld & ~is_st & ~tx_full & ~tx_feed
               & (y != 24'd0);
 

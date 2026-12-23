@@ -1,6 +1,6 @@
 # Verification
 
-Four kinds of evidence, each aimed at a different way the design could be wrong:
+Five kinds of evidence, each aimed at a different way the design could be wrong:
 
 | Check | What it catches | Where |
 |---|---|---|
@@ -8,8 +8,9 @@ Four kinds of evidence, each aimed at a different way the design could be wrong:
 | Lockstep: random programs on RTL and on an ISA model | instructions that do not do what `docs/isa.md` says | `test/test_random.py`, `sw/vernier/model.py` |
 | Formal proofs over every program | rare timing corners that tests never hit | `formal/` |
 | Sub-clock measurements at three delay corners | the 1/64-clock claims | `test/test_subclock.py` |
+| The same RTL on an FPGA board | what simulation is too slow, or its host too polite, to reach | [`fpga/`](../fpga) |
 
-All of it runs in CI (`.github/workflows/test.yaml`) on every push.
+All but the FPGA runs in CI (`.github/workflows/test.yaml`) on every push.
 
 ## Running it
 
@@ -91,6 +92,7 @@ Engine (`formal/engine_props.vh`):
 7. The engine never pops an empty queue.
 8. Programs never fetch outside their 256 words.
 9. Memory is written only by `st`.
+10. An `out` that waits for a word leaves the memory port to the host and to `feed`.
 
 Output line (`formal/outline_props.vh`): the tap select changes only together with a launch, a launch
 is followed by a full cycle of rest, the launched level and tap are the ones requested, and a steady
@@ -101,10 +103,10 @@ Queues (`formal/fifo_props.vh`): count is exact, and any word the solver picks c
 order.
 
 Each property has a cover check, so a vacuous proof would be noticed. `formal/mutate.sh` goes
-further: it plants six known bugs in a copy of the RTL and requires each proof to fail. The bugs
+further: it plants seven known bugs in a copy of the RTL and requires each proof to fail. The bugs
 are a stopped engine that keeps driving, firing a cycle early, a late action not flagged, a fetch past
-the program area, an early fetch skipped one cycle too soon, and a tap select that moves without a
-launch. All six are caught.
+the program area, an early fetch skipped one cycle too soon, a starved instruction that keeps the
+memory port, and a tap select that moves without a launch. All seven are caught.
 
 ## 4. Sub-clock behaviour
 
@@ -139,6 +141,11 @@ timing results below, and on silicon the chip measures them itself.
 All on the final layout (LibreLane 3.1.0rc1, IHP-Open-PDK `e73adb4`, Tiny Tapeout 8x4 tile, 60 MHz).
 Hardening the same commit twice gives an identical DEF.
 
+The starved-`out` fix (see the last section) came after the first final layout. The precheck, static
+timing and `test.py` and `test_starved.py` at gate level below are for the layout with the fix. The
+other gate-level protocol tests and everything measured with the layout's delays (SDF) are from the
+layout before it, which differs in one term of the memory port's enable.
+
 **Tiny Tapeout precheck** (`tt-support-tools/precheck`): passes, including the SG13CMOS5L KLayout
 DRC, pin, boundary, layer and cell-name checks. Routing ends with 0 DRC violations; LVS is clean; no
 antenna violations.
@@ -147,9 +154,9 @@ antenna violations.
 
 | Corner | Setup slack | Hold slack |
 |---|---|---|
-| typical, 1.20 V, 25 °C | +6.13 ns | +0.21 ns |
-| slow, 1.08 V, 125 °C | +0.16 ns | +0.39 ns |
-| fast, 1.32 V, -40 °C | +9.70 ns | +0.08 ns |
+| typical, 1.20 V, 25 °C | +6.33 ns | +0.20 ns |
+| slow, 1.08 V, 125 °C | +0.32 ns | +0.39 ns |
+| fast, 1.32 V, -40 °C | +9.82 ns | +0.09 ns |
 
 The delay lines are excluded by `src/vernier.sdc` (they are sampled at all phases on purpose), and so
 are the pad inputs, which all enter synchronisers or lines. The resizer leaves slew warnings: 172 pins at
@@ -163,7 +170,7 @@ where the straps land on the macros' power pins: LVS confirms the connections.
 **SRAM supply** (`scripts/check_sram_power.py`): every power pin of both macros (VDD!, VDDARRAY!,
 VSS!) connects to the grid, on 15 to 19 of each pin's 32 or 36 shapes.
 
-**Gate-level simulation** of the final netlist (no delays): `test.py` 7 of 7 and `test_protocols.py` 11 of 11, Ethernet and full-speed USB included. CI runs
+**Gate-level simulation** of the final netlist (no delays): `test.py` 7 of 7, `test_starved.py` 2 of 2 and `test_protocols.py` 11 of 11, Ethernet and full-speed USB included. CI runs
 `test.py` at gate level again with Tiny Tapeout's own action.
 
 **Delay lines in the layout** (`scripts/line_linearity.py`, cell and wire delays from the SDF):
@@ -224,6 +231,29 @@ against 1.37 ns), although it is well inside the 4.1 ns that AES3 allows. Two re
 * Lengthening the input line, in a later revision. The 8-bit calibration registers hold up to 63.75
   taps per clock today, so they would have to widen too.
 
+## 6. On an FPGA
+
+[`fpga/`](../fpga) runs the unmodified files of `src/` on a Zynq XC7Z007S at 60 MHz (72 MHz by static
+timing at the slow corner), with the host library talking to the chip's own SPI port through JTAG and
+the two engines wired to each other. Measured on the board:
+
+| Test | Result |
+|---|---|
+| Lockstep: random programs against the ISA model, comparing the first four pushed words, flags and all 1 KB of data memory | **20,000 programs, 916,925 instructions: identical** |
+| Host port | both memories written and read back in full, four times; clock 60.00 MHz |
+| Calibration | 43 to 51 taps per clock (0.33 ns each), repeatable, also with a host that pauses for up to 6 ms |
+| UART, engine to engine | 0.115 to 4 Mbit/s, receiver off by up to 2 % |
+| UART receiver limit | no late deadline from 15 clocks per bit (4 Mbit/s); data still right at 8 (7.5 Mbit/s) |
+| SPI controller to target | up to 2.5 MHz, full duplex |
+| I2C controller to EEPROM target | 100, 400 and 1000 kHz, wrong address refused |
+| PS/2 device to host; CAN (43 frames, CRC and stuffing, nobody to acknowledge) | good |
+| 10BASE-T transmitter to receiver | 20 frames of 60 to 900 bytes, FCS good |
+| WS2812 pulse widths, measured by the other engine | 400.5 and 800.5 ns (wanted 400 and 800) |
+| Edge jitter p-p at periods of 12.629, 17.031 and 23.457 clocks, fine / clock grid | 0.8-2.1 / 14.3-16.7 ns |
+
+The jitter includes both lines, the one that places the edge and the one that measures it. The FPGA's
+taps are less even than the ASIC's, because their wiring goes through the routing fabric.
+
 ## Bugs found, and what found them
 
 | Bug | Found by |
@@ -239,6 +269,8 @@ against 1.37 ns), although it is well inside the 4.1 ns that AES3 allows. Two re
 | Autopull race in S/PDIF start-up; Ethernet TX polling too slowly | sub-clock and Ethernet tests |
 | CAN receiver took the ACK slot for a start of frame | CAN test |
 | A timing fix (fetching ahead while a deadline is near) at first gave `feed` no memory slots in a loop of 3-cycle `at`s, so Ethernet frames stopped after the preamble | Ethernet tests, then a formal invariant and a mutation that pin the threshold down |
+| An `out` waiting for a word with its deadline past read the next instruction in every cycle. The host could not reach that engine's memory, and `feed` could not fetch the word: a deadlock. The lockstep test passed in simulation because it never read the memory back | lockstep on the FPGA, comparing memory; now a test (`test_starved.py`), a formal property and a mutation |
+| `calibrate()` gave garbage if the host paused for more than 1.1 ms in the wrong place: a waiting engine moves its `TIME` register along. `cal.vs` now pushes the deadline | repeated calibration on the FPGA; now a test with a slow host |
 | Calibration divided by zero when the input line is shorter than a clock (fast corner of the real layout) | gate-level simulation with the layout's delays |
 | Testbench still wired power pins that the IHP netlist does not have | first gate-level run |
 | Model bugs (SWD turnaround, CAN bit timing and stuffing after CRC, USB host transitions) | disagreement between model and design, settled against the specifications |

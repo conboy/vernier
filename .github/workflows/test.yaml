@@ -7,7 +7,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: protocols, modules: "test,test_protocols" }
+          - { name: protocols, modules: "test,test_protocols,test_starved" }
           - { name: subclock-typ, modules: test_subclock }
           - { name: subclock-slow, modules: test_subclock, corner: slow }
           - { name: subclock-fast, modules: test_subclock, corner: fast }

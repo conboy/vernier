@@ -109,10 +109,11 @@ class Vernier:
 
         async def edge(tap):
             await self.write(self._e(e, FIFO), tap)
+            t = (await self.recv(e))[0]                     # the deadline; the edge is out by now
             raw = await self.read(self._e(e, RCAL))
             stamp = await self.read(self._e(e, STAMP))
-            t = await self.read(self._e(e, TIME))
-            return raw & 127, raw >> 8 & 127, (stamp - t) / 64
+            lag = (stamp - t + (1 << 23) & 0xFFFFFF) - (1 << 23)    # both wrap at 2^24
+            return raw & 127, raw >> 8 & 127, lag / 64
 
         # Input line: one edge, seen in two consecutive snapshots, moves by exactly one period.
         n_in = {0: [], 1: []}

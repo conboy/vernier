@@ -98,6 +98,7 @@ the program only says *when*. Everything is in [`docs/isa.md`](docs/isa.md).
 | `sw/vernier/` | assembler (`asm.py`), host library (`host.py`), ISA model (`model.py`), USB, Ethernet and S/PDIF helpers |
 | `test/` | cocotb benches, protocol models, sub-clock measurements, random lockstep test |
 | `formal/` | SymbiYosys proofs |
+| `fpga/` | the same RTL on an FPGA board, tested over its USB cable |
 | `odb_stripes.py`, `librelane_plugin_sram_pdn.py`, `scripts/` | SRAM power hookup for the IHP flow, and its check |
 
 ## Status
@@ -105,7 +106,7 @@ the program only says *when*. Everything is in [`docs/isa.md`](docs/isa.md).
 * RTL: all protocol, sub-clock and lockstep tests pass. The formal proofs pass, and they catch six
   planted bugs.
 * Layout: the Tiny Tapeout precheck passes. Timing is met at 60 MHz at all three corners (worst setup
-  slack +0.16 ns at 1.08 V/125 °C), with 0 DRC, clean LVS and no antenna violations. The gate-level
+  slack +0.32 ns at 1.08 V/125 °C), with 0 DRC, clean LVS and no antenna violations. The gate-level
   netlist passes every test. With the layout's cell delays, the sub-clock tests pass at the typical
   and slow corners. The delay lines in the layout are linear to a third of a tap. What the layout
   showed is in `docs/verification.md`, section 5: a 0.3-1.1 ns rise/fall skew in the pad path, and at
