@@ -1,6 +1,7 @@
 """Random programs: RTL against the instruction-level model in sw/vernier/model.py."""
 import random
 from bench import *
+from vernier.host import WORDS
 from vernier.model import Model
 
 REGS = ["c", "x", "y", "osr", "p0", "p1", "p2", "p3", "isr"]
@@ -84,7 +85,7 @@ def program(r):
     return ".pin o0 = uio0\n.pin b1 = uio1\n.pin b2 = uio2\n.pin b3 = uio3\n" + "\n".join(L)
 
 
-DATA = [k + i for k in (256, 768) for i in range(16)]        # words that start out random; the rest is 0
+DATA = [k + i for k in (256, 496) for i in range(16)]        # words that start out random; the rest is 0
 DRAIN = "loop:\n pull block\n jmp loop"                       # empties the other engine's queue, which `push .. peer` fills
 
 
@@ -94,7 +95,7 @@ async def lockstep(dut):
     seed0, count = int(os.environ.get("SEED", "1")), int(os.environ.get("COUNT", "150"))
     u, top = dut.user_project.g_e[1].u_eng, dut.user_project
     sram = top.g_e[1].u_mem.u_sram.i_SRAM_1P_behavioral_bm_bist.memory                  # behind the scenes, to save simulated host traffic
-    for k in range(1024):
+    for k in range(WORDS):
         sram[k].value = 0
     await v.load(0, assemble(DRAIN))
     await v.start(0)
@@ -107,10 +108,10 @@ async def lockstep(dut):
         await v.load(1, prog)
         await v.write(v._e(1, 2), 0)
         await v.write(v._e(1, 3), *tx)
-        mem = prog.words + [0] * (1024 - len(prog.words))
+        mem = prog.words + [0] * (WORDS - len(prog.words))
         for k in DATA:
             mem[k] = r.getrandbits(32)
-        for k in range(len(prog.words), 1024):
+        for k in range(len(prog.words), WORDS):
             sram[k].value = mem[k]
         pins, rx, start, seen_to = [], [], [None], [0]
 
@@ -160,7 +161,7 @@ async def lockstep(dut):
         assert m.halted == s.halted, (seed, m.halted, s)
         if s.halted:
             assert m.late == s.late, (seed, m.late, s, [p for p in m.pins][:6], src)
-            got = [int(sram[k].value) for k in range(256, 1024)]
+            got = [int(sram[k].value) for k in range(256, WORDS)]
             bad = [(k + 256, hex(a), hex(b)) for k, (a, b) in enumerate(zip(m.mem[256:], got)) if a != b]
             assert not bad, f"seed {seed}: memory (word, model, rtl) {bad[:5]}\n{src}"
             checked += 1

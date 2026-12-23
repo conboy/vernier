@@ -16,7 +16,7 @@ module vn_engine (
     // program / data memory
     output reg         mem_en,
     output reg         mem_we,
-    output reg  [9:0]  mem_addr,
+    output reg  [8:0]  mem_addr,
     output reg  [3:0]  mem_bm,
     output reg  [31:0] mem_din,
     input  wire [31:0] mem_dout,
@@ -386,19 +386,19 @@ module vn_engine (
               & ~tx_full & ~tx_feed & (y != 24'd0);
 
   always @* begin
-    mem_en = 1'b0; mem_we = 1'b0; mem_addr = {2'b00, npc}; mem_bm = 4'hf;
+    mem_en = 1'b0; mem_we = 1'b0; mem_addr = {1'b0, npc}; mem_bm = 4'hf;
     mem_din = ir[24] ? isr : {4{isr[7:0]}};
     if (state == S_MEM) begin
-      mem_en = 1'b1; mem_addr = {2'b00, pc};
+      mem_en = 1'b1; mem_addr = {1'b0, pc};
     end else if (is_ld | is_st) begin
-      mem_en = 1'b1; mem_we = is_st; mem_addr = x[11:2];
+      mem_en = 1'b1; mem_we = is_st; mem_addr = x[10:2];
       if (!ir[24]) mem_bm = 4'b0001 << x[1:0];
     end else if (exec & fetch) mem_en = 1'b1;
     else if (feed) begin
-      mem_en = 1'b1; mem_addr = x[11:2];
+      mem_en = 1'b1; mem_addr = x[10:2];
     end
     else if (state == S_HALT && run && !st_halted) begin
-      mem_en = 1'b1; mem_addr = {2'b00, entry};
+      mem_en = 1'b1; mem_addr = {1'b0, entry};
     end
   end
 
@@ -486,7 +486,7 @@ module vn_engine (
       t <= t_base;
       if (state == S_HALT) t <= {now, 6'd0};
       if (drag) t[23:6] <= t[23:6] + 18'd1;
-      if (c_track & pd_ok) t <= t_trk;
+      if (c_track & (state != S_HALT) & pd_ok) t <= t_trk;     // a start must not inherit the last program's edge
       if (exec && is_br && ((br == B_WAIT && evA && ir[20]) ||
                             (br == B_WAITE && done && ir[14]))) t <= evtime;
       if (exec && is_br && br == B_SYS && ir[26]) t <= {now, 6'd0} + delta;
@@ -623,6 +623,9 @@ module vn_engine (
     end
 `ifdef VN_PROPS
 `include "engine_props.vh"
+`endif
+`ifdef VN_ISA
+`include "isa_props.vh"
 `endif
 endmodule
 

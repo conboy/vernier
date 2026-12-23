@@ -11,6 +11,11 @@
     reg  [1:0] since = 2'd3;                       // cycles since the last pin action
   always @(posedge clk) since <= !rst_n ? 2'd3 : fire_at ? 2'd0 : (since == 2'd3) ? 2'd3 : since + 2'd1;
 
+  // the increment for the instruction in `ir`, worked out afresh
+  wire [21:0] p_ir     = p[dfield[5:4]];
+  wire [23:0] delta_ir = (dfield[7:6] == 2'b00) ? {12'd0, dfield[5:0], 6'd0} : (dfield[7:6] == 2'b01) ? {15'd0, dfield[5:0], 3'd0}
+                       : (dfield[7:6] == 2'b10) ? {2'd0, p_ir >> dfield[3:1]} : {2'd0, p_ir} + {{14{dfield[3]}}, dfield[3:0], 6'd0};
+
   always @(posedge clk) if (rst_n && pv) begin
     // 1. nothing but a timed instruction, a start or a stop moves a pin
     if (o_lvl != $past(o_lvl) || o_oe != $past(o_oe) || b_lvl != $past(b_lvl) || b_oe != $past(b_oe))
@@ -31,7 +36,7 @@
     // 7. the queues are respected
     if (tx_pop) a_pop: assert (!tx_empty);
     // 8. programs cannot leave their 256 words
-    if ($past(mem_en) && state == 2'd1) a_fetch: assert ($past(mem_addr[9:8]) == 2'b00);
+    if ($past(mem_en) && state == 2'd1) a_fetch: assert (!$past(mem_addr[8]));
     // 8b. why the early fetch is safe: `far` means the deadline cannot be met
     //     in this cycle, and `ontime` means T's whole part is one behind `now`
     if (far_q && exec && timed) a_far: assert (dn[17] && !fire_at && !tmo);
@@ -42,6 +47,9 @@
     if (exec && is_at && shifts_out && o_starved) a_starved: assert (!mem_en || feed);
     // 9. one memory access at a time, and never a write outside `st`
     if (mem_we) a_store: assert (is_st);
+    // 10. what the proof against the instruction set (isa_props.vh) takes for granted
+    if (state == S_EXEC) a_inv: assert (delta == delta_ir && !cm_in);
+    if (st_halted) a_inv_halted: assert (state == S_HALT);
     c_fire: cover (fire_at && $past(fire_at, 2));
     c_late: cover (st_late);
     c_starved: cover (exec && is_at && shifts_out && o_starved && !dn[17] && feed);

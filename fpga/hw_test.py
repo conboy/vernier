@@ -143,10 +143,10 @@ async def host_port(link):
     for rounds in range(4):
         w = [[r.getrandbits(32) for _ in range(WORDS)] for _ in range(2)]
         for e in range(2):
-            for k in range(0, WORDS, 512):
-                await v.data(e, k, *w[e][k:k + 512])
+            for k in range(0, WORDS, 256):
+                await v.data(e, k, *w[e][k:k + 256])
         for e in range(2):
-            got = await v.peek(e, 0, 512) + await v.peek(e, 512, 512)
+            got = await v.peek(e, 0, 256) + await v.peek(e, 256, 256)
             assert got == w[e], [(i, hex(a), hex(b)) for i, (a, b) in enumerate(zip(got, w[e])) if a != b][:5]
     _, locked, a = link.status(); t = time.monotonic()
     await asyncio.sleep(2)

@@ -19,7 +19,7 @@ import tempfile
 
 run, pdk, corner = sys.argv[1:4]
 lib = glob.glob(f"{pdk}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_{corner}_*.lib")[0]
-sram = glob.glob(f"{pdk}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_{corner}_*.lib")[0]
+sram = glob.glob(f"{pdk}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_{corner}_*.lib")[0]
 nl = glob.glob(f"{run}/final/nl/*.nl.v")[0]
 spef = glob.glob(f"{run}/final/spef/nom/*.spef")[0]
 tcl = [f"read_liberty {lib}", f"read_liberty {sram}", f"read_verilog {nl}",

@@ -8,7 +8,7 @@ demo board, any SPI master on ui[5:7]/uo[7] will do."""
 ENG, MEM = 0x10, 0x2000
 ID, RUN, NOW, FLAGS, PINS, SCOPE = 0, 1, 2, 3, 4, 5
 OMAP, IMAP, STATUS, FIFO, OCAL, RCAL, STAMP, ICAL, ENTRY, TIME, BMAP = range(11)
-WORDS = 1024                            # memory of one engine
+WORDS = 512                             # memory of one engine
 
 
 class Status:

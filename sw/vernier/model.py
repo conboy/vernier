@@ -60,7 +60,7 @@ class Isa:
     def cycles_to(self, t):
         """Clock cycles until time t, or -1 if it has passed."""
         gap = (t >> 6) - self.now & M18
-        return -1 if gap >> 17 else gap
+        return -1 if gap > 1 << 17 else gap
 
     # --- registers
     def get(self, r):
@@ -177,7 +177,7 @@ class Isa:
             b = w & 0x1FFF | (M32 ^ 0x1FFF if w >> 13 & 1 else 0) if w >> 14 & 1 else self.get(w >> 18 & 15)
             self.put(r, [b, a + b & M24, a - b & M24, a & b, a | b, a ^ b, a >> 1, a << 1 & M32][w >> 15 & 7])
         elif op == 4 or op == 5:                        # ld, st
-            word, a, lane = w >> 24 & 1, self.x >> 2 & 1023, self.x & 3
+            word, a, lane = w >> 24 & 1, self.x >> 2 & 511, self.x & 3
             if op == 5:
                 self.store(a, self.isr if word else (self.isr & 255) << 8 * lane, 15 if word else 1 << lane)
             else:
@@ -371,7 +371,7 @@ class Model(Isa):
     """An engine with memory and queues, for programs that do not look at outside pins."""
 
     def __init__(self, words, start, tx=()):
-        self.mem = list(words) + [0] * (1024 - len(words))
+        self.mem = list(words) + [0] * (512 - len(words))
         self.now, self.pc, self.link = start, 0, 0      # `now` is the cycle in which an instruction executes
         self.t = start - 1 << 6 & M24
         self.c = self.x = self.y = self.osr = self.isr = self.crc = self.poly = self.ctl = 0

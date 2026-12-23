@@ -5,7 +5,7 @@ TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
 PROJECT_SOURCES = project.v vn_engine.v vn_lines.v vn_mem.v vn_fifo.v vn_spi.v
 export PYTHONPATH := $(PWD)/../sw:$(PWD):$(PYTHONPATH)
-VERILOG_SOURCES += $(PWD)/sram_model/RM_IHPSG13_1P_1024x32_c2_bm_bist.v $(PWD)/sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+VERILOG_SOURCES += $(PWD)/sram_model/RM_IHPSG13_1P_512x32_c2_bm_bist.v $(PWD)/sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 COMPILE_ARGS += -DFUNCTIONAL -DSIM -g2012
 ifneq ($(GATES),yes)
 SIM_BUILD = sim_build/rtl$(CORNER)

@@ -1,0 +1,162 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+245 (git sha1 db1aa28dd, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Executing script file `design_prep.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: design.il
+
+2. Executing SCC pass (detecting logic loops).
+Found 0 SCCs in module $paramod\vn_add\W=s32'00000000000000000000000000010010.
+Found 0 SCCs in module $paramod\vn_add\W=s32'00000000000000000000000000011000.
+Found 0 SCCs in module isa_step.
+Found 0 SCCs in module vn_engine.
+Found 0 SCCs.
+
+3. Executing SIMPLEMAP pass (map simple cells to gate primitives).
+
+4. Executing MEMORY_NORDFF pass (extracting $dff cells from memories).
+
+5. Executing ASYNC2SYNC pass.
+Replacing vn_engine.$procdff$7895 ($adff): ARST=\rst_n, D=$0\c[15:0], Q=\c
+Replacing vn_engine.$procdff$7900 ($adff): ARST=\rst_n, D=$0\y[23:0], Q=\y
+Replacing vn_engine.$procdff$7905 ($adff): ARST=\rst_n, D=\feed, Q=\tx_feed
+Replacing vn_engine.$procdff$7910 ($adff): ARST=\rst_n, D=$0\rx_data[31:0], Q=\rx_data
+Replacing vn_engine.$procdff$7915 ($adff): ARST=\rst_n, D=$0\rx_push[0:0], Q=\rx_push
+Replacing vn_engine.$procdff$7920 ($adff): ARST=\rst_n, D=$0\rx_peer[0:0], Q=\rx_peer
+Replacing vn_engine.$procdff$7925 ($adff): ARST=\rst_n, D=$0\o_lvl[3:0], Q=\o_lvl
+Replacing vn_engine.$procdff$7930 ($adff): ARST=\rst_n, D=$0\o_frac[5:0], Q=\o_frac
+Replacing vn_engine.$procdff$7935 ($adff): ARST=\rst_n, D=$0\o_oe[3:0], Q=\o_oe
+Replacing vn_engine.$procdff$7940 ($adff): ARST=\rst_n, D=$0\b_lvl[2:0], Q=\b_lvl
+Replacing vn_engine.$procdff$7945 ($adff): ARST=\rst_n, D=$0\b_oe[0:0], Q=\b_oe
+Replacing vn_engine.$procdff$7950 ($adff): ARST=\rst_n, D=$0\flag_set[3:0], Q=\flag_set
+Replacing vn_engine.$procdff$7955 ($adff): ARST=\rst_n, D=$0\flag_clr[3:0], Q=\flag_clr
+Replacing vn_engine.$procdff$7960 ($adff): ARST=\rst_n, D=$0\state[1:0], Q=\state
+Replacing vn_engine.$procdff$7965 ($adff): ARST=\rst_n, D=$0\pc[7:0], Q=\pc
+Replacing vn_engine.$procdff$7970 ($adff): ARST=\rst_n, D=$0\link[7:0], Q=\link
+Replacing vn_engine.$procdff$7975 ($adff): ARST=\rst_n, D=$0\ir[31:0], Q=\ir
+Replacing vn_engine.$procdff$7980 ($adff): ARST=\rst_n, D=$0\osr[31:0], Q=\osr
+Replacing vn_engine.$procdff$7985 ($adff): ARST=\rst_n, D=$0\isr[31:0], Q=\isr
+Replacing vn_engine.$procdff$7990 ($adff): ARST=\rst_n, D=$0\crc[31:0], Q=\crc
+Replacing vn_engine.$procdff$7995 ($adff): ARST=\rst_n, D=$0\poly[31:0], Q=\poly
+Replacing vn_engine.$procdff$8000 ($adff): ARST=\rst_n, D=$0\x[23:0], Q=\x
+Replacing vn_engine.$procdff$8005 ($adff): ARST=\rst_n, D=$0\t[23:0], Q=\t
+Replacing vn_engine.$procdff$8010 ($adff): ARST=\rst_n, D=$0\ctl[23:0], Q=\ctl
+Replacing vn_engine.$procdff$8015 ($adff): ARST=\rst_n, D=$0\ocnt[5:0], Q=\ocnt
+Replacing vn_engine.$procdff$8020 ($adff): ARST=\rst_n, D=$0\icnt[5:0], Q=\icnt
+Replacing vn_engine.$procdff$8025 ($adff): ARST=\rst_n, D=$0\st_late[0:0], Q=\st_late
+Replacing vn_engine.$procdff$8030 ($adff): ARST=\rst_n, D=$0\st_stuff[0:0], Q=\st_stuff
+Replacing vn_engine.$procdff$8035 ($adff): ARST=\rst_n, D=$0\st_mm[0:0], Q=\st_mm
+Replacing vn_engine.$procdff$8040 ($adff): ARST=\rst_n, D=$0\st_ovf[0:0], Q=\st_ovf
+Replacing vn_engine.$procdff$8045 ($adff): ARST=\rst_n, D=$0\st_halted[0:0], Q=\st_halted
+Replacing vn_engine.$procdff$8050 ($adff): ARST=\rst_n, D=$0\lastb[0:0], Q=\lastb
+Replacing vn_engine.$procdff$8055 ($adff): ARST=\rst_n, D=$0\ldsel[1:0], Q=\ldsel
+Replacing vn_engine.$procdff$8060 ($adff): ARST=\rst_n, D=$0\ev_v[3:0], Q=\ev_v
+Replacing vn_engine.$procdff$8065 ($adff): ARST=\rst_n, D=$0\ev_p[3:0], Q=\ev_p
+Replacing vn_engine.$procdff$8070 ($adff): ARST=\rst_n, D=$0\ev_old[3:0], Q=\ev_old
+Replacing vn_engine.$procdff$8082 ($adff): ARST=\rst_n, D=$0\runlen[2:0], Q=\runlen
+Replacing vn_engine.$procdff$8087 ($adff): ARST=\rst_n, D=$0\runbit[0:0], Q=\runbit
+Replacing vn_engine.$procdff$8092 ($adff): ARST=\rst_n, D=$0\cm_in[0:0], Q=\cm_in
+Replacing vn_engine.$procdff$8097 ($adff): ARST=\rst_n, D=$0\cm_due[0:0], Q=\cm_due
+Replacing vn_engine.$procdff$8102 ($adff): ARST=\rst_n, D=$0\cm_pin[1:0], Q=\cm_pin
+Replacing vn_engine.$procdff$8107 ($adff): ARST=\rst_n, D=$0\lastraw[0:0], Q=\lastraw
+Replacing vn_engine.$procdff$8112 ($adff): ARST=\rst_n, D=$0\lastout[0:0], Q=\lastout
+Replacing vn_engine.$procdff$8117 ($adff): ARST=\rst_n, D=$0\crc_pend[0:0], Q=\crc_pend
+Replacing vn_engine.$procdff$8122 ($adff): ARST=\rst_n, D=$0\cfb_q[0:0], Q=\cfb_q
+Replacing vn_engine.$procdff$8127 ($adff): ARST=\rst_n, D=$0\far_q[0:0], Q=\far_q
+Replacing vn_engine.$procdff$8132 ($adff): ARST=\rst_n, D=$0\ontime_q[0:0], Q=\ontime_q
+Replacing vn_engine.$procdff$8137 ($adff): ARST=\rst_n, D=$0\pd_v[0:0], Q=\pd_v
+Replacing vn_engine.$procdff$8142 ($adff): ARST=\rst_n, D=$0\pd_e[23:0], Q=\pd_e
+Replacing vn_engine.$procdff$8147 ($adff): ARST=\rst_n, D=$0\p[0][21:0], Q=\p[0]
+Replacing vn_engine.$procdff$8152 ($adff): ARST=\rst_n, D=$0\p[1][21:0], Q=\p[1]
+Replacing vn_engine.$procdff$8157 ($adff): ARST=\rst_n, D=$0\p[2][21:0], Q=\p[2]
+Replacing vn_engine.$procdff$8162 ($adff): ARST=\rst_n, D=$0\p[3][21:0], Q=\p[3]
+Replacing vn_engine.$procdff$8167 ($adff): ARST=\rst_n, D=$0\ev_t[0][23:0], Q=\ev_t[0]
+Replacing vn_engine.$procdff$8172 ($adff): ARST=\rst_n, D=$0\ev_t[1][23:0], Q=\ev_t[1]
+Replacing vn_engine.$procdff$8177 ($adff): ARST=\rst_n, D=$0\ev_t[2][23:0], Q=\ev_t[2]
+Replacing vn_engine.$procdff$8182 ($adff): ARST=\rst_n, D=$0\ev_t[3][23:0], Q=\ev_t[3]
+Replacing vn_engine.$procdff$8187 ($adff): ARST=\rst_n, D=$0\delta[23:0], Q=\delta
+
+6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000010010..
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000011000..
+Finding unused cells or wires in module \isa_step..
+Finding unused cells or wires in module \vn_engine..
+Removed 76 unused cells and 76 unused wires.
+<suppressed ~77 debug messages>
+
+7. Executing FORMALFF pass.
+
+8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000010010..
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000011000..
+Finding unused cells or wires in module \isa_step..
+Finding unused cells or wires in module \vn_engine..
+Removed 302 unused cells and 291 unused wires.
+<suppressed ~360 debug messages>
+
+9. Executing CHECK pass (checking for obvious problems).
+Checking module $paramod\vn_add\W=s32'00000000000000000000000000010010...
+Checking module $paramod\vn_add\W=s32'00000000000000000000000000011000...
+Checking module isa_step...
+Checking module vn_engine...
+Found and reported 0 problems.
+
+10. Executing SETUNDEF pass (replace undef values with defined constants).
+
+11. Executing OPT pass (performing simple optimizations).
+
+11.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod\vn_add\W=s32'00000000000000000000000000010010.
+Optimizing module $paramod\vn_add\W=s32'00000000000000000000000000011000.
+Optimizing module isa_step.
+<suppressed ~2 debug messages>
+Optimizing module vn_engine.
+<suppressed ~5 debug messages>
+
+11.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `$paramod\vn_add\W=s32'00000000000000000000000000010010'.
+Computing hashes of 152 cells of `$paramod\vn_add\W=s32'00000000000000000000000000010010'.
+Finding duplicate cells in `$paramod\vn_add\W=s32'00000000000000000000000000010010'.
+Finding identical cells in module `$paramod\vn_add\W=s32'00000000000000000000000000011000'.
+Computing hashes of 236 cells of `$paramod\vn_add\W=s32'00000000000000000000000000011000'.
+Finding duplicate cells in `$paramod\vn_add\W=s32'00000000000000000000000000011000'.
+Finding identical cells in module `\isa_step'.
+Computing hashes of 1386 cells of `\isa_step'.
+Finding duplicate cells in `\isa_step'.
+Finding identical cells in module `\vn_engine'.
+Computing hashes of 1506 cells of `\vn_engine'.
+Finding duplicate cells in `\vn_engine'.
+Removed a total of 0 cells.
+
+11.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+11.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000010010..
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000011000..
+Finding unused cells or wires in module \isa_step..
+Finding unused cells or wires in module \vn_engine..
+Removed 411 unused cells and 491 unused wires.
+<suppressed ~494 debug messages>
+
+11.5. Finished fast OPT passes.
+
+12. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000010010..
+Finding unused cells or wires in module $paramod\vn_add\W=s32'00000000000000000000000000011000..
+Finding unused cells or wires in module \isa_step..
+Finding unused cells or wires in module \vn_engine..
+Removed 0 unused cells and 61 unused wires.
+<suppressed ~1 debug messages>
+
+13. Executing RTLIL backend.
+Output filename: ../model/design_prep.il
+
+End of script. Logfile hash: 629b7a39b2, time: 0.25s, user: 0.25s, system: 0.01s, MEM: 33.28 MB peak
+Yosys 0.71+245 (git sha1 db1aa28dd, Release, Clang /usr/bin/clang++ 21.1.8)
+Time spent: 37% 4x opt_clean (0 sec), 17% 1x check (0 sec), ...

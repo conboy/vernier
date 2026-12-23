@@ -1,0 +1,205 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+245 (git sha1 db1aa28dd, Release, Clang /usr/bin/clang++ 21.1.8)
+
+-- Executing script file `design_smt2.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: design_prep.il
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `vn_engine'. Setting top module to vn_engine.
+
+2.1. Analyzing design hierarchy..
+Top module:  \vn_engine
+Used module:     $paramod\vn_add\W=s32'00000000000000000000000000011000
+Used module:     $paramod\vn_add\W=s32'00000000000000000000000000010010
+Used module:     \isa_step
+
+2.2. Analyzing design hierarchy..
+Top module:  \vn_engine
+Used module:     $paramod\vn_add\W=s32'00000000000000000000000000011000
+Used module:     $paramod\vn_add\W=s32'00000000000000000000000000010010
+Used module:     \isa_step
+Removed 0 unused modules.
+Module vn_engine directly or indirectly contains formal properties -> setting "keep" attribute.
+
+3. Executing FORMALFF pass.
+
+4. Executing DFFUNMAP pass (unmap clock enable and synchronous reset from FFs).
+
+5. Printing statistics.
+
+=== $paramod\vn_add\W=s32'00000000000000000000000000010010 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      143 wires
+      322 wire bits
+       11 public wires
+      173 public wire bits
+        4 ports
+       55 port bits
+      151 cells
+       94   $and
+       55   $or
+        2   $xor
+
+=== $paramod\vn_add\W=s32'00000000000000000000000000011000 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      221 wires
+      442 wire bits
+       11 public wires
+      209 public wire bits
+        4 ports
+       73 port bits
+      235 cells
+      148   $and
+       85   $or
+        2   $xor
+
+=== isa_step ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     2269 wires
+    20529 wire bits
+     2260 public wires
+    20520 public wire bits
+       96 ports
+     1125 port bits
+     1367 cells
+       13   $add
+        8   $and
+       86   $eq
+        9   $ge
+        2   $gt
+        9   $le
+       45   $logic_not
+        2   $lt
+     1106   $mux
+        5   $ne
+       11   $or
+       12   $reduce_bool
+        8   $sshl
+        7   $sshr
+       20   $sub
+       24   $xor
+
+=== vn_engine ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     1250 wires
+    12947 wire bits
+      436 public wires
+     7596 public wire bits
+       42 ports
+      312 port bits
+     1107 cells
+       15   $add
+      105   $and
+       82   $anyinit
+        3   $anyseq
+        6   $assume
+       12   $cover
+      112   $eq
+        1   $ff
+        1   $gt
+       82   $logic_and
+       35   $logic_not
+        6   $logic_or
+        1   $lt
+      489   $mux
+        7   $ne
+       54   $not
+       25   $or
+       14   $pmux
+        1   $reduce_and
+       10   $reduce_bool
+        3   $reduce_or
+       12   $shiftx
+        1   $shl
+        2   $shr
+        9   $sub
+       19   $xor
+        8 submodules
+        1   $paramod\vn_add\W=s32'00000000000000000000000000010010
+        6   $paramod\vn_add\W=s32'00000000000000000000000000011000
+        1   isa_step
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+     4035 vn_engine
+      151 $paramod\vn_add\W=s32'00000000000000000000000000010010
+      235 $paramod\vn_add\W=s32'00000000000000000000000000011000
+     1367 isa_step
+
+        +----------Count including submodules.
+        | 
+     4988 wires
+    36450 wire bits
+     2773 public wires
+    29543 public wire bits
+      166 ports
+     1930 port bits
+        - memories
+        - memory bits
+        - processes
+     4035 cells
+       28   $add
+     1095   $and
+       82   $anyinit
+        3   $anyseq
+        6   $assume
+       12   $cover
+      198   $eq
+        1   $ff
+        9   $ge
+        3   $gt
+        9   $le
+       82   $logic_and
+       80   $logic_not
+        6   $logic_or
+        3   $lt
+     1595   $mux
+       12   $ne
+       54   $not
+      601   $or
+       14   $pmux
+        1   $reduce_and
+       22   $reduce_bool
+        3   $reduce_or
+       12   $shiftx
+        1   $shl
+        2   $shr
+        8   $sshl
+        7   $sshr
+       29   $sub
+       57   $xor
+        8 submodules
+        1   $paramod\vn_add\W=s32'00000000000000000000000000010010
+        6   $paramod\vn_add\W=s32'00000000000000000000000000011000
+        1   isa_step
+
+6. Executing SMT2 backend.
+
+6.1. Executing BMUXMAP pass.
+
+6.2. Executing DEMUXMAP pass.
+Creating SMT-LIBv2 representation of module isa_step.
+Creating SMT-LIBv2 representation of module $paramod\vn_add\W=s32'00000000000000000000000000011000.
+Creating SMT-LIBv2 representation of module $paramod\vn_add\W=s32'00000000000000000000000000010010.
+Creating SMT-LIBv2 representation of module vn_engine.
+
+End of script. Logfile hash: b5de9b164b, time: 0.07s, user: 0.07s, system: 0.01s, MEM: 25.07 MB peak
+Yosys 0.71+245 (git sha1 db1aa28dd, Release, Clang /usr/bin/clang++ 21.1.8)
+Time spent: 72% 2x write_smt2 (0 sec), 20% 2x read_rtlil (0 sec), ...

@@ -1,0 +1,13 @@
+[options]
+mode bmc
+depth 3
+[engines]
+smtbmc boolector
+[script]
+read_verilog -formal -DFORMAL -DVN_ISA -DISA_AT vn_engine.v
+read_verilog isa_step.v
+prep -top vn_engine
+[files]
+../src/vn_engine.v
+isa_props.vh
+isa_step.v

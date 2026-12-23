@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+<testsuite timestamp="2026-12-23T07:48:01" hostname="conrad-ubuntu" package="isa" id="0" name="at" tests="39" errors="0" failures="0" time="29" skipped="12">
+<properties>
+<property name="os" value="Linux"/>
+<property name="expect" value="PASS"/>
+<property name="status" value="PASS"/>
+</properties>
+<testcase classname="at" name="build execution" time="0">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:179.49-179.92" time="0" type="ASSERT" location="isa_props.vh:179.49-179.92" id="a_addr">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:182.7-182.114" time="0" type="ASSERT" location="isa_props.vh:182.7-182.114" id="a_data">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:161.5-161.38" time="0" type="ASSERT" location="isa_props.vh:161.5-161.38" id="a_done">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:185.5-185.104" time="0" type="ASSERT" location="isa_props.vh:185.5-185.104" id="a_edge0">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:186.5-186.104" time="0" type="ASSERT" location="isa_props.vh:186.5-186.104" id="a_edge1">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:198.5-199.143" time="0" type="ASSERT" location="isa_props.vh:198.5-199.143" id="a_edges">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:206.18-206.96" time="0" type="ASSERT" location="isa_props.vh:206.18-206.96" id="a_feed">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:201.25-201.90" time="0" type="ASSERT" location="isa_props.vh:201.25-201.90" id="a_fetch">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:176.5-176.80" time="0" type="ASSERT" location="isa_props.vh:176.5-176.80" id="a_flags">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:165.7-165.69" time="0" type="ASSERT" location="isa_props.vh:165.7-165.69" id="a_frac">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:205.7-205.89" time="0" type="ASSERT" location="isa_props.vh:205.7-205.89" id="a_idle">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:202.26-202.70" time="0" type="ASSERT" location="isa_props.vh:202.26-202.70" id="a_ir">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:181.7-181.45" time="0" type="ASSERT" location="isa_props.vh:181.7-181.45" id="a_lanes">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:166.23-166.75" time="0" type="ASSERT" location="isa_props.vh:166.23-166.75" id="a_line">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:203.24-203.54" time="0" type="ASSERT" location="isa_props.vh:203.24-203.54" id="a_mem">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:164.7-164.50" time="0" type="ASSERT" location="isa_props.vh:164.7-164.50" id="a_pins">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:175.5-175.84" time="0" type="ASSERT" location="isa_props.vh:175.5-175.84" id="a_pull">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:172.5-172.71" time="0" type="ASSERT" location="isa_props.vh:172.5-172.71" id="a_push">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:173.5-173.48" time="0" type="ASSERT" location="isa_props.vh:173.5-173.48" id="a_push0">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:190.5-194.67" time="0" type="ASSERT" location="isa_props.vh:190.5-194.67" id="a_range">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:163.7-163.56" time="0" type="ASSERT" location="isa_props.vh:163.7-163.56" id="a_regs">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:208.7-209.127" time="0" type="ASSERT" location="isa_props.vh:208.7-209.127" id="a_start">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:167.7-167.91" time="0" type="ASSERT" location="isa_props.vh:167.7-167.91" id="a_state">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:211.7-212.136" time="0" type="ASSERT" location="isa_props.vh:211.7-212.136" id="a_stay">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:169.7-169.88" time="0" type="ASSERT" location="isa_props.vh:169.7-169.88" id="a_wait">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:178.5-178.53" time="0" type="ASSERT" location="isa_props.vh:178.5-178.53" id="a_we">
+</testcase>
+<testcase classname="at" name="Property ASSERT in vn_engine at isa_props.vh:174.30-174.122" time="0" type="ASSERT" location="isa_props.vh:174.30-174.122" id="a_word">
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:221.5-221.62" time="0" type="COVER" location="isa_props.vh:221.5-221.62" id="v_auto">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:227.5-227.73" time="0" type="COVER" location="isa_props.vh:227.5-227.73" id="v_beside">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:217.5-217.40" time="0" type="COVER" location="isa_props.vh:217.5-217.40" id="v_early">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:223.5-223.59" time="0" type="COVER" location="isa_props.vh:223.5-223.59" id="v_edge">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:224.5-224.83" time="0" type="COVER" location="isa_props.vh:224.5-224.83" id="v_limit">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:226.5-226.93" time="0" type="COVER" location="isa_props.vh:226.5-226.93" id="v_load">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:218.5-218.61" time="0" type="COVER" location="isa_props.vh:218.5-218.61" id="v_passed">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:225.5-225.129" time="0" type="COVER" location="isa_props.vh:225.5-225.129" id="v_second">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:219.5-219.50" time="0" type="COVER" location="isa_props.vh:219.5-219.50" id="v_stop">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:222.5-222.114" time="0" type="COVER" location="isa_props.vh:222.5-222.114" id="v_stuff">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:216.5-216.40" time="0" type="COVER" location="isa_props.vh:216.5-216.40" id="v_wait">
+<skipped />
+</testcase>
+<testcase classname="at" name="Property COVER in vn_engine at isa_props.vh:220.5-220.114" time="0" type="COVER" location="isa_props.vh:220.5-220.114" id="v_x4">
+<skipped />
+</testcase>
+<system-out>SBY  7:47:50 [isa_at] Removing directory '/home/conrad/src/eda/work/vernier/formal/isa_at'.
+SBY  7:47:50 [isa_at] Copy '/home/conrad/src/eda/work/vernier/formal/../src/vn_engine.v' to '/home/conrad/src/eda/work/vernier/formal/isa_at/src/vn_engine.v'.
+SBY  7:47:50 [isa_at] Copy '/home/conrad/src/eda/work/vernier/formal/isa_props.vh' to '/home/conrad/src/eda/work/vernier/formal/isa_at/src/isa_props.vh'.
+SBY  7:47:50 [isa_at] Copy '/home/conrad/src/eda/work/vernier/formal/isa_step.v' to '/home/conrad/src/eda/work/vernier/formal/isa_at/src/isa_step.v'.
+SBY  7:47:50 [isa_at] engine_0: smtbmc boolector
+SBY  7:47:50 [isa_at] base: starting process &quot;cd isa_at/src; yosys -ql ../model/design.log ../model/design.ys&quot;
+SBY  7:47:50 [isa_at] base: Warning: Replacing memory \ev_t with list of registers. See vn_engine.v:458
+SBY  7:47:50 [isa_at] base: Warning: Replacing memory \p with list of registers. See vn_engine.v:450
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_edge1_done from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_edge0_done from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_flag_off from 40 bits to 5 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_flag_on from 40 bits to 5 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_lanes from 40 bits to 5 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_v from 40 bits to 33 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_a from 40 bits to 10 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_stored from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_loaded from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_frac from 40 bits to 7 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_acted from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_gave_word from 40 bits to 33 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_gave_peer from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_gave from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_took from 40 bits to 2 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_run from 40 bits to 4 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_icnt from 40 bits to 7 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_ocnt from 40 bits to 7 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_p_3 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_p_2 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_p_1 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_p_0 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_ctl from 40 bits to 25 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_poly from 40 bits to 33 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_crc from 40 bits to 33 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_isr from 40 bits to 36 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_osr from 40 bits to 33 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_y from 40 bits to 25 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_x from 40 bits to 25 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_c from 40 bits to 17 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_t from 40 bits to 25 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_link from 40 bits to 9 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_pc from 40 bits to 9 bits.
+SBY  7:47:50 [isa_at] base: Warning: Resizing cell port vn_engine.u_isa.n_now from 40 bits to 21 bits.
+SBY  7:47:52 [isa_at] base: finished (returncode=0)
+SBY  7:47:52 [isa_at] prep: starting process &quot;cd isa_at/model; yosys -ql design_prep.log design_prep.ys&quot;
+SBY  7:47:52 [isa_at] prep: finished (returncode=0)
+SBY  7:47:52 [isa_at] smt2: starting process &quot;cd isa_at/model; yosys -ql design_smt2.log design_smt2.ys&quot;
+SBY  7:47:53 [isa_at] smt2: finished (returncode=0)
+SBY  7:47:53 [isa_at] engine_0: starting process &quot;cd isa_at; yosys-smtbmc -s boolector --presat --unroll --noprogress -t 3  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2&quot;
+SBY  7:47:53 [isa_at] engine_0: ##   0:00:00  Solver: boolector
+SBY  7:47:53 [isa_at] engine_0: ##   0:00:00  Checking assumptions in step 0..
+SBY  7:47:53 [isa_at] engine_0: ##   0:00:00  Checking assertions in step 0..
+SBY  7:47:53 [isa_at] engine_0: ##   0:00:00  Checking assumptions in step 1..
+SBY  7:47:53 [isa_at] engine_0: ##   0:00:00  Checking assertions in step 1..
+SBY  7:47:54 [isa_at] engine_0: ##   0:00:00  Checking assumptions in step 2..
+SBY  7:47:54 [isa_at] engine_0: ##   0:00:01  Checking assertions in step 2..
+SBY  7:48:00 [isa_at] engine_0: ##   0:00:07  Status: passed
+SBY  7:48:01 [isa_at] engine_0: finished (returncode=0)
+SBY  7:48:01 [isa_at] engine_0: Status returned by engine: pass
+SBY  7:48:01 [isa_at] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:10 (10)
+SBY  7:48:01 [isa_at] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:29 (29)
+SBY  7:48:01 [isa_at] summary: engine_0 (smtbmc boolector) returned pass
+SBY  7:48:01 [isa_at] summary: engine_0 did not produce any traces
+SBY  7:48:01 [isa_at] DONE (PASS, rc=0)
+</system-out>
+<system-err>
+</system-err>
+</testsuite>
+</testsuites>

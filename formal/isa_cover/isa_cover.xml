@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+<testsuite timestamp="2026-12-23T07:44:44" hostname="conrad-ubuntu" package="isa" id="0" name="cover" tests="39" errors="0" failures="0" time="8" skipped="27">
+<properties>
+<property name="os" value="Linux"/>
+<property name="expect" value="PASS"/>
+<property name="status" value="PASS"/>
+</properties>
+<testcase classname="cover" name="build execution" time="0">
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:179.49-179.92" time="0" type="ASSERT" location="isa_props.vh:179.49-179.92" id="a_addr">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:182.7-182.114" time="0" type="ASSERT" location="isa_props.vh:182.7-182.114" id="a_data">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:161.5-161.38" time="0" type="ASSERT" location="isa_props.vh:161.5-161.38" id="a_done">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:185.5-185.104" time="0" type="ASSERT" location="isa_props.vh:185.5-185.104" id="a_edge0">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:186.5-186.104" time="0" type="ASSERT" location="isa_props.vh:186.5-186.104" id="a_edge1">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:198.5-199.143" time="0" type="ASSERT" location="isa_props.vh:198.5-199.143" id="a_edges">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:206.18-206.96" time="0" type="ASSERT" location="isa_props.vh:206.18-206.96" id="a_feed">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:201.25-201.91" time="0" type="ASSERT" location="isa_props.vh:201.25-201.91" id="a_fetch">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:176.5-176.80" time="0" type="ASSERT" location="isa_props.vh:176.5-176.80" id="a_flags">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:165.7-165.69" time="0" type="ASSERT" location="isa_props.vh:165.7-165.69" id="a_frac">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:205.7-205.89" time="0" type="ASSERT" location="isa_props.vh:205.7-205.89" id="a_idle">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:202.26-202.70" time="0" type="ASSERT" location="isa_props.vh:202.26-202.70" id="a_ir">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:181.7-181.45" time="0" type="ASSERT" location="isa_props.vh:181.7-181.45" id="a_lanes">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:166.23-166.75" time="0" type="ASSERT" location="isa_props.vh:166.23-166.75" id="a_line">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:203.24-203.54" time="0" type="ASSERT" location="isa_props.vh:203.24-203.54" id="a_mem">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:164.7-164.50" time="0" type="ASSERT" location="isa_props.vh:164.7-164.50" id="a_pins">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:175.5-175.84" time="0" type="ASSERT" location="isa_props.vh:175.5-175.84" id="a_pull">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:172.5-172.71" time="0" type="ASSERT" location="isa_props.vh:172.5-172.71" id="a_push">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:173.5-173.48" time="0" type="ASSERT" location="isa_props.vh:173.5-173.48" id="a_push0">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:190.5-194.67" time="0" type="ASSERT" location="isa_props.vh:190.5-194.67" id="a_range">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:163.7-163.56" time="0" type="ASSERT" location="isa_props.vh:163.7-163.56" id="a_regs">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:208.7-209.127" time="0" type="ASSERT" location="isa_props.vh:208.7-209.127" id="a_start">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:167.7-167.91" time="0" type="ASSERT" location="isa_props.vh:167.7-167.91" id="a_state">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:211.7-212.136" time="0" type="ASSERT" location="isa_props.vh:211.7-212.136" id="a_stay">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:169.7-169.88" time="0" type="ASSERT" location="isa_props.vh:169.7-169.88" id="a_wait">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:178.5-178.53" time="0" type="ASSERT" location="isa_props.vh:178.5-178.53" id="a_we">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property ASSERT in vn_engine at isa_props.vh:174.30-174.122" time="0" type="ASSERT" location="isa_props.vh:174.30-174.122" id="a_word">
+<skipped />
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:221.5-221.62" time="0" type="COVER" location="isa_props.vh:221.5-221.62" id="v_auto" tracefile="engine_0/trace2.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:227.5-227.73" time="0" type="COVER" location="isa_props.vh:227.5-227.73" id="v_beside" tracefile="engine_0/trace10.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:217.5-217.40" time="0" type="COVER" location="isa_props.vh:217.5-217.40" id="v_early" tracefile="engine_0/trace4.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:223.5-223.59" time="0" type="COVER" location="isa_props.vh:223.5-223.59" id="v_edge" tracefile="engine_0/trace11.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:224.5-224.83" time="0" type="COVER" location="isa_props.vh:224.5-224.83" id="v_limit" tracefile="engine_0/trace9.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:226.5-226.93" time="0" type="COVER" location="isa_props.vh:226.5-226.93" id="v_load" tracefile="engine_0/trace8.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:218.5-218.61" time="0" type="COVER" location="isa_props.vh:218.5-218.61" id="v_passed" tracefile="engine_0/trace7.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:225.5-225.129" time="0" type="COVER" location="isa_props.vh:225.5-225.129" id="v_second" tracefile="engine_0/trace6.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:219.5-219.50" time="0" type="COVER" location="isa_props.vh:219.5-219.50" id="v_stop" tracefile="engine_0/trace5.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:222.5-222.114" time="0" type="COVER" location="isa_props.vh:222.5-222.114" id="v_stuff" tracefile="engine_0/trace3.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:216.5-216.40" time="0" type="COVER" location="isa_props.vh:216.5-216.40" id="v_wait" tracefile="engine_0/trace1.vcd">
+</testcase>
+<testcase classname="cover" name="Property COVER in vn_engine at isa_props.vh:220.5-220.114" time="0" type="COVER" location="isa_props.vh:220.5-220.114" id="v_x4" tracefile="engine_0/trace0.vcd">
+</testcase>
+<system-out>SBY  7:44:35 [isa_cover] Removing directory '/home/conrad/src/eda/work/vernier/formal/isa_cover'.
+SBY  7:44:35 [isa_cover] Copy '/home/conrad/src/eda/work/vernier/formal/../src/vn_engine.v' to '/home/conrad/src/eda/work/vernier/formal/isa_cover/src/vn_engine.v'.
+SBY  7:44:35 [isa_cover] Copy '/home/conrad/src/eda/work/vernier/formal/isa_props.vh' to '/home/conrad/src/eda/work/vernier/formal/isa_cover/src/isa_props.vh'.
+SBY  7:44:35 [isa_cover] Copy '/home/conrad/src/eda/work/vernier/formal/isa_step.v' to '/home/conrad/src/eda/work/vernier/formal/isa_cover/src/isa_step.v'.
+SBY  7:44:35 [isa_cover] engine_0: smtbmc boolector
+SBY  7:44:35 [isa_cover] base: starting process &quot;cd isa_cover/src; yosys -ql ../model/design.log ../model/design.ys&quot;
+SBY  7:44:35 [isa_cover] base: Warning: Replacing memory \ev_t with list of registers. See vn_engine.v:458
+SBY  7:44:35 [isa_cover] base: Warning: Replacing memory \p with list of registers. See vn_engine.v:450
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_edge1_done from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_edge0_done from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_flag_off from 40 bits to 5 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_flag_on from 40 bits to 5 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_lanes from 40 bits to 5 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_v from 40 bits to 33 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_a from 40 bits to 11 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_stored from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_loaded from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_frac from 40 bits to 7 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_acted from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_gave_word from 40 bits to 33 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_gave_peer from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_gave from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_took from 40 bits to 2 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_run from 40 bits to 4 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_icnt from 40 bits to 7 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_ocnt from 40 bits to 7 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_p_3 from 40 bits to 23 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_p_2 from 40 bits to 23 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_p_1 from 40 bits to 23 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_p_0 from 40 bits to 23 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_ctl from 40 bits to 25 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_poly from 40 bits to 33 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_crc from 40 bits to 33 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_isr from 40 bits to 36 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_osr from 40 bits to 33 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_y from 40 bits to 25 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_x from 40 bits to 25 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_c from 40 bits to 17 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_t from 40 bits to 25 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_link from 40 bits to 9 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_pc from 40 bits to 9 bits.
+SBY  7:44:35 [isa_cover] base: Warning: Resizing cell port vn_engine.u_isa.n_now from 40 bits to 21 bits.
+SBY  7:44:36 [isa_cover] base: finished (returncode=0)
+SBY  7:44:36 [isa_cover] prep: starting process &quot;cd isa_cover/model; yosys -ql design_prep.log design_prep.ys&quot;
+SBY  7:44:36 [isa_cover] prep: finished (returncode=0)
+SBY  7:44:36 [isa_cover] smt2: starting process &quot;cd isa_cover/model; yosys -ql design_smt2.log design_smt2.ys&quot;
+SBY  7:44:36 [isa_cover] smt2: finished (returncode=0)
+SBY  7:44:36 [isa_cover] engine_0: starting process &quot;cd isa_cover; yosys-smtbmc -s boolector --presat --unroll -c --noprogress -t 3  --append 0 --dump-vcd engine_0/trace%.vcd --dump-yw engine_0/trace%.yw --dump-vlogtb engine_0/trace%_tb.v --dump-smtc engine_0/trace%.smtc model/design_smt2.smt2&quot;
+SBY  7:44:37 [isa_cover] engine_0: ##   0:00:00  Solver: boolector
+SBY  7:44:37 [isa_cover] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY  7:44:37 [isa_cover] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY  7:44:37 [isa_cover] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY  7:44:37 [isa_cover] engine_0: ##   0:00:00  Reached cover statement in step 2 at vn_engine: v_x4
+SBY  7:44:37 [isa_cover] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace0.vcd
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace0_tb.v
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace0.smtc
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace0.yw
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Checking cover reachability in step 2..
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Reached cover statement in step 2 at vn_engine: v_wait
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to VCD file: engine_0/trace1.vcd
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace1_tb.v
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace1.smtc
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace1.yw
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Checking cover reachability in step 2..
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Reached cover statement in step 2 at vn_engine: v_auto
+SBY  7:44:38 [isa_cover] engine_0: ##   0:00:01  Writing trace to VCD file: engine_0/trace2.vcd
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to Verilog testbench: engine_0/trace2_tb.v
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to constraints file: engine_0/trace2.smtc
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to Yosys witness file: engine_0/trace2.yw
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Checking cover reachability in step 2..
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Reached cover statement in step 2 at vn_engine: v_stuff
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to VCD file: engine_0/trace3.vcd
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to Verilog testbench: engine_0/trace3_tb.v
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to constraints file: engine_0/trace3.smtc
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to Yosys witness file: engine_0/trace3.yw
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Checking cover reachability in step 2..
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Reached cover statement in step 2 at vn_engine: v_early
+SBY  7:44:39 [isa_cover] engine_0: ##   0:00:02  Writing trace to VCD file: engine_0/trace4.vcd
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Writing trace to Verilog testbench: engine_0/trace4_tb.v
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Writing trace to constraints file: engine_0/trace4.smtc
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Writing trace to Yosys witness file: engine_0/trace4.yw
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Checking cover reachability in step 2..
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Reached cover statement in step 2 at vn_engine: v_stop
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Writing trace to VCD file: engine_0/trace5.vcd
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Writing trace to Verilog testbench: engine_0/trace5_tb.v
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Writing trace to constraints file: engine_0/trace5.smtc
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Writing trace to Yosys witness file: engine_0/trace5.yw
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Checking cover reachability in step 2..
+SBY  7:44:40 [isa_cover] engine_0: ##   0:00:03  Reached cover statement in step 2 at vn_engine: v_second
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:03  Writing trace to VCD file: engine_0/trace6.vcd
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Writing trace to Verilog testbench: engine_0/trace6_tb.v
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Writing trace to constraints file: engine_0/trace6.smtc
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Writing trace to Yosys witness file: engine_0/trace6.yw
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Checking cover reachability in step 2..
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Reached cover statement in step 2 at vn_engine: v_passed
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Writing trace to VCD file: engine_0/trace7.vcd
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Writing trace to Verilog testbench: engine_0/trace7_tb.v
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Writing trace to constraints file: engine_0/trace7.smtc
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Writing trace to Yosys witness file: engine_0/trace7.yw
+SBY  7:44:41 [isa_cover] engine_0: ##   0:00:04  Checking cover reachability in step 2..
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:04  Reached cover statement in step 2 at vn_engine: v_load
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:04  Writing trace to VCD file: engine_0/trace8.vcd
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:05  Writing trace to Verilog testbench: engine_0/trace8_tb.v
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:05  Writing trace to constraints file: engine_0/trace8.smtc
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:05  Writing trace to Yosys witness file: engine_0/trace8.yw
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:05  Checking cover reachability in step 2..
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:05  Reached cover statement in step 2 at vn_engine: v_limit
+SBY  7:44:42 [isa_cover] engine_0: ##   0:00:05  Writing trace to VCD file: engine_0/trace9.vcd
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:05  Writing trace to Verilog testbench: engine_0/trace9_tb.v
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:05  Writing trace to constraints file: engine_0/trace9.smtc
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:05  Writing trace to Yosys witness file: engine_0/trace9.yw
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:05  Checking cover reachability in step 2..
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Reached cover statement in step 2 at vn_engine: v_beside
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Writing trace to VCD file: engine_0/trace10.vcd
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Writing trace to Verilog testbench: engine_0/trace10_tb.v
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Writing trace to constraints file: engine_0/trace10.smtc
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Writing trace to Yosys witness file: engine_0/trace10.yw
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Checking cover reachability in step 2..
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Reached cover statement in step 2 at vn_engine: v_edge
+SBY  7:44:43 [isa_cover] engine_0: ##   0:00:06  Writing trace to VCD file: engine_0/trace11.vcd
+SBY  7:44:44 [isa_cover] engine_0: ##   0:00:06  Writing trace to Verilog testbench: engine_0/trace11_tb.v
+SBY  7:44:44 [isa_cover] engine_0: ##   0:00:07  Writing trace to constraints file: engine_0/trace11.smtc
+SBY  7:44:44 [isa_cover] engine_0: ##   0:00:07  Writing trace to Yosys witness file: engine_0/trace11.yw
+SBY  7:44:44 [isa_cover] engine_0: ##   0:00:07  Status: passed
+SBY  7:44:44 [isa_cover] engine_0: finished (returncode=0)
+SBY  7:44:44 [isa_cover] engine_0: Status returned by engine: pass
+SBY  7:44:44 [isa_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:08 (8)
+SBY  7:44:44 [isa_cover] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:08 (8)
+SBY  7:44:44 [isa_cover] summary: engine_0 (smtbmc boolector) returned pass
+SBY  7:44:44 [isa_cover] summary: cover trace: isa_cover/engine_0/trace0.vcd
+SBY  7:44:44 [isa_cover] summary:   reached cover statement vn_engine.v_x4 at isa_props.vh:220.5-220.114 step 2
+SBY  7:44:44 [isa_cover] summary: cover trace: isa_cover/engine_0/trace1.vcd
+SBY  7:44:44 [isa_cover] summary:   reached cover statement vn_engine.v_wait at isa_props.vh:216.5-216.40 step 2
+SBY  7:44:44 [isa_cover] summary: cover trace: isa_cover/engine_0/trace10.vcd
+SBY  7:44:44 [isa_cover] summary:   reached cover statement vn_engine.v_beside at isa_props.vh:227.5-227.73 step 2
+SBY  7:44:44 [isa_cover] summary: cover trace: isa_cover/engine_0/trace11.vcd
+SBY  7:44:44 [isa_cover] summary:   reached cover statement vn_engine.v_edge at isa_props.vh:223.5-223.59 step 2
+SBY  7:44:44 [isa_cover] summary: cover trace: isa_cover/engine_0/trace2.vcd
+SBY  7:44:44 [isa_cover] summary:   reached cover statement vn_engine.v_auto at isa_props.vh:221.5-221.62 step 2
+SBY  7:44:44 [isa_cover] summary: and 7 further traces
+SBY  7:44:44 [isa_cover] summary: see isa_cover/PASS for a complete summary
+SBY  7:44:44 [isa_cover] DONE (PASS, rc=0)
+</system-out>
+<system-err>
+</system-err>
+</testsuite>
+</testsuites>

@@ -28,7 +28,7 @@ mutate "stopped engine keeps driving" engine.sby vn_engine.v "        o_oe  <= 4
         o_lvl <= 4'hf;|||        o_lvl <= 4'hf;"
 mutate "fires a cycle early" engine.sby vn_engine.v "wire        due_now = ~dn[17];|||wire        due_now = ~dn[17] | (&dn);"
 mutate "late action not flagged" engine.sby vn_engine.v "if (late && !c_track) st_late <= 1'b1;|||if (late && !c_track && c[0]) st_late <= 1'b1;"
-mutate "programs fetch past 256 words" engine.sby vn_engine.v "mem_addr = {2'b00, npc};|||mem_addr = {1'b0, c[0], npc};"
+mutate "programs fetch past 256 words" engine.sby vn_engine.v "mem_addr = {1'b0, npc};|||mem_addr = {c[0], npc};"
 mutate "early fetch skipped one cycle too soon" engine.sby vn_engine.v "(pshr_f[7:6] == 2'b11)|||pshr_f[7]"
 mutate "starved instruction keeps the memory port" engine.sby vn_engine.v "(~far_q & ~starved)|||~far_q"
 mutate "select moves without a launch" outline.sby vn_lines.v "        tap    <= pick;

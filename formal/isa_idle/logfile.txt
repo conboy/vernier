@@ -1,0 +1,67 @@
+SBY  7:47:50 [isa_at] Removing directory '/home/conrad/src/eda/work/vernier/formal/isa_at'.
+SBY  7:47:50 [isa_br] Removing directory '/home/conrad/src/eda/work/vernier/formal/isa_br'.
+SBY  7:47:50 [isa_alu] Removing directory '/home/conrad/src/eda/work/vernier/formal/isa_alu'.
+SBY  7:47:50 [isa_mem] Removing directory '/home/conrad/src/eda/work/vernier/formal/isa_mem'.
+SBY  7:47:50 [isa_idle] Removing directory '/home/conrad/src/eda/work/vernier/formal/isa_idle'.
+SBY  7:47:50 [isa_idle] Copy '/home/conrad/src/eda/work/vernier/formal/../src/vn_engine.v' to '/home/conrad/src/eda/work/vernier/formal/isa_idle/src/vn_engine.v'.
+SBY  7:47:50 [isa_idle] Copy '/home/conrad/src/eda/work/vernier/formal/isa_props.vh' to '/home/conrad/src/eda/work/vernier/formal/isa_idle/src/isa_props.vh'.
+SBY  7:47:50 [isa_idle] Copy '/home/conrad/src/eda/work/vernier/formal/isa_step.v' to '/home/conrad/src/eda/work/vernier/formal/isa_idle/src/isa_step.v'.
+SBY  7:47:50 [isa_idle] engine_0: smtbmc boolector
+SBY  7:47:50 [isa_idle] base: starting process "cd isa_idle/src; yosys -ql ../model/design.log ../model/design.ys"
+SBY  7:47:50 [isa_idle] base: Warning: Replacing memory \ev_t with list of registers. See vn_engine.v:458
+SBY  7:47:50 [isa_idle] base: Warning: Replacing memory \p with list of registers. See vn_engine.v:450
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_edge1_done from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_edge0_done from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_flag_off from 40 bits to 5 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_flag_on from 40 bits to 5 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_lanes from 40 bits to 5 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_v from 40 bits to 33 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_mem_a from 40 bits to 10 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_stored from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_loaded from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_frac from 40 bits to 7 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_acted from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_gave_word from 40 bits to 33 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_gave_peer from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_gave from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_took from 40 bits to 2 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_run from 40 bits to 4 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_icnt from 40 bits to 7 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_ocnt from 40 bits to 7 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_p_3 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_p_2 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_p_1 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_p_0 from 40 bits to 23 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_ctl from 40 bits to 25 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_poly from 40 bits to 33 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_crc from 40 bits to 33 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_isr from 40 bits to 36 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_osr from 40 bits to 33 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_y from 40 bits to 25 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_x from 40 bits to 25 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_c from 40 bits to 17 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_t from 40 bits to 25 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_link from 40 bits to 9 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_pc from 40 bits to 9 bits.
+SBY  7:47:50 [isa_idle] base: Warning: Resizing cell port vn_engine.u_isa.n_now from 40 bits to 21 bits.
+SBY  7:47:52 [isa_idle] base: finished (returncode=0)
+SBY  7:47:52 [isa_idle] prep: starting process "cd isa_idle/model; yosys -ql design_prep.log design_prep.ys"
+SBY  7:47:53 [isa_idle] prep: finished (returncode=0)
+SBY  7:47:53 [isa_idle] smt2: starting process "cd isa_idle/model; yosys -ql design_smt2.log design_smt2.ys"
+SBY  7:47:53 [isa_idle] smt2: finished (returncode=0)
+SBY  7:47:53 [isa_idle] engine_0: starting process "cd isa_idle; yosys-smtbmc -s boolector --presat --unroll --noprogress -t 3  --append 0 --dump-vcd engine_0/trace.vcd --dump-yw engine_0/trace.yw --dump-vlogtb engine_0/trace_tb.v --dump-smtc engine_0/trace.smtc model/design_smt2.smt2"
+SBY  7:47:53 [isa_idle] engine_0: ##   0:00:00  Solver: boolector
+SBY  7:47:53 [isa_idle] engine_0: ##   0:00:00  Checking assumptions in step 0..
+SBY  7:47:53 [isa_idle] engine_0: ##   0:00:00  Checking assertions in step 0..
+SBY  7:47:54 [isa_idle] engine_0: ##   0:00:00  Checking assumptions in step 1..
+SBY  7:47:54 [isa_idle] engine_0: ##   0:00:00  Checking assertions in step 1..
+SBY  7:47:54 [isa_idle] engine_0: ##   0:00:00  Checking assumptions in step 2..
+SBY  7:47:54 [isa_idle] engine_0: ##   0:00:00  Checking assertions in step 2..
+SBY  7:47:54 [isa_idle] engine_0: ##   0:00:01  Status: passed
+SBY  7:47:55 [isa_idle] engine_0: finished (returncode=0)
+SBY  7:47:55 [isa_idle] engine_0: Status returned by engine: pass
+SBY  7:47:55 [isa_idle] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:04 (4)
+SBY  7:47:55 [isa_idle] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:13 (13)
+SBY  7:47:55 [isa_idle] summary: engine_0 (smtbmc boolector) returned pass
+SBY  7:47:55 [isa_idle] summary: engine_0 did not produce any traces
+SBY  7:47:55 [isa_idle] DONE (PASS, rc=0)
