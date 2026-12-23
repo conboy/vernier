@@ -6,6 +6,7 @@ from cocotb.triggers import ClockCycles, Timer
 from bench import *
 from models import *
 
+NS_BIT = lambda cycles: cycles * CLK
 OUTS = [f"uio{i}" for i in range(8)] + [f"uo{i}" for i in range(6)] + [f"net{i}" for i in range(4)]
 INS = [f"uio{i}" for i in range(8)] + [f"ui{i}" for i in range(5)] + [f"net{i}" for i in range(4)]
 
@@ -98,11 +99,14 @@ async def four_lanes(dut):
                     .pin i2 = uio2
                     .pin i3 = uio3
                     ctl w{w} {order} x4 autopull autopush {inv}
-                    at now oe0=1 oe1=1
+                    at now oe0=1 oe1=1 oe2=1 oe3=1
                     at +4 o1=0
+                w:  jmp oe w
+                    sync +4
                 n:  at +4 o1=0 out
                     at +4 o1=1 in
-                    jmp n
+                    jmp !oe n
+                    jmp w
                 """))
                 await v.start(0)
                 words, lanes = [r.getrandbits(w) for _ in range(3)], []
@@ -217,20 +221,13 @@ async def edge_trim(dut):
             rise.append(await until(dut, pin, 1))
             fall.append(await until(dut, pin, 0))
         p = 8.265625 * CLK
-        # against the clock edge that is there with any trim: positions modulo the clock grid of the first run
-        t0 = mean.get("t0")
-        res = []
-        for k, v_ in ((1, rise), (2, fall)):
-            res.append([t - (2 * i + k) * p for i, t in enumerate(v_)])
-        base = min(res[0]) if t0 is None else None
-        mean[trim] = [sum(x) / len(x) for x in res]
+        # each edge against its own deadline; where the first deadline lies does not matter, only the difference
+        mean[trim] = [sum(t - (2 * i + k) * p for i, t in enumerate(edges)) / 200 for k, edges in ((1, rise), (2, fall))]
         await Timer(1, "us")
         await v.stop(0)
     a = mean[(0, 0)]
     width = lambda m: m[1] - m[0]
     for trim, m in mean.items():
-        if trim == "t0":
-            continue
         want = trim[1] * TAP[1] - trim[0] * TAP[0]
         got = width(m) - width(a)
         dut._log.info(f"RESULT trim rise {trim[0]}, fall {trim[1]} taps: the pulse is {got * 1000:+.0f} ps wide of the untrimmed one, expected {want * 1000:+.0f}")

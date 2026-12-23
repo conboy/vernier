@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""How much would the proofs notice?  mutants.py [--module engine] [--sample N] [--seed S] [-j J]
+"""How much would the proofs notice?  mutants.py [--module engine] [--sample N] [--seed S] [-j J] [--log FILE]
 
 Makes one small change at a time to the RTL source (swaps an operator, moves a bit index,
 negates or drops a condition, deletes an assignment), and asks the proofs about each.  A
 change that no proof objects to is either harmless or shows something nobody checks: the
-script lists those.  Needs yosys, yosys-smtbmc and boolector (oss-cad-suite has them)."""
+script lists those.  harmless.txt holds the ones that were looked at and cannot matter, each
+with the reason.  With --log, a run that was interrupted goes on where it stopped.
+Needs yosys, yosys-smtbmc and boolector (oss-cad-suite has them)."""
 import argparse
 import concurrent.futures as cf
+import hashlib
 import os
 import random
 import re
@@ -15,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "../src")
@@ -138,6 +142,7 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--only", help="regular expression on the source line")
     ap.add_argument("-j", type=int, default=os.cpu_count())
+    ap.add_argument("--log", help="results so far; finished ones are not repeated")
     a = ap.parse_args()
     file, top, _ = CHECKS[a.module]
     s = open(os.path.join(SRC, file)).read()
@@ -153,15 +158,47 @@ def main():
         todo = sorted(random.Random(a.seed).sample(todo, min(a.sample, total)))
     r = judge(a.module, s)
     assert r == "NOT CAUGHT", f"the unchanged source fails: {r}"
-    n = {}
+    # harmless.txt: column | change | source line | why
+    known = {}
+    for l in open(os.path.join(HERE, "harmless.txt")):
+        if l.strip() and l[0] != "#":
+            col, what, src, why = (x.strip() for x in l.split("|||"))
+            known[int(col), what, src] = why
+    digest = hashlib.sha256((s + "".join(open(os.path.join(HERE, f)).read() for _, e, _, _ in CHECKS[a.module][2] for f in e)).encode()).hexdigest()[:16]
+    done = {}
+    if a.log and os.path.exists(a.log):
+        head, *rows = open(a.log).read().splitlines() or [""]
+        assert head == digest, "the log belongs to another version of the source or of the proofs"
+        done = dict(x.split("\t") for x in rows)
+    elif a.log:
+        open(a.log, "w").write(digest + "\n")
+    lock = threading.Lock()
+
+    def one(m):
+        key = f"{line(m[0])}:{m[0] - s.rfind(chr(10), 0, m[0])}: {m[3]}"
+        if key not in done:
+            r = judge(a.module, s[:m[0]] + m[2] + s[m[1]:])
+            if a.log:
+                with lock, open(a.log, "a") as f:
+                    f.write(f"{key}\t{r}\n")
+            return key, r
+        return key, done[key]
+    n, unused = {}, set(known)
     with cf.ThreadPoolExecutor(a.j) as ex:
-        res = ex.map(lambda m: judge(a.module, s[:m[0]] + m[2] + s[m[1]:]), todo)
-        for m, r in zip(todo, res):
-            k = "caught" if r.startswith("caught") else r
+        for m, (key, r) in zip(todo, ex.map(one, todo)):
+            col, src = m[0] - s.rfind("\n", 0, m[0]), text(m[0])
+            unused.discard((col, m[3], src))
+            why = known.get((col, m[3], src))
+            assert not (why and r.startswith("caught")), f"{key} is in harmless.txt, but the proofs object to it"
+            k = "caught" if r.startswith("caught") else "harmless" if why else r
             n[k] = n.get(k, 0) + 1
-            print(f"{file}:{line(m[0])}:{m[0] - s.rfind(chr(10), 0, m[0])}: {m[3]}: {r}" + (f"    {text(m[0])}" if k != "caught" else ""), flush=True)
-    ok = len(todo) - n.get("invalid", 0)
-    print(f"{a.module}: {len(todo)} of {total} changes tried, {ok} of them valid, {n.get('caught', 0)} caught ({100 * n.get('caught', 0) / max(ok, 1):.1f} %)")
+            print(f"{file}:{key}: {r}" + (f"    {src}" if k != "caught" else "") + (f"    harmless: {why}" if why else ""), flush=True)
+    if not a.sample and not a.only:
+        for x in sorted(unused):
+            print("harmless.txt has an entry that matches nothing:", x)
+    ok = len(todo) - n.get("invalid", 0) - n.get("harmless", 0)
+    print(f"{a.module}: {len(todo)} of {total} changes tried; {n.get('invalid', 0)} are not valid Verilog, {n.get('harmless', 0)} cannot matter; "
+          f"of the other {ok}, {n.get('caught', 0)} caught ({100 * n.get('caught', 0) / max(ok, 1):.1f} %)")
 
 
 if __name__ == "__main__":

@@ -419,7 +419,7 @@ module vn_engine (
   wire [23:0] pd_p = {2'd0, p[0]};
   wire        ev0  = c_fine ? fine_ev : ce[0];
   wire [23:0] ev0t = c_fine ? fine_t : {now_m1, 6'd32};
-  wire        pd_ok = pd_v & ~pd_e[23] & (pd_e < pd_p);
+  wire        pd_ok = pd_v & (pd_e < pd_p);          // a negative phase is a large number here
   wire [23:0] pd_c  = pd_e - {1'b0, pd_p[23:1]};
   wire [23:0] pd_adj = (c_gain == 2'd0) ? pd_c : (c_gain == 2'd1) ? {pd_c[23], pd_c[23:1]}
                      : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]};
@@ -471,7 +471,7 @@ module vn_engine (
       // --- state
       case (state)
         S_HALT: if (run && !st_halted) begin
-            state <= S_FETCH; pc <= entry; t <= {now, 6'd0};
+            state <= S_FETCH; pc <= entry;
             o_lvl <= 4'hf; o_oe <= 4'd0; b_lvl <= 3'b111; b_oe <= 1'b0; ctl <= 24'd0; ocnt <= 6'd0; icnt <= 6'd0; ev_v <= 4'd0;
           end
         S_FETCH: begin ir <= mem_dout; state <= S_EXEC; end
@@ -578,7 +578,7 @@ module vn_engine (
           4'd9: begin isr <= wval; icnt <= 6'd0; end
           4'd10: poly[31:16] <= wval[15:0];
           4'd11: poly[15:0] <= wval[15:0];
-          4'd12: begin crc <= c_msb ? {32{wval[0]}} : wval; crc_pend <= 1'b0; end   // left-aligned registers start as all 0 or all 1
+          4'd12: crc <= c_msb ? {32{wval[0]}} : wval;   // left-aligned registers start as all 0 or all 1
           4'd13: t <= wval[23:0];
           4'd14: begin st_late <= st_late & ~wval[0]; st_stuff <= st_stuff & ~wval[1];
                        st_mm <= st_mm & ~wval[2]; st_ovf <= st_ovf & ~wval[3]; end

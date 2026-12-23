@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The four IHP macros that src/ instantiates by name, for Xilinx 7-series.
+// The five IHP macros that src/ instantiates by name, for Xilinx 7-series.
 // With these the FPGA build uses the files in src/ unchanged.
 `default_nettype none
 
@@ -16,6 +16,10 @@ module sg13cmos5l_mux4_1 (input wire A0, input wire A1, input wire A2, input wir
 endmodule
 
 module sg13cmos5l_buf_2 (input wire A, output wire X);
+  assign X = A;
+endmodule
+
+module sg13cmos5l_buf_4 (input wire A, output wire X);
   assign X = A;
 endmodule
 `endif

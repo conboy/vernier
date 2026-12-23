@@ -4,6 +4,10 @@ An engine runs one program of up to 256 words out of its own 512-word SRAM. Ever
 two clock cycles, `ld` and `st` take three. Nothing about that count ever reaches a pin: pins move
 only through `at`, and `at` fires on a deadline.
 
+This page is the specification. [`sw/vernier/model.py`](../sw/vernier/model.py) says the same as a
+short Python program, and the engine is proven to do what that program does, for every instruction
+in every state ([verification.md](verification.md)). Where this text leaves a doubt, read the model.
+
 ## Time
 
 `T` is the engine's deadline register. It counts clock cycles with six fractional bits (18.6 bits, so
@@ -37,6 +41,10 @@ unaffected. With `ctl strict` a late action halts the engine and releases all it
 `ctl track` (clock recovery) lateness is expected and is not flagged. Every test in this repository
 checks that `late` is clear at the end.
 
+**How far ahead.** A deadline can lie up to 2^17 cycles ahead (2.18 ms at 60 MHz); one that is further
+away counts as passed. For longer times, count: `at +p0 loop here`. While an engine waits for an event,
+`T` is kept from falling more than 2^16 cycles behind, so a wait may last for ever.
+
 Two `at`s in a row need at least two cycles between their deadlines; each instruction in between
 needs two more.
 
@@ -55,6 +63,12 @@ pads (`.pin` lines in the source become that map):
 An output marked `od` is open drain: it drives lows only. If several engines drive one pad, lows win.
 After a start all directions are off and all levels are 1.
 
+**Four bits at a time.** Three more outputs, the bus pins `b1`-`b3`, exist for `out` alone. With
+`ctl x4`, every `out` moves four bits: the first on `o0`, the others on `b1` to `b3`, with the lowest
+bit of the nibble on `o0` in either bit order, as on a quad SPI bus. The bus pins turn round together
+with `o0` (`oe0`). `in` then takes four bits too, from `i0` to `i3`, so mapping both to the same four
+pads makes a bidirectional bus. Two engines side by side drive eight bits.
+
 ## Registers
 
 | Register | Bits | Use |
@@ -66,7 +80,7 @@ After a start all directions are off and all levels are 1.
 | `p0`-`p3` | 16.6 | periods |
 | `t` | 18.6 | the deadline |
 | `crc`, `polyh`, `polyl` | 32, 16, 16 | CRC state and polynomial (polynomial is write only) |
-| `ctl` | 22 | modes, below |
+| `ctl` | 24 | modes, below |
 | `sticky` | 4 | write 1s to clear `late`, `stufferr`, `mismatch`, `overflow` (bits 0 to 3) |
 
 Registers keep their values over a stop and restart, except `ctl`, which starts as 0, and `t`, which
@@ -85,7 +99,9 @@ All parts happen together at the deadline.
   cell, or the early phase of a bit whose real value follows.
 * `in` samples a pin (`i0` unless named) into `isr`.
 * `loop LABEL` jumps and decrements `c` unless `c` is 0. The body runs `c`+1 times. A stuff bit is not
-  counted as a pass.
+  counted as a pass: while one is due, `loop` jumps without counting. **After a frame that ended with
+  a stuff bit still due, a delay loop would therefore never end.** Switch stuffing off first (the
+  assembler warns about a `loop` without `out` or `in` while `stuff` is on).
 
 This is what makes the two-cycle instruction enough for fast protocols. An SPI clock period is two
 instructions, and the second one drops the clock, shifts out, samples and loops:
@@ -112,6 +128,8 @@ instructions, and the second one drops the clock, shifts out, samples and loops:
 | `on_out` / `on_in` | which direction feeds the CRC and the run counter |
 | `autopull` | refill `osr` from the TX queue when it has run empty. With nothing queued, `out` waits |
 | `autopush` | push `isr` to the RX queue after every full word |
+| `peer` | autopush goes to the other engine's TX queue instead |
+| `x4` | `out` and `in` move four bits. Not together with `nrzi`, `stuff`, `crc`, `diff` or `usb` |
 | `feed` | while an instruction waits, copy `y` words from memory at `x` into the TX queue |
 | `fineout` `finein` | use the delay lines for `o0` / `i0` |
 | `strict` | a late action halts and releases the pins |
@@ -150,16 +168,17 @@ program was busy is still found, with its exact time, and one that was already h
 twice. `f0`-`f3` are flags shared by all engines and the host.
 
 Conditions: `cz` `xz` `yz` (register is 0), `i0`-`i3`, `f0`-`f3`, `txe` (TX queue empty), `rxf` (RX queue
-full), `crcok` (`isr` equals the CRC), `stufferr`, `late`, `mismatch` (a sampled bit differed from the
-last bit sent: arbitration lost), `last` (last bit sampled), `oe` (`osr` is empty), `xy` (`x` and `y`
-agree in 16 bits), `due` (the next bit is a stuff bit), `se0` (`i0` and `i1` both low).
+full; with `ctl peer`, the other engine's TX queue), `crcok` (`isr` equals the CRC), `stufferr`, `late`,
+`mismatch` (a sampled bit differed from the last bit sent: arbitration lost), `last` (last bit sampled),
+`oe` (`osr` is empty), `ob` (the next bit to go out), `xy` (`x` and `y` agree in 16 bits), `xn` (`x` is
+negative: bit 23), `due` (the next bit is a stuff bit), `se0` (`i0` and `i1` both low).
 
 ## Data
 
 | Instruction | Meaning |
 |---|---|
 | `pull [block] [sync]` | TX queue to `osr`. Without `block`, an empty queue leaves `osr` as it is. `sync` sets `T` to now |
-| `push R [clear]` | register to RX queue; `clear` zeroes `isr`. A full queue loses the word and sets `overflow` |
+| `push R [clear] [peer]` | register to RX queue; `clear` zeroes `isr`. A full queue loses the word and sets `overflow`. With `peer` the word goes to the other engine's TX queue |
 | `ldi R, N` | 22-bit constant; for `p0`-`p3` and `t`, N is in cycles and may have a fraction |
 | `mov` `add` `sub` `and` `or` `xor` `R, R2` or `R, N` | N is 14 bits, sign extended. `add` and `sub` work on 24 bits |
 | `shr R`, `shl R` | by one |
@@ -169,6 +188,11 @@ agree in 16 bits), `due` (the next bit is a stuff bit), `se0` (`i0` and `i1` bot
 | `st [word] [inc]` | `isr` to memory at byte address `x` |
 
 Program and data share the SRAM. The program counter reaches words 0 to 255; data may sit anywhere.
+
+**From one engine to the other.** `push ... peer`, or autopush with `ctl peer`, puts a word where the
+host's words arrive: in the other engine's TX queue. The two can so form a bridge between two protocols
+that needs no host at all. A TX queue takes one word per cycle and should have one writer at a time:
+the host, the other engine, or `feed`.
 
 ## Assembler
 
@@ -203,7 +227,12 @@ Time field: `00 nnnnnn` cycles; `01 nnnnnn` eighths; `10 kk sss 0` period shifte
 | 10 | 110 | `flag` | 26:23 set, 22:19 clear |
 | 10 | 111 | `halt`, `sync` | 26 selects `sync`, 18:11 time |
 | 11 | 0000 | `pull` | 25 block, 24 sync |
-| 11 | 0001 | `push` | 25 clear, 21:18 register |
-| 11 | 0010 | `ldi`, `ctl` | 25:22 register, 21:0 value |
+| 11 | 0001 | `push` | 25 clear, 24 peer, 21:18 register |
+| 11 | 0010 | `ldi` | 25:22 register, 21:0 value |
 | 11 | 0011 | `mov` ... `shl` | 25:22 register, 17:15 operation, 14 immediate, 21:18 or 13:0 operand |
 | 11 | 0100, 0101 | `ld`, `st` | 25 increment, 24 word |
+| 11 | 0110 | `ctl` | 23:0 flags |
+
+`ctl` bits, from bit 0: word length (two bits: 8, 16, 32), `msb`, `nrzi`, `inv`, `stuff`, `same`, `on_in`,
+`crc`, `autopull`, `autopush`, `track`, `strict`, `crcinv`, `fineout`, `finein`, `diff`, gain (two bits),
+`lim5`, `usb`, `feed`, `x4`, `peer`.

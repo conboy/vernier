@@ -124,11 +124,19 @@ def assemble(src, pins={}, **defs):
         raise AsmError(f"{len(lines)} instructions, a program holds at most 256")
     # Straight-line view, good enough for a warning: turning autopull on while OSR is
     # empty starts a background refill that the next `pull` then races with.
-    apull = full = False
-    for no, s in lines:
+    # Likewise, `loop` does not count while a stuff bit is due: a loop that moves no bits, with
+    # stuffing still on, may never end.
+    apull = full = stuffing = False
+    for pc, (no, s) in enumerate(lines):
         w = s.split()
+        if w[0] == "at" and "loop" in w and stuffing:
+            top = prog.labels.get(w[w.index("loop") + 1], pc)
+            if top <= pc and not any({"out", "in"} & set(x.split()) for _, x in lines[top:pc + 1]):
+                warnings.warn(f"line {no}: this loop moves no bits, but stuffing is on: `loop` stops counting "
+                              "while a stuff bit is due, so it may never end; use a `ctl` without `stuff` first", AsmWarning)
         if w[0] == "ctl":
             apull = "autopull" in w and not full
+            stuffing = "stuff" in w
         elif w[0] in ("pull", "ld") or (w[0] in ALU or w[0] == "ldi") and w[1].rstrip(",") == "osr":
             if apull and w[0] == "pull":
                 warnings.warn(f"line {no}: `pull` with autopull on: the background refill may already "

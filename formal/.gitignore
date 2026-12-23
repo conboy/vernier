@@ -1,6 +1,10 @@
-engine_*/
-outline_*/
-fifo_*/
 engine/
+engine_*/
 outline/
+outline_*/
 fifo/
+fifo_*/
+isa/
+isa_*/
+isa_step.v
+*.log

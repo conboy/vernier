@@ -1,8 +1,0 @@
-# running in isa_at/src/
-read_verilog -formal -DFORMAL -DVN_ISA -DISA_AT vn_engine.v
-read_verilog isa_step.v
-prep -top vn_engine
-hierarchy -smtcheck
-rename -witness
-write_jny -no-connections ../model/design.json
-write_rtlil ../model/design.il

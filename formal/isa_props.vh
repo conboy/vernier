@@ -50,7 +50,13 @@
   reg  [23:0]  pde0, pde1;
   reg  [5:0]   s_frac, s_ff, frac1;
   reg  [1:0]   st1, s_new, s_newpol, ev1, pol1;
-  reg  [47:0]  s_newt, evt1;
+  reg  [47:0]  evt1;
+  reg          s_fine;
+  reg  [23:0]  s_finet;
+  // a synchronised level that changed between the last cycle and this one: the edge is taken to lie midway
+  wire [17:0]  s_before1 = s_now - 18'd1;
+  wire [23:0]  s_mid  = {s_before1, 6'd32};
+  wire [47:0]  s_newt = {s_mid, s_fine ? s_finet : s_mid};
   reg          push1, peer1, feed_q1;
   reg  [31:0]  word1, ir1;
   reg  [3:0]   set1, clr1;
@@ -60,8 +66,8 @@
       s_entry <= entry; s_evA <= evA;
       s_level <= i_now; s_flags <= flags; s_tx <= tx_data; s_txe <= tx_empty; s_rxf <= rx_full; s_pxf <= px_full;
       s_ev <= ev_v[1:0]; s_pol <= ev_p[1:0]; s_evt <= {ev_t[1], ev_t[0]}; s_evold <= ev_old[1:0]; s_epoch <= epoch;
-      s_new <= {ce[1], ctl[15] ? fine_ev : ce[0]}; s_newpol <= {i_now[1], ctl[15] ? fine_pol : i_now[0]};
-      s_newt <= {now_m1, 6'd32, ctl[15] ? fine_t : {now_m1, 6'd32}};
+      s_new <= {i_now[1] != i_prev[1], ctl[15] ? fine_ev : i_now[0] != i_prev[0]}; s_newpol <= {i_now[1], ctl[15] ? fine_pol : i_now[0]};
+      s_fine <= ctl[15]; s_finet <= fine_t;
       s_done <= exec & (done | halting); s_en <= mem_en; s_we <= mem_we; s_addr <= mem_addr; s_bm <= mem_bm; s_din <= mem_din;
       s_pop <= tx_pop; s_frac <= o_frac; s_ff <= fine_frac; s_fz <= fine_zero;
       feed0 <= feed; s_fq <= tx_feed; s_txf <= tx_full; pdv0 <= pd_v; pde0 <= pd_e;
@@ -198,13 +204,10 @@
       a_lanes: assert (s_bm == m_lanes[3:0]);
       a_data:  assert (((s_din ^ m_v[31:0]) & {{8{s_bm[3]}}, {8{s_bm[2]}}, {8{s_bm[1]}}, {8{s_bm[0]}}}) == 32'd0);
     end
-    // the edge store: an edge is forgotten when an instruction took it or when it is old, and a new one always gets in
-    a_edge0: assert (ev1[0] == (s_new[0] | (s_ev[0] & ~(m_done & m_ed0[0]) & ~(s_epoch & s_evold[0]))));
-    a_edge1: assert (ev1[1] == (s_new[1] | (s_ev[1] & ~(m_done & m_ed1[0]) & ~(s_epoch & s_evold[1]))));
   end
   // what the engine shows to the outside
   always @* begin
-    a_status: assert (status[31] == st_halted && status[12:0] == {lastb, st_ovf, st_mm, st_stuff, st_late, pc});
+    a_status: assert (status == {st_halted, state, 16'd0, lastb, st_ovf, st_mm, st_stuff, st_late, pc});
     a_out:    assert (dbg_t == t && fine_out == ctl[14]);
   end
   // the model's registers never need more bits than the engine's have
@@ -215,8 +218,11 @@
                      m_ocnt[39:6] == 34'd0 && m_icnt[39:6] == 34'd0 && m_p0[39:22] == 18'd0 && m_p1[39:22] == 18'd0 &&
                      m_p2[39:22] == 18'd0 && m_p3[39:22] == 18'd0);
 
-  // --- cycles in which no instruction executes
+  // --- every cycle, whether an instruction executes in it or not
+  // the edge store: an edge is forgotten when an instruction took it, when it is old, and at a start; a new one always gets in
+  wire [1:0]   gone = {x_exec & m_done & m_ed1[0], x_exec & m_done & m_ed0[0]} | ({2{s_epoch}} & s_evold) | {2{s_st == S_HALT & ~a_halted}};
   always @* if (look) begin
+    a_edge: assert (ev1 == (s_new | (s_ev & ~gone)));
     a_edges: assert ((s_new[0] ? {pol1[0], evt1[23:0]} == {s_newpol[0], s_newt[23:0]} : {pol1[0], evt1[23:0]} == {s_pol[0], s_evt[23:0]}) &&
                      (s_new[1] ? {pol1[1], evt1[47:24]} == {s_newpol[1], s_newt[47:24]} : {pol1[1], evt1[47:24]} == {s_pol[1], s_evt[47:24]}));
     // what the engine takes for the next instruction is the word at `pc`: it was asked for one cycle earlier

@@ -51,10 +51,18 @@
     if ($past(state == S_FETCH && ontime_q && !(c_track && pd_ok)) && exec && is_at && !at_now && dfield[7:6] != 2'b11 && delta_ir >= 24'd192)
       a_port3: assert (!mem_en || feed);
     if ($past(fire_at && now == tn[23:6] && !(c_track && pd_ok))) a_on: assert (ontime_q);
+    //     An instruction that waits for an event or a word leaves the port alone from the start
+    if (exec && !timed && !done && !halting) a_portw: assert (!mem_en || feed);
     //     and with something to copy, `feed` leaves no free cycle unused
     if ((exec || state == S_FETCH) && run && c_feed && !tx_full && !tx_feed && y != 24'd0) a_busy: assert (mem_en);
     // 9. one memory access at a time, and never a write outside `st`
     if (mem_we) a_store: assert (is_st);
+    // 9b. the host: clearing the sticky flags clears all four; a stopped engine is ready to start again, and its registers stay
+    if ($past(clr_sticky)) a_clear: assert ({st_late, st_stuff, st_mm, st_ovf} == 4'd0);
+    if ($past(!run)) begin
+      a_stop: assert (state == S_HALT && !st_halted);
+      a_keep: assert ({pc, link, c, x, y, poly, ctl, p[3], p[2], p[1], p[0]} == $past({pc, link, c, x, y, poly, ctl, p[3], p[2], p[1], p[0]}));
+    end
     // 10. what the proof against the instruction set (isa_props.vh) takes for granted
     if (state == S_EXEC) a_inv: assert (delta == delta_ir && !cm_in);
     if (st_halted) a_inv_halted: assert (state == S_HALT);
