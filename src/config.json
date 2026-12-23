@@ -27,6 +27,18 @@
   "RUN_POST_GRT_DESIGN_REPAIR": true,
   "CLOCK_PERIOD": 16.6,
 
+  "//": "Wire model for placement, buffering and repair. The technology LEF gives 0.093 fF per um of wire on every layer; the wires of this design, extracted after routing, come to 0.150 (Metal2), 0.194 (Metal3) and 0.142 fF/um (Metal4), fitted over 22,000 nets with scripts/wire_model.py. With the LEF's numbers the flow finds nothing to repair at the slow corner, and sign-off then misses setup by 2.8 ns. Units: kohm and pF per um.",
+  "LAYERS_RC": {
+    "nom_*": {
+      "Metal1": { "res": 8.44e-4, "cap": 1.50e-4 },
+      "Metal2": { "res": 5.15e-4, "cap": 1.50e-4 },
+      "Metal3": { "res": 5.15e-4, "cap": 1.94e-4 },
+      "Metal4": { "res": 5.15e-4, "cap": 1.42e-4 }
+    }
+  },
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 0.4,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.2,
+
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
