@@ -108,17 +108,17 @@ and why it is the way it is.
 
 ## How do we know that it works?
 
-| Claim | Evidence | Repeat it | What it leaves open |
-|---|---|---|---|
-| Instructions do what the manual says | The instruction set is a [Python program](sw/vernier/model.py). It is translated to Verilog and **proven equal to the engine** for every instruction, state and input. Random programs also run on both: 200 in RTL simulation, 20,000 on the FPGA | `sh formal/run.sh` (1 minute) | whether the model is what a protocol needs; that is what the protocols are for |
-| The rest of the logic is right | Proofs for every module, whatever the engines and the host do | same | how the blocks that a proof cuts out are hooked up: simulation |
-| The proofs would notice a bug | 1,379 faults planted in the RTL: 1,359 caught by a proof, 4 by simulation, 13 change nothing, 3 are not valid Verilog | `python3 formal/mutants.py --module spi` | faults of other kinds |
-| Protocols work | sigrok (above), and models of the other side with strict timing: USB host, CAN node, Ethernet, JTAG, SWD ... | `python3 proto/run.py`, `cd test && make` | conformance; electrical levels |
-| Edges land where they should | RTL with three tap delays, the final netlist with the layout's delays, measurements on the FPGA | `COCOTB_TEST_MODULES=test_subclock make CORNER=slow` | real silicon; there the chip measures itself |
-| The layout is good | Tiny Tapeout's precheck, static timing in three corners, the test suite on the final netlist | `.github/workflows/gds.yaml` | voltage drop on the supply was not analysed |
+| Claim | Evidence | What it leaves open |
+|---|---|---|
+| Instructions do what the manual says | The instruction set is a [Python program](sw/vernier/model.py). It is translated to Verilog and **proven equal to the engine** for every instruction, state and input. Random programs also run on both: 200 in RTL simulation, 20,000 on the FPGA | whether the model is what a protocol needs; that is what the protocols are for |
+| The rest of the logic is right | Proofs for every module, whatever the engines and the host do | how the blocks that a proof cuts out are hooked up: simulation |
+| The proofs would notice a bug | 1,379 faults planted in the RTL: 1,359 caught by a proof, 4 by simulation, 13 change nothing, 3 are not valid Verilog | faults of other kinds |
+| Protocols work | sigrok (above), and models of the other side with strict timing: USB host, CAN node, Ethernet, JTAG, SWD ... | conformance; electrical levels |
+| Edges land where they should | RTL with three tap delays, the final netlist with the layout's delays, measurements on the FPGA | real silicon; there the chip measures itself |
+| The layout is good | Tiny Tapeout's precheck, static timing in three corners, the test suite on the final netlist | voltage drop on the supply was not analysed |
 
 [docs/verification.md](docs/verification.md) goes through all of it, with every bug and the check that found
-it. [`results/`](results) has the logs.
+it. [`results/`](results) has the logs, and the command that repeats each one.
 
 ## Area
 
@@ -167,14 +167,21 @@ Nothing here depends on this chip:
 
 ## Try it
 
-    pip install -r test/requirements.txt         # and Icarus Verilog 12
-    cd test && make                              # UART, SPI and I2C against their models
-    python3 proto/run.py                         # 56 protocols read back by sigrok: Verilator 5, sigrok-cli
-    python3 proto/replay.py                      # sigrok on what the FPGA's pads did
-    sh formal/run.sh                             # every proof: SymbiYosys, boolector
-    PYTHONPATH=sw python3 -m vernier.asm fw/uart_tx.vs     # assemble a program
+    PYTHONPATH=sw python3 -m vernier.asm fw/uart_tx.vs      # assemble a program
+    python3 proto/run.py                 # 56 protocols on the RTL, read back by sigrok (1 minute)
+    python3 proto/replay.py              # sigrok on what the FPGA's pads did
+    sh formal/run.sh                     # every proof (1 minute)
+    pip install -r test/requirements.txt
+    cd test && make                      # UART, SPI and I2C against their models
 
-[fpga/README.md](fpga/README.md) is about the FPGA board.
+These need sigrok-cli, Verilator 5, SymbiYosys with boolector, and Icarus Verilog 12. For the FPGA board see
+[fpga/README.md](fpga/README.md), for Tiny Tapeout's demo board [sw/demoboard/](sw/demoboard).
+
+## Use of AI
+
+Nearly everything here, from the Verilog to this page, was made by an AI agent, which also ran the tools and the
+FPGA board. That is one reason for so many independent judges: [docs/ai.md](docs/ai.md) says which mistakes each
+of them caught.
 
 ## Where things are
 
@@ -183,7 +190,7 @@ Nothing here depends on this chip:
 | [`docs/`](docs) | [results](docs/results.md), [manual](docs/isa.md), [architecture](docs/architecture.md), [verification](docs/verification.md), [use of AI](docs/ai.md), [datasheet page](docs/info.md) |
 | [`src/`](src) | Verilog, constraints, flow configuration |
 | [`fw/`](fw) | firmware; [`fw/heldout/`](fw/heldout) was written after the freeze |
-| [`sw/vernier/`](sw/vernier) | assembler, host library, model of the instruction set; [`sw/demoboard/`](sw/demoboard) for the microcontroller on Tiny Tapeout's board |
+| [`sw/vernier/`](sw/vernier) | assembler, host library, model of the instruction set; [`sw/demoboard/`](sw/demoboard) for Tiny Tapeout's board |
 | [`proto/`](proto) | the held-out test: rules, scripts, records |
 | [`test/`](test) | cocotb tests and models of the other side |
 | [`formal/`](formal) | proofs, and the tool that plants faults |
