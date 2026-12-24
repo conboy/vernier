@@ -1,0 +1,26 @@
+T = 5.604 us. The line idles low; 'active' is high.
+
+SYNC
+  2 pulses, each active for T/2 then idle for T/2.
+  Active for 5.75 T, then idle for 1.0 T.
+
+BITS, in this order
+  5-bit address
+  4-bit length (number of payload bytes, minus one)
+  payload, 1 to 6 bytes
+  11-bit CRC
+  Address, length and each payload byte go most significant bit first.
+  CRC: polynomial 0x6F5 (x^11 implied), register starts at 0x0, over all bits before it in the
+  order sent, shifting left; the result is XORed with 0x7FF and sent most significant bit first.
+
+STUFFING
+  After 6 equal bits in a row (after any scrambling) the opposite bit is inserted. The inserted bit counts
+  as the first of the next run. This also applies after the last bit of the CRC.
+
+LINE CODE
+  Each bit is active for T/4, then idle for 0.625 T if 0, 0.5625 T if 1.
+
+END
+  The line is idle from the end of the last bit, for at least 10 T before the next frame.
+
+Every interval between two edges must be within 5 ns.

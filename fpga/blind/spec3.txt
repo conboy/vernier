@@ -1,0 +1,25 @@
+T = 5.758 us. The line idles high; 'active' is low.
+
+SYNC
+  Active for 3.5 T, then idle for 3.75 T.
+
+BITS, in this order
+  12-bit address
+  3-bit length (number of payload bytes)
+  payload, 1 to 6 bytes
+  14-bit CRC
+  Address, length and each payload byte go least significant bit first.
+  CRC: polynomial 0x6A7 (x^14 implied), register starts at 0x3FFF, over all bits before it in the
+  order sent, shifting left; the result is XORed with 0x3FFF and sent most significant bit first.
+
+SCRAMBLING
+  All bits above, CRC included, are XORed with a 11-bit LFSR that starts each frame at 0x568.
+  Its output is bit 0. After each bit, the XOR of bits 0, 5, 7, 8 enters at bit 10 as the rest shifts right.
+
+LINE CODE
+  Each bit takes T: active for 0.625 T if 0, 0.1875 T if 1, then idle for the rest.
+
+END
+  The line is idle from the end of the last bit, for at least 19 T before the next frame.
+
+Every interval between two edges must be within 5 ns.

@@ -1,0 +1,17 @@
+f74407794733844dd97ccd76622d944b7ea93930f6f3165b33eae90379adaabd  ../src/project.v
+f28fe7c2afe890cee391d65a1ea8aadd06099d7642a96e112fc88038a0ff063d  ../src/sram_bb.v
+3515c0c558a2da3dab81728b13df7f549bb9a99baeafd1d0bc5e5acb1d5c8bf5  ../src/vn_engine.v
+844704e8a9571b7649ecee848b19fa7133d82e8f761a9b6544e9947100cb49c4  ../src/vn_fifo.v
+c8b2b93d8552b3663db8803db8c9093fafede1854cfedafdbcaefbb0ca6f0cfb  ../src/vn_lines.v
+2cad4a50f62819723e628a3c201a3b8ada3f50ea1c7d03529bd4049686dad291  ../src/vn_mem.v
+b2d1c5863e04a4de06773658b1bf0c71cf9ca3ecfa94bed08ec0b777fbe4698e  ../src/vn_spi.v
+292c608e23b06362eded3433407abd5e5c1ae2c68636593de5547c6b2b079922  ../docs/isa.md
+39c61c31b13f892e57b5f4c6062ef7cba4662802304a8e6e0bfe72bcc2174f16  ../sw/vernier/model.py
+0dd5706563ee5387b9a1780bf4d639d3d55103d890cd2e3f63c7d73040f69d2d  ../sw/vernier/asm.py
+1aabad2f27f22c643d737461fb428f70f1ed3e440c30835436ab26f686c619d4  ../fpga/top.v
+3d9cb37e9d33586aa6faacbd642edc2b6611db5ead3c87fadb703d22f9a97a05  ../fpga/logic_an.v
+bc738bbd4ae7689eb5272c5b4a2f58d5b10c489462ba3bf9b2c5da6da8e6a4e6  ../fpga/jtag_spi.v
+6d715f1321f5be679735af531dd673236ceee19f3a58b714e2eaa1d3c9227f0b  ../fpga/cells_xc7.v
+36a0ce641837a9ddacbd87e033f54243c604d059d03b9b384f5d61bace7f389e  ../fpga/blind/blind.py
+18f229c14ff2251ae4ed50f141cdb147fd0bca52e97548b8d4bf82dce5a37075  ../fpga/blind/blind_rx.py
+60cfb0e812ff119233ea5d59ecdae0ab7c216070238b99417b4c2fb9ff39018c  ../fpga/build/frozen.bit

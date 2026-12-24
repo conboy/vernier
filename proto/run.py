@@ -9,6 +9,7 @@ Needs sigrok-cli (or VN_SIGROK, see sw/vernier/wave.py) and Verilator 5."""
 import argparse
 import asyncio
 import concurrent.futures as cf
+import hashlib
 import json
 import os
 import sys
@@ -17,6 +18,19 @@ import traceback
 
 import bench
 from protocols import PROTOCOLS
+
+
+def frozen():
+    """The files that changed since the freeze (HELDOUT.md): there must be none."""
+    changed = []
+    for line in open(os.path.join(bench.HERE, "frozen.sha256")):
+        want, path = line.split()
+        if path.endswith(".bit") and not os.path.exists(os.path.join(bench.HERE, path)):
+            continue                                    # build products are not in the repository
+        with open(os.path.join(bench.HERE, path), "rb") as f:
+            if hashlib.sha256(f.read()).hexdigest() != want:
+                changed.append(path)
+    return changed
 
 
 def run(name, seed, board):
@@ -48,6 +62,8 @@ def main():
     ap.add_argument("--json", help="write the results there")
     a = ap.parse_args()
     names = a.names or list(PROTOCOLS)
+    if frozen():
+        print("CHANGED SINCE THE FREEZE:", *frozen())
     if a.board:
         board = bench.Board(a.board)
         try:

@@ -1,0 +1,61 @@
+--- first revision of the chip ---
+2026-12-23 07:40:56 seed 1 p1.vs sha 8f936094581a 103 words: 0/40 frames FAIL
+2026-12-23 attempt 1 seed 2 p2.vs sha c7a1f2f15d7c: did not assemble, FAIL (line added by hand)
+2026-12-23 attempt 1 seed 3 p3.vs sha 68fa27f275c6: did not assemble, FAIL (line added by hand)
+2026-12-23 07:41:09 seed 1 p1.vs sha 96d8e2854567 103 words: 40/40 frames PASS
+2026-12-23 07:41:10 seed 2 p2.vs sha 6b712538b7f8 125 words: 40/40 frames PASS
+2026-12-23 07:41:11 seed 3 p3.vs sha a0c5858f17fc 113 words: 40/40 frames PASS
+2026-12-23 07:41:25 seed 1 mut_crcpoly.vs sha 0aef02e1c458 103 words: 1/40 frames FAIL
+2026-12-23 07:41:26 seed 1 mut_stuff.vs sha a3bd7749e156 103 words: 3/40 frames FAIL
+2026-12-23 07:41:27 seed 1 mut_rate.vs sha 22d3d0b937a1 103 words: 0/40 frames FAIL
+2026-12-23 07:41:28 seed 1 mut_gap.vs sha fcaafc3425cf 103 words: 40/40 frames PASS
+2026-12-23 07:41:29 seed 2 mut_scrambler.vs sha 4337098f547f 125 words: 0/40 frames FAIL
+2026-12-23 07:41:30 seed 2 mut_polarity.vs sha bcb525322c0a 125 words: 0/40 frames FAIL
+2026-12-23 07:41:31 seed 3 mut_crcxor.vs sha b5b782524345 113 words: 0/40 frames FAIL
+2026-12-23 07:41:33 seed 3 mut_swapbits.vs sha 874a279082c0 113 words: 0/40 frames FAIL
+2026-12-23 08:15:33 RX seed 1 r1.vs sha 9ab874ed37b9 45 words, rate +-1.0% jitter +-0.01 T: 12/134 good frames received, 66/66 bad refused, 8/100 trials FAIL
+2026-12-23 08:15:34 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-1.0% jitter +-0.01 T: 126/126 good frames received, 74/74 bad refused, 100/100 trials PASS
+2026-12-23 08:15:35 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-1.0% jitter +-0.01 T: 143/143 good frames received, 57/57 bad refused, 100/100 trials PASS
+2026-12-23 08:15:48 RX seed 1 r1.vs sha 9ab874ed37b9 45 words, rate +-0.0% jitter +-0 T: 11/137 good frames received, 63/63 bad refused, 7/100 trials FAIL diagnosis
+2026-12-23 08:15:50 RX seed 1 diag_nostuff.vs sha 4ed27af89b33 45 words, rate +-0.0% jitter +-0 T: 31/134 good frames received, 66/66 bad refused, 17/100 trials FAIL diagnosis
+2026-12-23 08:16:36 RX seed 1 dbg1.vs sha 43f2484b9a25 60 words, rate +-0.0% jitter +-0 T: 8/14 good frames received, 0/10 bad refused, 1/12 trials FAIL diagnosis
+2026-12-23 08:17:05 RX seed 1 r1.vs sha 3aa86eb8fe6c 48 words, rate +-1.0% jitter +-0.01 T: 3/683 good frames received, 317/317 bad refused, 2/500 trials FAIL
+2026-12-23 08:17:09 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-1.0% jitter +-0.01 T: 678/678 good frames received, 322/322 bad refused, 500/500 trials PASS
+2026-12-23 08:17:13 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-1.0% jitter +-0.01 T: 673/673 good frames received, 327/327 bad refused, 500/500 trials PASS
+2026-12-23 08:17:30 RX seed 1 r1.vs sha 92c0b98314f7 49 words, rate +-1.0% jitter +-0.01 T: 1349/1349 good frames received, 647/651 bad refused, 996/1000 trials FAIL
+2026-12-23 08:17:37 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-1.0% jitter +-0.01 T: 1305/1305 good frames received, 695/695 bad refused, 1000/1000 trials PASS
+2026-12-23 08:17:46 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-1.0% jitter +-0.01 T: 1329/1329 good frames received, 671/671 bad refused, 1000/1000 trials PASS
+2026-12-23 08:18:45 RX seed 1 r1.vs sha 4f414f32c150 65 words, rate +-1.0% jitter +-0.01 T: 4044/4044 good frames received, 1954/1956 bad refused, 2998/3000 trials FAIL
+2026-12-23 08:18:48 RX seed 1 rx_threshold.vs sha 36a1b0cce34b 65 words, rate +-1.0% jitter +-0.01 T: 33/79 good frames received, 41/41 bad refused, 21/60 trials FAIL planted bug
+2026-12-23 08:18:48 RX seed 1 rx_nostuff.vs sha bdba9c962114 65 words, rate +-1.0% jitter +-0.01 T: 45/82 good frames received, 38/38 bad refused, 26/60 trials FAIL planted bug
+2026-12-23 08:18:49 RX seed 1 rx_poly.vs sha ea779de9d8d7 65 words, rate +-1.0% jitter +-0.01 T: 0/84 good frames received, 36/36 bad refused, 0/60 trials FAIL planted bug
+2026-12-23 08:18:50 RX seed 2 rx_scrambler.vs sha a1262dce9161 112 words, rate +-1.0% jitter +-0.01 T: 0/77 good frames received, 43/43 bad refused, 0/60 trials FAIL planted bug
+2026-12-23 08:18:50 RX seed 2 rx_nocrc.vs sha abbd91143d80 112 words, rate +-1.0% jitter +-0.01 T: 0/79 good frames received, 25/41 bad refused, 0/60 trials FAIL planted bug
+2026-12-23 08:18:51 RX seed 3 rx_residue.vs sha 8ca5592982c7 92 words, rate +-1.0% jitter +-0.01 T: 0/78 good frames received, 42/42 bad refused, 0/60 trials FAIL planted bug
+2026-12-23 08:18:52 RX seed 3 rx_key.vs sha 0762333e2b3d 92 words, rate +-1.0% jitter +-0.01 T: 0/76 good frames received, 44/44 bad refused, 0/60 trials FAIL planted bug
+2026-12-23 08:19:34 RX seed 1 r1.vs sha 4f414f32c150 65 words, rate +-1.0% jitter +-0.01 T: 2027/2027 good frames received, 971/971 bad refused (2 looked valid), 1500/1500 trials PASS
+2026-12-23 08:19:45 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-1.0% jitter +-0.01 T: 1981/1981 good frames received, 1019/1019 bad refused (0 looked valid), 1500/1500 trials PASS
+2026-12-23 08:19:58 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-1.0% jitter +-0.01 T: 1978/1978 good frames received, 1022/1022 bad refused (0 looked valid), 1500/1500 trials PASS
+2026-12-23 08:20:00 RX seed 1 rx_threshold.vs sha 36a1b0cce34b 65 words, rate +-1.0% jitter +-0.01 T: 37/80 good frames received, 40/40 bad refused (0 looked valid), 23/60 trials FAIL planted bug
+2026-12-23 08:20:01 RX seed 1 rx_nostuff.vs sha bdba9c962114 65 words, rate +-1.0% jitter +-0.01 T: 44/90 good frames received, 30/30 bad refused (0 looked valid), 22/60 trials FAIL planted bug
+2026-12-23 08:20:02 RX seed 1 rx_poly.vs sha ea779de9d8d7 65 words, rate +-1.0% jitter +-0.01 T: 0/81 good frames received, 39/39 bad refused (0 looked valid), 0/60 trials FAIL planted bug
+2026-12-23 08:20:02 RX seed 2 rx_scrambler.vs sha a1262dce9161 112 words, rate +-1.0% jitter +-0.01 T: 0/75 good frames received, 45/45 bad refused (0 looked valid), 0/60 trials FAIL planted bug
+2026-12-23 08:20:03 RX seed 2 rx_nocrc.vs sha abbd91143d80 112 words, rate +-1.0% jitter +-0.01 T: 0/76 good frames received, 14/44 bad refused (0 looked valid), 0/60 trials FAIL planted bug
+2026-12-23 08:20:04 RX seed 3 rx_residue.vs sha 8ca5592982c7 92 words, rate +-1.0% jitter +-0.01 T: 0/91 good frames received, 29/29 bad refused (0 looked valid), 0/60 trials FAIL planted bug
+2026-12-23 08:20:04 RX seed 3 rx_key.vs sha 0762333e2b3d 92 words, rate +-1.0% jitter +-0.01 T: 0/83 good frames received, 37/37 bad refused (0 looked valid), 0/60 trials FAIL planted bug
+2026-12-23 08:20:07 RX seed 1 r1.vs sha 4f414f32c150 65 words, rate +-2.0% jitter +-0.01 T: 139/139 good frames received, 61/61 bad refused (0 looked valid), 100/100 trials PASS stress
+2026-12-23 08:20:08 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-2.0% jitter +-0.01 T: 136/136 good frames received, 64/64 bad refused (0 looked valid), 100/100 trials PASS stress
+2026-12-23 08:20:09 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-2.0% jitter +-0.01 T: 127/127 good frames received, 73/73 bad refused (0 looked valid), 100/100 trials PASS stress
+2026-12-23 08:20:11 RX seed 1 r1.vs sha 4f414f32c150 65 words, rate +-3.0% jitter +-0.02 T: 16/126 good frames received, 73/74 bad refused (0 looked valid), 10/100 trials FAIL stress
+2026-12-23 08:20:12 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-3.0% jitter +-0.02 T: 128/128 good frames received, 72/72 bad refused (0 looked valid), 100/100 trials PASS stress
+2026-12-23 08:20:13 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-3.0% jitter +-0.02 T: 139/139 good frames received, 61/61 bad refused (0 looked valid), 100/100 trials PASS stress
+2026-12-23 08:20:16 RX seed 1 r1.vs sha 4f414f32c150 65 words, rate +-5.0% jitter +-0.04 T: 0/134 good frames received, 66/66 bad refused (0 looked valid), 0/100 trials FAIL stress
+2026-12-23 08:20:17 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-5.0% jitter +-0.04 T: 138/138 good frames received, 62/62 bad refused (0 looked valid), 100/100 trials PASS stress
+2026-12-23 08:20:18 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-5.0% jitter +-0.04 T: 134/134 good frames received, 66/66 bad refused (0 looked valid), 100/100 trials PASS stress
+--- second revision (what is submitted), firmware unchanged ---
+2026-12-24 19:47:09 seed 1 p1.vs sha 96d8e2854567 103 words: 40/40 frames PASS
+2026-12-24 19:47:10 seed 2 p2.vs sha 6b712538b7f8 125 words: 40/40 frames PASS
+2026-12-24 19:47:12 seed 3 p3.vs sha a0c5858f17fc 113 words: 40/40 frames PASS
+2026-12-24 19:47:17 RX seed 1 r1.vs sha 4f414f32c150 65 words, rate +-1.0% jitter +-0.01 T: 416/416 good frames received, 184/184 bad refused (0 looked valid), 300/300 trials PASS
+2026-12-24 19:47:20 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-1.0% jitter +-0.01 T: 402/402 good frames received, 198/198 bad refused (0 looked valid), 300/300 trials PASS
+2026-12-24 19:47:24 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-1.0% jitter +-0.01 T: 381/381 good frames received, 219/219 bad refused (0 looked valid), 300/300 trials PASS
