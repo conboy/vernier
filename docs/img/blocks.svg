@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" role="img"><title>Block diagram: two engines with their own memory, queues and delay lines, a crossbar to the pads, and an SPI port for the host</title>
+<rect x="0.5" y="0.5" width="879" height="399" rx="6" fill="#ffffff" stroke="#e7e7e7"/>
+<rect x="250.00" y="18.00" width="380.00" height="44.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="440.00" y="37.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Host port: SPI on four pins</text>
+<text x="440.00" y="54.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">registers, both memories, queues, calibration</text>
+<text x="240.00" y="36.00" font-size="11" fill="#666666" text-anchor="end" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">ui5–7, uo7</text>
+<text x="240.00" y="52.00" font-size="11" fill="#666666" text-anchor="end" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">uo6: data is waiting</text>
+<rect x="24.00" y="90.00" width="372.00" height="214.00" rx="8" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="36.00" y="109.00" font-size="13" fill="#191919" text-anchor="start" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Engine 0</text>
+<rect x="36.00" y="118.00" width="112.00" height="72.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="92.00" y="137.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">SRAM</text>
+<text x="92.00" y="154.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">512 × 32 bits:</text>
+<text x="92.00" y="169.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">256 instructions</text>
+<text x="92.00" y="184.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">and data</text>
+<rect x="160.00" y="118.00" width="112.00" height="72.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="216.00" y="137.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Sequencer</text>
+<text x="216.00" y="154.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">deadline T, 18.6 bits</text>
+<text x="216.00" y="169.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">2 cycles per</text>
+<text x="216.00" y="184.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">instruction</text>
+<rect x="284.00" y="118.00" width="100.00" height="72.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="334.00" y="137.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Queues</text>
+<text x="334.00" y="154.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">4 words each way</text>
+<text x="334.00" y="169.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">to the host or</text>
+<text x="334.00" y="184.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">the other engine</text>
+<rect x="36.00" y="200.00" width="348.00" height="42.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="210.00" y="219.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Serial datapath</text>
+<text x="210.00" y="236.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">order, NRZI, stuffing, CRC, Manchester, pairs, 1 or 4 bits</text>
+<rect x="36.00" y="252.00" width="170.00" height="42.00" rx="6" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<text x="121.00" y="271.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Output delay line</text>
+<text x="121.00" y="288.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">puts o0 at T, to 1/64 clock</text>
+<rect x="214.00" y="252.00" width="170.00" height="42.00" rx="6" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<text x="299.00" y="271.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Input delay line</text>
+<text x="299.00" y="288.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">72 samples of i0 per clock</text>
+<line x1="121.00" y1="304.00" x2="121.00" y2="330.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M121.0 330.0L117.0 323.0L125.0 323.0Z" fill="#666666"/>
+<line x1="299.00" y1="330.00" x2="299.00" y2="304.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M299.0 304.0L303.0 311.0L295.0 311.0Z" fill="#666666"/>
+<line x1="210.00" y1="90.00" x2="310.00" y2="62.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M310.0 62.0L304.3 67.7L302.2 60.0Z" fill="#666666"/>
+<path d="M210.0 90.0L215.7 84.3L217.8 92.0Z" fill="#666666"/>
+<rect x="484.00" y="90.00" width="372.00" height="214.00" rx="8" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="496.00" y="109.00" font-size="13" fill="#191919" text-anchor="start" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Engine 1</text>
+<rect x="496.00" y="118.00" width="112.00" height="72.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="552.00" y="137.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">SRAM</text>
+<text x="552.00" y="154.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">512 × 32 bits:</text>
+<text x="552.00" y="169.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">256 instructions</text>
+<text x="552.00" y="184.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">and data</text>
+<rect x="620.00" y="118.00" width="112.00" height="72.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="676.00" y="137.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Sequencer</text>
+<text x="676.00" y="154.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">deadline T, 18.6 bits</text>
+<text x="676.00" y="169.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">2 cycles per</text>
+<text x="676.00" y="184.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">instruction</text>
+<rect x="744.00" y="118.00" width="100.00" height="72.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="794.00" y="137.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Queues</text>
+<text x="794.00" y="154.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">4 words each way</text>
+<text x="794.00" y="169.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">to the host or</text>
+<text x="794.00" y="184.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">the other engine</text>
+<rect x="496.00" y="200.00" width="348.00" height="42.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="670.00" y="219.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Serial datapath</text>
+<text x="670.00" y="236.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">order, NRZI, stuffing, CRC, Manchester, pairs, 1 or 4 bits</text>
+<rect x="496.00" y="252.00" width="170.00" height="42.00" rx="6" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<text x="581.00" y="271.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Output delay line</text>
+<text x="581.00" y="288.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">puts o0 at T, to 1/64 clock</text>
+<rect x="674.00" y="252.00" width="170.00" height="42.00" rx="6" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<text x="759.00" y="271.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Input delay line</text>
+<text x="759.00" y="288.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">72 samples of i0 per clock</text>
+<line x1="581.00" y1="304.00" x2="581.00" y2="330.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M581.0 330.0L577.0 323.0L585.0 323.0Z" fill="#666666"/>
+<line x1="759.00" y1="330.00" x2="759.00" y2="304.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M759.0 304.0L763.0 311.0L755.0 311.0Z" fill="#666666"/>
+<line x1="670.00" y1="90.00" x2="570.00" y2="62.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M570.0 62.0L577.8 60.0L575.7 67.7Z" fill="#666666"/>
+<path d="M670.0 90.0L662.2 92.0L664.3 84.3Z" fill="#666666"/>
+<line x1="396.00" y1="154.00" x2="484.00" y2="154.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M484.0 154.0L477.0 158.0L477.0 150.0Z" fill="#666666"/>
+<path d="M396.0 154.0L403.0 150.0L403.0 158.0Z" fill="#666666"/>
+<text x="440.00" y="146.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">words</text>
+<line x1="396.00" y1="222.00" x2="484.00" y2="222.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M484.0 222.0L477.0 226.0L477.0 218.0Z" fill="#666666"/>
+<path d="M396.0 222.0L403.0 218.0L403.0 226.0Z" fill="#666666"/>
+<text x="440.00" y="214.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">4 flags</text>
+<rect x="24.00" y="330.00" width="832.00" height="44.00" rx="6" fill="#f4f7fb" stroke="#c9d6e6" stroke-width="1"/>
+<text x="440.00" y="349.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Crossbar: any engine pin to any pad, or to one of four nets inside the chip</text>
+<text x="440.00" y="366.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">uio0–7 in and out, uo0–5 out, ui0–4 in; push-pull or open drain for each pin; both engines may share pads</text>
+<text x="440.00" y="392.00" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">One counter keeps time for both engines: started together, they stay together to the cycle.</text>
+</svg>

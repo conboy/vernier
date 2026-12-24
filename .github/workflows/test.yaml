@@ -37,6 +37,21 @@ jobs:
           name: results-${{ matrix.name }}
           path: test/results.xml
 
+  heldout:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y sigrok-cli verilator g++ make
+      # all 56 protocols on the RTL, read back by sigrok's decoders (proto/HELDOUT.md)
+      - run: python3 proto/run.py --json sim.json
+      # what the pads of the FPGA did, read by sigrok once more
+      - run: python3 proto/replay.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-heldout
+          path: sim.json
+
   formal:
     runs-on: ubuntu-24.04
     steps:

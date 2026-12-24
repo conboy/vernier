@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The measurements behind the figures in the documents: python3 measure.py [FILE.json]   (OpenOCD running)
 
+frame: a UART character with bits of 5.7 clocks, its edges timed by the other engine.
 tones: a square wave whose period is no multiple of the clock, every edge timed by the other engine.
 part:  the two engines move a clock edge across a data edge at a flip-flop and count what it takes.
 sensor: how long after the falling clock edge the data output of the board's LSM9DS1 motion sensor changes."""
@@ -10,8 +11,57 @@ import json
 import sys
 import time
 
-from hw_test import CAPTURE, CLK, TONE, assemble, capture, fw, note, on_time, reset
+from hw_test import CAPTURE, CLK, FW, TONE, assemble, capture, fw, note, on_time, reset
 from link import JtagLink
+
+
+# Stamps the eight edges of one character; they come too fast to be stored one by one.
+EDGES = """
+.pin i0 = uio0
+    ctl w32 lsb finein
+    sync
+next:
+""" + "".join(f"    wait i0 edge stamp\n    mov {r}, t\n" for r in ("p0", "p1", "p2", "p3", "x", "y", "osr", "crc")) + """
+    push p0
+    push p1
+    push p2
+    push p3
+    wait f3 high
+    push x
+    push y
+    push osr
+    push crc
+    wait f3 low
+    jmp next
+"""
+
+
+async def frame(link, bit=5.7, char="V", times=64):
+    """Eight edges, in clocks after the first one: with the delay line and without."""
+    v = await reset(link)
+    level = [0] + [ord(char) >> i & 1 for i in range(8)] + [1]          # start bit, data, stop bit
+    at = [i for i in range(10) if level[i] != ([1] + level)[i]]
+    assert len(at) == 8
+    step = round(bit * 64) / 64
+    out = dict(char=char, bit_clocks=step, times=times, edges_at_bit=at)
+    for key, source in (("fine", FW("uart_tx")), ("grid", FW("uart_tx").replace(" fineout", ""))):
+        await v.stop(0, 1)
+        await v.load(1, assemble(EDGES))
+        await v.load(0, assemble(source, BIT=bit))
+        await v.start(1, 0)
+        rows = []
+        for _ in range(times):
+            await v.send(0, ord(char))
+            raw = await v.recv(1, 4)
+            await v.set_flags(on=8)
+            raw += await v.recv(1, 4)
+            await v.set_flags(off=8)
+            rows.append([((x - raw[0]) & 0x3FFFFF) / 64 for x in raw])
+        await on_time(v)
+        out[key + "_clocks"] = rows
+        err = [(t - b * step) * CLK for r in rows for t, b in zip(r, at)]
+        note(f"a UART character with {step:.3f} clocks per bit, {key}: edges {min(err):+.2f} to {max(err):+.2f} ns from their places")
+    return out
 
 
 async def tones(link, period=12.629):
@@ -109,7 +159,7 @@ async def sensor(link, half=30, n=496):
 async def main():
     link = JtagLink()
     link.connect()
-    res = dict(date=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), clock_ns=CLK, tones=await tones(link), part=await part(link), sensor=await sensor(link))
+    res = dict(date=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), clock_ns=CLK, frame=await frame(link), tones=await tones(link), part=await part(link), sensor=await sensor(link))
     if len(sys.argv) > 1:
         with open(sys.argv[1], "w") as f:
             json.dump(res, f)

@@ -58,7 +58,7 @@ def run(name, seed, board, lazy=0, keep=None):
     finally:
         if hasattr(b, "link"):
             b.close()
-    return dict(name=name, ok=ok, why=why, words=b.words, notes=b.said, seconds=round(time.time() - t, 1), checks=b.checks)
+    return dict(name=name, ok=ok, why=why, words=b.words, notes=b.said, squeeze=b.K, seconds=round(time.time() - t, 1), checks=b.checks)
 
 
 def about(a):
