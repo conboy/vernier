@@ -1003,3 +1003,61 @@ async def sdcard_sd(b):
     show += [f"{a}cmd{i}" for a in ("", "a") for i in range(64)]
     await b.reads(pins, show="sdcard_sd=" + ":".join(show), want=want, unit=10)
     await b.reads(pins, show="sdcard_sd=bits", want=bits, unit=10)
+
+
+@protocol
+async def avr_pdi(b):
+    """AVR PDI at 2.5 MHz: control registers, key, direct, pointer and block accesses, with a device on the other engine"""
+    r = b.rng.randrange
+    await b.load(0, "heldout/pdi")
+    await b.load(1, "heldout/pdi_device")
+    ram, regs, ptr = bytearray(b.bytes(256)), bytearray(16), bytearray(4)
+    nvm = bytes.fromhex("ff88d8cd45ab8912")
+    await b.v.data(1, 240, *pack(bytes(28) + bytes(4) + nvm + bytes([128, 64, 32, 16, 8, 4, 2, 0])))
+    await b.v.data(1, 256, *pack(ram))
+    await b.start(1, 0)
+    await b.record()
+    want = []
+    le = lambda x: f"0x{int.from_bytes(x, 'little'):0{2 * len(x)}x}"
+
+    async def do(says, send, back=0, answer=b""):
+        """One or more instructions, the answer of the last one, and what sigrok should make of them."""
+        await b.v.data(0, 256, *pack(send))
+        await b.send(0, back, len(send))
+        assert await b.recv(0, 1) == [0], (says, "part of the answer is missing")
+        if back:
+            got = b"".join(x.to_bytes(4, "little") for x in await mem(b, 0, (len(send) + back + 3) // 4))
+            assert got[len(send):len(send) + back] == bytes(answer), (says, got[len(send):], answer)
+        want.extend(says)
+
+    def name(reg):
+        return {0: "status", 1: "reset", 2: "ctrl"}.get(reg, f"r{reg}")
+
+    regs[1], regs[2] = 0x59, 4
+    await do(["STCS reset 0x59", "STCS ctrl 0x04"], bytes([0xc1, 0x59, 0xc2, 4]))
+    await do([f"LDCS {name(1)} 0x59"], [0x81], 1, [0x59])
+    await do(["LDCS status 0x00"], [0x80], 1, [0])
+    await do([f"KEY {le(nvm)}"], b"\xe0" + nvm)
+    await do(["LDCS status 0x02"], [0x80], 1, [2])
+    for n in range(1, 5):                               # all widths of address and data, there and back
+        a, d = bytes([r(256 - n), *b.bytes(3)]), bytes(b.bytes(n))
+        ram[a[0]:a[0] + n] = d
+        a = a[:n]
+        await do([f"STS {le(a)} {le(d)}"], bytes([0x40 | (n - 1) << 2 | (n - 1)]) + a + d)
+        await do([f"LDS {le(a)} {le(d)}"], bytes([0x00 | (n - 1) << 2 | (n - 1)]) + a, n, d)
+    for n, items in ((1, 40), (2, 16), (4, 8)):          # blocks: written, read back
+        p = bytes([r(256 - n * items), *b.bytes(3)])
+        d = bytes(b.bytes(n * items))
+        ram[p[0]:p[0] + len(d)] = d
+        each = [le(d[i:i + n]) for i in range(0, len(d), n)]
+        head = [f"ST ptr {le(p)}", f"REPEAT 0x{items - 1:02x}"]
+        code = b"\x6b" + p + bytes([0xa0, items - 1])
+        await do([*head, " ".join(["ST *(ptr++)", *each])], code + bytes([0x64 | (n - 1)]) + d)
+        end = bytes([p[0] + len(d) & 255, *p[1:]])
+        await do([f"LD ptr {le(end)}"], b"\x2b", 4, end)
+        await do([*head, " ".join(["LD *(ptr++)", *each])], code + bytes([0x24 | (n - 1)]), len(d), d)
+        await do([f"LD *(ptr) 0x{ram[end[0]]:02x}"], b"\x20", 1, [ram[end[0]]])
+    await b.wait(20e-6)
+    whole = b"".join(x.to_bytes(4, "little") for x in await mem(b, 1, 64))
+    assert whole == bytes(ram), "the device's memory"
+    await b.reads("avr_pdi:reset=uio1:data=uio0", show="avr_pdi=cmd-data:parity-err:stop-err:break", want=want, unit=10)
