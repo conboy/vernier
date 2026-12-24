@@ -14,6 +14,7 @@ import hashlib
 import os
 import random
 import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,7 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "../src")
+MEMORY = 1500 << 20                         # bytes for each process
 PROPS = "read_verilog -formal -DFORMAL -DVN_PROPS "
 #   file, its modules (the first is the top), [(how to read it, other files, induction?, depth)]
 CHECKS = {
@@ -107,9 +109,13 @@ def in_reset(s, i):
     return a >= 0 and s.find("end else begin", a) > i
 
 
+def cap():
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))       # a stalled solver would take all there is
+
+
 def run(cmd, cwd, limit):
     try:
-        return subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=limit)
+        return subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=limit, preexec_fn=cap)
     except subprocess.TimeoutExpired:
         return None
 
@@ -131,8 +137,9 @@ def judge(module, text, limit=600):
             for args in ([["-t", str(depth)]] + ([["-i", "-t", str(depth)]] if induction else [])):
                 for solver, t in (("boolector", limit / 4), ("yices", limit)):      # what stalls one is easy for the other
                     r = run(["yosys-smtbmc", "-s", solver, "--presat", "--noprogress", *args, "d.smt2"], d, t)
-                    if r is not None:
+                    if r is not None and "Status:" in r.stdout:            # neither out of time nor out of memory
                         break
+                    r = None
                 if r is None:
                     return "timeout"
                 if r.returncode:
