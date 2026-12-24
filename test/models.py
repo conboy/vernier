@@ -375,6 +375,10 @@ async def ps2_listen(dut, clk, data, out, log):
 async def ps2_send(clk, data, value, q=20):
     bits = [0] + [value >> i & 1 for i in range(8)]
     bits += [1 - sum(bits) % 2, 1]
+    high = 0
+    while high < 50:                    # the host holds the clock low while it is busy
+        await Timer(1, "us")
+        high = high + 1 if clk.v else 0
     for b in bits:
         data.pull(b)
         await Timer(q, "us")

@@ -7,7 +7,7 @@
     ctl w8 lsb
     ldi p0, 6 * US
     ldi p1, 60 * US
-    ldi p2, 480 * US
+    ldi p2, 500 * US
     at now oe0=1
 next:
     pull block sync
@@ -28,7 +28,7 @@ bit:
 reset:
     sync
     at +4 o0=0
-    at +p2 o0=1              ; 480 us low
+    at +p2 o0=1              ; 500 us low (at least 480)
     at +p1
     at +p0 in                ; presence at 66 us
     at +p2

@@ -12,3 +12,11 @@ endmodule
 module BSCANE2 #(parameter JTAG_CHAIN=1) (output reg TCK, TDI, SEL, CAPTURE, SHIFT, output UPDATE, DRCK, RESET, RUNTEST, TMS, input TDO);
   initial begin TCK=0; TDI=0; SEL=0; CAPTURE=0; SHIFT=0; end
 endmodule
+module IOBUF (input I, input T, output O, inout IO);
+  assign IO = T ? 1'bz : I;
+  assign O = IO !== 1'b0;                     // pulled up
+endmodule
+module FDRE #(parameter INIT=1'b0) (input C, CE, R, D, output reg Q);
+  initial Q = INIT;
+  always @(posedge C) if (R) Q <= 1'b0; else if (CE) Q <= D;
+endmodule

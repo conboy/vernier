@@ -28,6 +28,8 @@ module top (
   wire [14:0] ctl;                  // [0] run (0 holds the chip in reset), [1] connect the sensor,
   wire        imu_on = ctl[1];      // [2] SPI transactions go to the logic analyser
   wire        to_la  = ctl[2];
+  wire        loop   = ctl[3];      // [3] uo0-4 come back in on ui0-4: wires beyond the eight bidirectional ones
+  wire [7:0]  down   = ctl[11:4];   // [11:4] pads that are pulled down, not up, when nobody drives
   reg  [63:0] stat;
   wire [7:0]  uo;
   jtag_spi u_js (.tck(tck), .tdi(tdi), .sel(sel), .capture(cap), .shift(sh), .tdo(tdo),
@@ -48,9 +50,9 @@ module top (
 
   // ---- the chip and its pads --------------------------------------------------
   wire [7:0] uio_out, uio_oe, outside;
-  wire [7:0] pad = (uio_out | ~uio_oe) & outside;       // pulled up when nobody drives
+  wire [7:0] pad = (uio_oe & uio_out | ~uio_oe & ~down) & outside;
   wire       ff_q;
-  wire [4:0] ui  = {1'b1, ff_q, 1'b1, imu_sdo_m | ~imu_on, imu_sdo_ag | ~imu_on};
+  wire [4:0] ui  = loop ? uo[4:0] : {1'b1, ff_q, 1'b1, imu_sdo_m | ~imu_on, imu_sdo_ag | ~imu_on};
   tt_um_conboy_vernier u_chip (
       .ui_in({mosi, cs_n | to_la, sck, ui}), .uo_out(uo), .uio_in(pad), .uio_out(uio_out), .uio_oe(uio_oe),
       .ena(1'b1), .clk(clk), .rst_n(rs[2]));

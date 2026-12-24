@@ -87,8 +87,10 @@ class Analyser:
         self.link.control(1 | self.link.board)
         return r
 
-    async def start(self):
-        await self._to(4, self.port.write, 0x4000, 0)
+    async def start(self, slow=0):
+        """Begin a record, 2^slow clocks per step.  16384 changes, or idle stretches of 65535 steps, fit."""
+        self.step = 1 << slow
+        await self._to(4, self.port.write, 0x4000, slow)
 
     async def events(self):
         """[(clock, levels)], from the start or the oldest of 16384 changes on"""
@@ -100,7 +102,7 @@ class Analyser:
             return out
         t, ev = 0, []
         for w in await self._to(4, get):
-            t += w >> 16
+            t += (w >> 16) * self.step
             ev.append((t, w & 0xFFFF))
         return ev
 

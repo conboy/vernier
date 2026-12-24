@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: Apache-2.0
+"""One chip with its two engines on a shared set of pads, and a record of what the pads did.
+
+The chip is either the RTL in Verilator (simlink.py) or the same RTL in the FPGA (../fpga); a
+protocol in protocols.py cannot tell which.  `sigrok` hands the record to a protocol decoder
+that nobody here wrote and returns what it read."""
+import asyncio
+import os
+import random
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "../sw"), os.path.join(HERE, "../fpga")]
+from vernier.asm import assemble
+from vernier.host import Vernier
+from vernier.wave import PADS, write_vcd, sigrok
+
+BUILD = os.path.join(HERE, "build")
+
+
+class Bench:
+    CLK = 60e6
+
+    def __init__(self, name, seed):
+        self.name, self.rng = name, random.Random(f"{name} {seed}")
+        self.words, self.said = {}, []
+        os.makedirs(BUILD, exist_ok=True)
+
+    # --- the chip
+    async def load(self, e, fw, pins={}, **defs):
+        """Assemble fw/<fw>.vs, load it into engine e and count its instructions."""
+        with open(os.path.join(HERE, "../fw", fw + ".vs")) as f:
+            prog = assemble(f.read(), pins, **defs)
+        self.words[fw] = len(prog.words)
+        await self.v.load(e, prog)
+
+    async def pads(self, down=(), loop=False):
+        """uio pads with a pull-down (the others have pull-ups); `loop` wires uo0-4 to ui0-4."""
+        self.wires(sum(1 << PADS.index(p) for p in down), loop)
+
+    async def start(self, *engines):
+        await self.v.start(*engines)
+
+    async def send(self, e, *words):
+        await self.v.send(e, *words)
+
+    async def recv(self, e, n=1, seconds=0.02):
+        """n words that engine e pushed; waits up to `seconds` for each."""
+        out = []
+        while len(out) < n:
+            end = self.now() + seconds
+            while not (k := (await self.v.status(e)).rx):
+                if self.now() > end:
+                    raise TimeoutError(f"engine {e}: {len(out)} of {n} words: {out}, {await self.v.status(e)}")
+                await self.wait(seconds / 200)
+            for _ in range(min(k, n - len(out))):
+                out.append(await self.v.read(0x10 * (e + 1) + 3))
+        return out
+
+    async def idle(self, e, seconds=0.02):
+        """Until engine e has taken every queued word."""
+        end = self.now() + seconds
+        while (await self.v.status(e)).tx:
+            assert self.now() < end, f"engine {e} does not take its words: {await self.v.status(e)}"
+            await self.wait(seconds / 200)
+
+    async def on_time(self):
+        """No engine that ran has missed a deadline or lost a word."""
+        for e in range(2):
+            s = await self.v.status(e)
+            assert not s.late and not s.overflow, (e, s)
+
+    def bytes(self, n):
+        return [self.rng.randrange(256) for _ in range(n)]
+
+    def note(self, s):
+        self.said.append(s)
+
+    # --- the judge
+    async def sigrok(self, *stack, show, trigger=None):
+        """What a stack of sigrok decoders reads on the pads since record(): the texts of `show`.
+        With `trigger` the capture begins at the first change of that pad."""
+        ev = await self.events()
+        if trigger:
+            k = PADS.index(trigger)
+            i = next(i for i in range(1, len(ev)) if (ev[i][1] ^ ev[i - 1][1]) >> k & 1)
+            ev = [(ev[i][0] - 20, ev[i - 1][1])] + ev[i:]
+        span = ev[-1][0] - ev[0][0]
+        unit = next(u for u in (1, 10, 100, 1000, 10000) if span / u < 5e7)          # ns per step
+        path = os.path.join(BUILD, f"{self.name}-{self.kind}.vcd")
+        write_vcd(path, [(round((t - ev[0][0]) / unit), s) for t, s in ev], unit=f"{unit} ns" if unit < 1000 else f"{unit // 1000} us")
+        return [text for _, text in sigrok(path, *stack, show=show)]
+
+    async def reads(self, *stack, show, want, trigger=None):
+        """sigrok must read exactly `want`."""
+        got = await self.sigrok(*stack, show=show, trigger=trigger)
+        assert got == list(want), f"sigrok ({' '.join(stack)}) reads {got}, not {list(want)}"
+
+
+class SimBench(Bench):
+    kind = "sim"
+    CAL = (40.0, 38.91, 40.0, 39.0)               # what calibrate() finds in this simulation
+
+    async def open(self):
+        from simlink import SimLink
+        self.link = SimLink(os.path.join(BUILD, f"{self.name}-sim.log"))
+        self.v = Vernier(self.link)
+        for e in range(2):
+            await self.v.set_cal(e, *self.CAL)
+        self.t0 = 0
+        return self
+
+    def now(self):
+        return int(self.link.cmd("l")) * 1e-12
+
+    async def wait(self, seconds):
+        await self.link.wait(seconds * 1e9)
+
+    def wires(self, down, loop):
+        self.link.drive(down=down, loop=loop)
+
+    async def record(self, slow=0):
+        self.t0 = self.now() * 1e9
+
+    async def events(self):
+        ev = [(t / 1000, s) for t, s in self.link.events()]
+        k = max(i for i, (t, _) in enumerate(ev) if t <= self.t0 or i == 0)
+        return [(self.t0, ev[k][1])] + ev[k + 1:]
+
+    def close(self):
+        self.link.close()
+
+
+class BoardBench(Bench):
+    kind = "board"
+    CAL = {}
+
+    async def open(self):
+        from link import JtagLink
+        import hw_test
+        self.link = JtagLink()
+        self.link.connect()
+        self.v = await hw_test.reset(self.link)      # calibrates once, then loads what it found
+        self.la = hw_test.Analyser(self.link)
+        return self
+
+    def now(self):
+        return time.time()
+
+    async def wait(self, seconds):
+        time.sleep(seconds)
+
+    def wires(self, down, loop):
+        self.link.board = down << 4 | loop << 3
+        self.link.control(1 | self.link.board)
+
+    async def record(self, slow=0):
+        await self.la.start(slow)
+
+    async def events(self):
+        ev = [(t * 1e9 / self.CLK, s) for t, s in await self.la.events()]
+        assert len(ev) < 16384, "the logic analyser is full"
+        return ev
+
+    def close(self):
+        self.link.control(0)
+
+
+class Board:
+    """The FPGA: loads a bitstream into volatile memory and keeps OpenOCD running meanwhile."""
+    SUDO = os.environ.get("SUDO", "sudo -n").split()
+
+    def __init__(self, bit):
+        fpga = os.path.join(HERE, "../fpga")
+        for p in ("openocd", "openFPGALoader"):
+            assert subprocess.run(["pgrep", "-x", p], stdout=subprocess.DEVNULL).returncode, f"{p} is running: somebody else has the board"
+        which = lambda p: subprocess.run(["which", p], capture_output=True, text=True, check=True).stdout.strip()
+        subprocess.run(self.SUDO + [which("openFPGALoader"), "-c", "ft2232", "--index-chain", "1", "-m", bit], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.p = subprocess.Popen(self.SUDO + [which("openocd"), "-f", os.path.join(fpga, "openocd.cfg")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1.5)
+
+    def close(self):
+        from link import JtagLink
+        JtagLink().s.sendall(b"shutdown\x1a")
+        self.p.wait()

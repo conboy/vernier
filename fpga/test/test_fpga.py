@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from link import JtagLink
 from vernier.host import Vernier
 from vernier.asm import assemble
+from hw_test import Analyser
 
 HALF = 100
 
@@ -85,3 +86,43 @@ async def through_jtag(dut):
     for i in range(0, 7, 2):
         await v.send(0, *d[i:i + 2]); got += await v.recv(1, len(d[i:i + 2]))
     assert got == d, got
+
+    # the logic analyser, at full resolution and with 2^3 clocks per step; pads uo0-4 looped back to ui0-4
+    class Link:
+        board = 8
+        xfer = staticmethod(l.xfer)
+        def control(self, c): self.c = c
+    link = Link()
+
+    async def xfer(data, plain=l.xfer):
+        await l.ascan(0x8000 | link.c)
+        return await plain(data)
+    link.c, link.xfer = 1 | 8, xfer
+    v = Vernier(link)
+    await v.stop(0, 1)
+    prog = """
+        .pin o0 = uo0
+        .pin o1 = uio3
+        .pin i0 = ui0
+        ldi c, 9
+        sync +20
+        at +0 oe0=1 oe1=1
+        at +40 o0=0
+    a:  at +40 o0=1
+        wait i0 high
+        at +0 o1=0
+        at +40 o0=0
+        wait i0 low
+        at +0 o1=1 loop a
+        halt
+    """
+    for slow in (0, 3):
+        a = Analyser(link)
+        await a.start(slow)
+        await v.load(0, assemble(prog))
+        await v.start(0)
+        await Timer(20, "us")
+        ev = await a.events()
+        up = [t for (t, s), (_, r) in zip(ev[1:], ev) if s & ~r & 1 << 3]
+        dut._log.info(f"analyser, 2^{slow} clocks per step: {len(ev)} changes, uio3 rises at {up}")
+        assert len(up) == 10 and all(abs(b - a - 80) <= 1 << slow for a, b in zip(up, up[1:])), up

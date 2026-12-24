@@ -48,9 +48,10 @@ class SimLink:
     def reset(self):
         self.cmd("r")
 
-    def drive(self, oe=0, level=0xFF, ui=0x1F):
-        """The outside world pulls: which uio pads, to what level; ui0-4."""
-        self.cmd(f"d {oe:x} {level:x} {ui:x}")
+    def drive(self, oe=0, level=0xFF, ui=0x1F, down=0, loop=0):
+        """The outside world: which uio pads it drives and to what level; ui0-4; which uio pads
+        have a pull-down instead of a pull-up; whether uo0-4 come back in on ui0-4."""
+        self.cmd(f"d {oe:x} {level:x} {ui:x} {down:x} {int(loop)}")
 
     def events(self):
         """[(time in ps, levels of uio0-7, uo0-5, ui0-1)]"""

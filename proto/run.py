@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Runs the protocols of protocols.py on the chip, and has sigrok read back what it did.
+
+    python3 proto/run.py [name ...]                          the RTL in Verilator
+    python3 proto/run.py --board fpga/build/s1.bit [name ...]    the FPGA (loads the bitstream first)
+
+Needs sigrok-cli (or VN_SIGROK, see sw/vernier/wave.py) and Verilator 5."""
+import argparse
+import asyncio
+import concurrent.futures as cf
+import json
+import os
+import sys
+import time
+import traceback
+
+import bench
+from protocols import PROTOCOLS
+
+
+def run(name, seed, board):
+    f = PROTOCOLS[name]
+    b = (bench.BoardBench if board else bench.SimBench)(name, seed)
+    t = time.time()
+
+    async def go():
+        await b.open()
+        await f(b)
+        await b.on_time()
+    try:
+        asyncio.run(go())
+        ok, why = True, ""
+    except Exception as e:
+        ok, why = False, "".join(traceback.format_exception(e)[-3:])
+    finally:
+        if hasattr(b, "link"):
+            b.close()
+    return dict(name=name, ok=ok, why=why, words=b.words, notes=b.said, seconds=round(time.time() - t, 1))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("names", nargs="*")
+    ap.add_argument("--board", metavar="BITSTREAM")
+    ap.add_argument("--seed", default="1", help="random payloads depend on it")
+    ap.add_argument("-j", type=int, default=os.cpu_count() // 2)
+    ap.add_argument("--json", help="write the results there")
+    a = ap.parse_args()
+    names = a.names or list(PROTOCOLS)
+    if a.board:
+        board = bench.Board(a.board)
+        try:
+            res = [show(run(n, a.seed, True)) for n in names]
+        finally:
+            board.close()
+    else:
+        import simlink
+        simlink.build()
+        with cf.ProcessPoolExecutor(a.j) as ex:
+            res = [show(r) for r in ex.map(run, names, [a.seed] * len(names), [False] * len(names))]
+    if a.json:
+        json.dump(res, open(a.json, "w"), indent=1)
+    bad = [r["name"] for r in res if not r["ok"]]
+    print(f"{len(res) - len(bad)} of {len(res)} protocols pass" + (": not " + ", ".join(bad) if bad else ""))
+    return bool(bad)
+
+
+def show(r):
+    w = ", ".join(f"{k} {n}" for k, n in r["words"].items())
+    print(f"{'pass' if r['ok'] else 'FAIL'}  {r['name']:12} {r['seconds']:5.1f} s   words: {w}")
+    for n in r["notes"]:
+        print("          ", n)
+    if not r["ok"]:
+        print("          ", r["why"].strip().replace("\n", "\n           "))
+    sys.stdout.flush()
+    return r
+
+
+if __name__ == "__main__":
+    sys.exit(main())
