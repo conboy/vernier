@@ -9,6 +9,7 @@ import gzip
 import hashlib
 import os
 import random
+import socket
 import subprocess
 import sys
 import time
@@ -224,8 +225,8 @@ class Board:
 
     def __init__(self, bit):
         fpga = os.path.join(HERE, "../fpga")
-        for p in ("openocd", "openFPGALoader"):
-            assert subprocess.run(["pgrep", "-x", p], stdout=subprocess.DEVNULL).returncode, f"{p} is running: somebody else has the board"
+        with socket.socket() as s:                      # not by process name: the OSS CAD Suite's tools run under another one
+            assert s.connect_ex(("localhost", 6666)), "an OpenOCD is running: somebody else has the board"
         which = lambda p: subprocess.run(["which", p], capture_output=True, text=True, check=True).stdout.strip()
         subprocess.run(self.SUDO + [which("openFPGALoader"), "-c", "ft2232", "--index-chain", "1", "-m", bit], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.p = subprocess.Popen(self.SUDO + [which("openocd"), "-f", os.path.join(fpga, "openocd.cfg")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
