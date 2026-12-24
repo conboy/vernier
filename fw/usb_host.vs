@@ -38,9 +38,7 @@ packet:
     ctl w32 lsb nrzi stuff diff autopull feed
     at +p2 o0=1 o1=0
     at +2 oe0=1 oe1=1
-tx:
-    at +p0 out loop tx
-    call eop
+    call tx
     jeq 0x80/0x80 packet     ; its first word is in OSR already: a token fills its 32 bits
     ctl w8 lsb
     ctl w8 lsb nrzi stuff on_in finein usb
@@ -93,9 +91,7 @@ end:
     ldi c, 15
     at +p2 o0=1 o1=0
     at +2 oe0=1 oe1=1
-hs:
-    at +p0 out loop hs
-    call eop
+    call tx
     push x
     jmp done
 damaged:
@@ -109,6 +105,10 @@ late:
     push x
     jmp done
 
+tx:                          ; the packet in OSR, then the end of packet
+    at +p0 out loop tx
+    jmp !due eop
+    at +p0 out               ; a packet that ends in six ones has a stuff bit after the last
 eop:
     at +p0 o0=0 o1=0
     at +p0

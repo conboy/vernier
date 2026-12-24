@@ -989,8 +989,9 @@ async def sdcard_sd(b):
             line(0x3f, *x)
             want += ["Transmission: card", "Reserved", "Argument", "R2"]
         elif reply == "R3":
-            assert await b.recv(0, 3) == [0x3f, back, 0]
-            line(0x3f, *back.to_bytes(4, "big"), 0xff)
+            head = bytes([0x3f]) + back.to_bytes(4, "big")      # seven ones in the place of the CRC,
+            assert await b.recv(0, 3) == [0x3f, back, int(crc7(head) == 0x7f)]  # once in 128 it is the right one
+            line(*head, 0xff)
             want += ["Reply: R3", "Transmission: card", "Reserved", "Argument", "Reserved"]
         elif reply:
             assert await b.recv(0, 3) == [i, back, 1]

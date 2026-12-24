@@ -127,8 +127,10 @@ shake:                       ; send the 16 bits in OSR, five bit times after SE0
     ldi c, 15
     at +p2 o0=1 o1=0
     at +2 oe0=1 oe1=1
-hs:
-    at +p0 out loop hs
+tx:                          ; the packet in OSR, then the end of packet
+    at +p0 out loop tx
+    jmp !due tail
+    at +p0 out               ; a packet that ends in six ones has a stuff bit after the last
 tail:
     at +p0 o0=0 o1=0
     at +p0
@@ -149,9 +151,7 @@ ready:
     pull
     at +p2 o0=1 o1=0
     at +2 oe0=1 oe1=1
-tx:
-    at +p0 out loop tx
-    call tail
+    call tx
     ctl w8 lsb
     ctl w8 lsb nrzi stuff on_in finein usb
     ldi isr, 0

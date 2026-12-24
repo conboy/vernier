@@ -31,7 +31,7 @@ explains the hardware.
 The host is an SPI controller, mode 0, up to 10 MHz at a clock of 60 MHz. On the demo board this is the
 microcontroller.
 
-| Pin | |
+| Pin | Signal |
 |---|---|
 | `ui[5]`, `ui[6]`, `ui[7]` | SCK, CS_N, MOSI |
 | `uo[7]` | MISO |
@@ -58,7 +58,8 @@ the same pad. `sw/vernier/host.py` does the transfers. It wants an object `link`
     async def hello(link):
         v = Vernier(link)
         await v.load(0, program("uart_tx", BIT=60e6 / 115200))
-        await v.load(1, program("uart_rx", BIT=60e6 / 115200, pins={"uio1": "uio0"}))
+        await v.load(1, program("uart_rx", BIT=60e6 / 115200,
+                            pins={"uio1": "uio0"}))
         await v.start(0, 1)
         await v.send(0, *b"Hi!")
         print(bytes(await v.recv(1, 3)))

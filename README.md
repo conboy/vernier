@@ -69,7 +69,8 @@ exactly what was sent: nothing missing, nothing extra.
 This is where it ended, not how it began:
 
 * **The first run on the FPGA passed 38 of the 45.** Six failures were errors in the test scripts, one was in
-  the firmware. A later run found a race in one more program. Nothing that was frozen has changed.
+  the firmware. Later runs with a slow host and with other random data found two more errors in firmware: a
+  race in `pwm`, and a stuff bit missing at the end of some USB packets. Nothing that was frozen has changed.
 * **Six of the twelve random-protocol programs** worked at the first try, the others after debugging.
 * **Writing the firmware exposed four errors in the frozen manual.**
 * Three of the 45 were not quite unknown. LPC and parallel buses were in mind when the four-bit mode was added,
@@ -91,7 +92,7 @@ not show. The records are in the repository, so anyone can put them before sigro
   sheet promises 5 to 50 ns. The two engines can also move a flip-flop's clock against its data in steps of
   1/64 clock and find the instant from which it takes the new value.
 * **Clock recovery on timestamps.** Every input edge can nudge the deadlines by a part of its phase error.
-  That is how a full-speed USB device runs in 125 instructions, at 5 clocks per bit.
+  That is how a full-speed USB device runs in 126 instructions, at 5 clocks per bit.
 * **The chip measures itself**: its delay lines, its pads, and its own output edges.
 
 ## The chip

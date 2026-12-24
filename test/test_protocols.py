@@ -191,12 +191,12 @@ async def usb_enumerate(dut, bit, ppm):
     await Timer(1, "us")
     await Timer(5, "us")
     ack, nak = h.PID["ACK"], h.PID["NAK"]
-    desc = bytes.fromhex("12010002ffffff08")
-    setup_pkt = bytes.fromhex("8006000100001200")
 
     async def event():
         return (await v.recv(0))[0]
-    for addr in (0, 0x55):
+    # the second pair's packets end in six ones: a stuff bit between the CRC and the end of packet
+    for addr, setup_pkt, desc in ((0, "8006000100001200", "12010002ffffff08"), (0x55, "0005190000000000", "12010002ffc8ff08")):
+        setup_pkt, desc = bytes.fromhex(setup_pkt), bytes.fromhex(desc)
         assert await h.out("SETUP", addr, setup_pkt, 0, bad=True) is None, "damaged data must not be acknowledged"
         assert await h.out("SETUP", addr + 1, setup_pkt, 0) is None, "another device's address"
         for _ in range(2 + 1):

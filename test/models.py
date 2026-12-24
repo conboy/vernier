@@ -652,6 +652,7 @@ class UsbHost:
                     t = now()
             s = self.state()
             if s == "0":
+                assert ones != 6, "no stuff bit before the end of packet"
                 break
             assert s in "JK", "illegal line state"
             b = int(s == last)

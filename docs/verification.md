@@ -232,6 +232,7 @@ The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as de
 | `uart_rx` needs 16 clocks per bit, not 15: at half of all phases of the start edge the first sample came late | the FPGA, after a change of placement. The earlier measurement had seen one phase only |
 | Autopull race at the start of S/PDIF; Ethernet transmitter that polled too slowly; CAN receiver that took the ACK slot for a start of frame; wrong start value of a reflected CRC | protocol models |
 | `aud` relied on a fast host, `pwm` had a race between two words | the FPGA |
+| USB host and device left out the stuff bit when a packet ended in six ones, as one in 128 does | other random data |
 | Two of the twelve programs for random protocols after the freeze, four before it | the generator's own encoder and decoder |
 
 ### In the tests
@@ -240,7 +241,7 @@ The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as de
 |---|---|
 | Three holes in the proofs | planted faults |
 | SWD turnaround, CAN bit timing, USB host transitions in our models | disagreement with the design, settled by the specifications |
-| Eleven errors in the scripts of the held-out test | the FPGA, and other random data |
+| Twelve errors in the scripts of the held-out test | the FPGA, and other random data |
 | Five protocols failed with an older Verilator: the simulation wrapper depended on how a simulator treats time zero | a run of the CI job in a clean container |
 
 ## What has not been checked

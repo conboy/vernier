@@ -219,7 +219,7 @@ async def can(b):
 @protocol
 async def usb(b):
     """USB 1.1, full and low speed: a host asks a device for its descriptor and gives it an address"""
-    from vernier.usb import answer, patch_address, queue_in, transaction
+    from vernier.usb import answer, crc16, patch_address, queue_in, transaction
     for speed, bit in ("full", 5), ("low", 40):
         ls = {"uio0": "uio1", "uio1": "uio0"} if bit == 40 else {}
         dev = await b.load(0, "usb_device", ls, BIT=bit)
@@ -239,9 +239,11 @@ async def usb(b):
             n = (await b.v.status(1)).rx
             return answer(await b.recv(1, n)) if n else None
         await b.record()
-        desc = bytes([18, 1, 0x10, 1, 0xFF, *b.bytes(2), 8])
-        addr = b.rng.randrange(1, 128)
+        desc, addr = bytes(8), 25
         get, put = bytes.fromhex("8006000100000800"), bytes([0, 5, addr, 0, 0, 0, 0, 0])
+        while crc16(desc) >> 9 != 0x7E:                 # one packet each way ends in six ones: then a stuff bit
+            desc = bytes([18, 1, 0x10, 1, 0xFF, *b.bytes(2), 8])    # comes before the end of packet, too
+        assert crc16(put) >> 9 == 0x7E
         assert await do() is None and await b.recv(0) == [0x30000], "bus reset"
 
         async def setup(a, request):

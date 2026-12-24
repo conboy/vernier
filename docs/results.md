@@ -55,13 +55,87 @@ What ran:
   pair, the engine missed a deadline, and its `late` flag said so. `run.py --lazy US` now plays a slow
   host in simulation. With pauses of up to 400 µs between any two words everything passes but `ws2812`,
   whose pixels take any pause over 50 µs for the end of the picture. There the host has to keep up.
-* **Other random data found five more errors, all in the scripts**: values that the decoder or the
-  protocol does not allow (`em4305`, `swim`, `can`), a decoder's habit described wrongly (`ir_rc6`), and a
-  full analyser once more (`avr_pdi`).
+* **Other random data found a gap in the firmware of `usb`.** One packet in 128 ends in six ones. USB wants
+  a stuff bit even there, before the end of packet, and our host and device left it out. The test now has
+  such a packet in each direction, every time.
+* **It also found six more errors in the scripts**: values that the decoder or the protocol does not allow
+  (`em4305`, `swim`, `can`), a decoder's habit described wrongly (`ir_rc6`), a full analyser once more
+  (`avr_pdi`), and seven ones in the place of a CRC, which are the right CRC once in 128 (`sdcard_sd`).
 * **The frozen manual has four errors** ([below](#errors-in-the-frozen-manual)). We found them while
   writing the firmware. No bug of the design or the assembler came up.
 
 Nothing that is frozen was changed.
+
+## One of them, from start to end
+
+DMX512 is the bus of stage lights. A packet is a break of at least 92 µs, a mark of at least 12 µs and up to 513
+slots at 250 kbit/s, each a start bit, eight data bits and two stop bits. This is the whole program
+([`fw/heldout/dmx512.vs`](../fw/heldout/dmx512.vs)):
+
+```
+; DMX512-A transmitter: 250 kbit/s, 8 data bits, 2 stop bits, 1 us of mark between slots.
+; Slots, start code first, as bytes in this engine's memory from byte address 1024 on.
+; Queue the number of slots to send a packet: break, mark, slots.
+.def BIT = 240
+.pin o0 = uio0
+    ctl w32 lsb
+    ldi p0, BIT
+    ldi p1, 25 * BIT         ; 100 us of break (at least 92)
+    ldi p2, 3 * BIT          ; and 16 us of mark (at least 12), with the bit time before a slot
+    at now oe0=1
+next:
+    pull block
+    mov c, osr
+    sub c, 1
+    mov y, osr               ; four slots per word
+    add y, 3
+    shr y
+    shr y
+    ldi x, 1024
+    ctl w32 lsb feed
+    pull block
+    ctl w32 lsb feed autopull
+    sync
+    at +4 o0=0
+    at +p1 o0=1
+    at +p2
+slot:
+    at +p0 o0=0
+    at +p0 out
+    at +p0 out
+    at +p0 out
+    at +p0 out
+    at +p0 out
+    at +p0 out
+    at +p0 out
+    at +p0 out
+    at +p0 o0=1
+    at +p0
+    at +p0/4 loop slot
+    ctl w32 lsb
+    jmp next
+```
+
+`feed` and `autopull` fetch the slots from memory; the program only says when each bit goes out. And this is the
+whole test ([`proto/heldout.py`](../proto/heldout.py)). `want` is what sigrok's decoder must say, in its own words,
+about 513 slots of random data:
+
+```python
+@protocol
+async def dmx512(b):
+    """DMX512-A: a full universe of 512 channels, 250 kbit/s"""
+    d = [0] + b.bytes(512)
+    await b.load(0, "heldout/dmx512")
+    await b.v.data(0, 256, *pack(d))
+    await b.start(0)
+    await b.record()
+    await b.send(0, len(d))
+    await b.wait(24.5e-3)
+    want = ["Break"]
+    for i, x in enumerate(d):
+        want += [f"Channel {i}" if i else "Start code", f"{x} / 0x{x:x}"]
+    await b.reads("dmx512:dmx=uio0", show="dmx512=break:startcode:channel:data:error", want=want, unit=100, trigger="uio0")
+```
 
 ## The 45 held-out protocols
 
