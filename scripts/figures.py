@@ -4,9 +4,12 @@
 
 character, subclock   results/fpga/measure.json, taken on the board by fpga/measure.py
 linearity             results/layout/linearity_*.json, from the final layout by scripts/line_linearity.py
+gallery               proto/results/board.json and its records of the FPGA's pads
 blocks, lines         no data: the block diagram, and how the delay lines work"""
+import gzip
 import json
 import os
+import re
 from html import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -318,6 +321,82 @@ def lines():
     s.save("lines.svg")
 
 
+def record(path):
+    """A VCD of the pads: {wire: [(time in ns, level), ...]}, changes only."""
+    names, out, t, unit = {}, {}, 0, 1.0
+    with gzip.open(path, "rt") as f:
+        for l in f:
+            if l[0] == "#":
+                t = int(l[1:]) * unit
+            elif l[0] in "01":
+                w = out[names[l[1:].strip()]]
+                if not w or w[-1][1] != int(l[0]):
+                    w.append((t, int(l[0])))
+            elif l.startswith("$timescale"):
+                n, u = re.match(r"\$timescale (\d+) ?(\w+)", l).groups()
+                unit = int(n) * {"ps": 1e-3, "ns": 1.0, "us": 1e3, "ms": 1e6}[u]
+            elif l.startswith("$var"):
+                w = l.split()
+                names[w[3]], out[w[4]] = w[4], []
+    return out
+
+
+def piece(rec, wires):
+    """A window of the record that shows something: many wires alive, no long silence, uneven intervals."""
+    t = {w: [t for t, _ in rec[w][1:]] for w in wires}
+    busy = max(wires, key=lambda w: len(t[w]))
+    for n in (18,) if len(wires) > 1 else (24, 48, 96):             # a carrier needs more edges until something happens
+        n, best = min(n, len(t[busy]) - 1), None
+        for i in range(0, len(t[busy]) - n, max(1, (len(t[busy]) - n) // 1000)):
+            e = t[busy][i:i + n + 1]
+            a, b = e[0], e[-1]
+            d = [(q - p) / (b - a) for p, q in zip(e, e[1:])]
+            alive = sum(any(a <= x <= b for x in t[w]) for w in wires)
+            m = sorted(d)[len(d) // 2] / 2
+            kinds = len({(round(x / m), round(y / m)) for x, y in zip(d[::2], d[1::2])}) if len(wires) == 1 else 9
+            k = (max(d) < .3, alive, min(kinds, 4), sum(min(4, sum(a <= x <= b for x in t[w])) for w in wires))
+            if best is None or k > best[0]:
+                best = k, a, b
+        k, a, b = best
+        if k[0] and k[2] > 1:
+            break
+    return a - .06 * (b - a), b + .06 * (b - a)
+
+
+def gallery():
+    """The 45 held-out protocols: a piece of every record that sigrok read."""
+    root = os.path.join(HERE, "../proto")
+    with open(os.path.join(root, "results/board.json")) as f:
+        held = sorted((p for p in json.load(f)["protocols"][11:]), key=lambda p: p["name"])
+    assert len(held) == 45
+    cols, W, H, x0, y0 = 5, 168, 72, 20, 72
+    s = Svg(880, y0 + 9 * H + 8, "Pieces of the recorded pads for each of the 45 held-out protocols")
+    s.head("The 45 held-out protocols, as they left the FPGA", "A piece of each record that sigrok decoded, and how long it is. Of wide buses, four wires.")
+    for i, p in enumerate(held):
+        x, y = x0 + i % cols * W, y0 + i // cols * H
+        c = p["checks"][0]
+        rec = record(os.path.join(root, "results/records", c["record"]))
+        wires = [w for w in dict.fromkeys(re.findall(r"=((?:uio|uo|ui)\d)", " ".join(c["decoders"]))) if len(rec[w]) > 2]
+        wires = sorted(sorted(wires, key=lambda w: -len(rec[w]))[:4], key=wires.index)
+        a, b = piece(rec, wires)
+        d = b - a
+        size = next(f"{d / k:.{0 if d / k >= 10 else 1}f} {u}" for u, k in (("s", 1e9), ("ms", 1e6), ("µs", 1e3), ("ns", 1)) if d >= k)
+        s.text(x, y + 10, p["name"], 11, weight=600)
+        s.text(x + W - 18, y + 10, size, 10, SOFT, "end")
+        X = lambda t: x + (min(max(t, a), b) - a) / d * (W - 18)
+        h = {1: 18, 2: 14, 3: 10, 4: 7}[len(wires)]
+        for j, w in enumerate(wires):
+            low = y + 18 + (h + 4) * (j + 1) - 4 if len(wires) > 1 else y + 44
+            lev = next((v for t, v in reversed(rec[w]) if t <= a), rec[w][0][1])
+            pts = [(X(a), low - h * lev)]
+            for t, v in rec[w]:
+                if a < t < b:
+                    pts += [(X(t), low - h * lev), (X(t), low - h * v)]
+                    lev = v
+            s.path(pts + [(X(b), low - h * lev)], BLUE, 1.3)
+    s.save("gallery.svg")
+
+
 if __name__ == "__main__":
     m = data("fpga/measure.json")
-    character(m), subclock(m), linearity(), blocks(), lines()
+    character(m), subclock(m), linearity(), gallery(), blocks(), lines()

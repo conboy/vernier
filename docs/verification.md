@@ -129,27 +129,27 @@ in ns, for the slow, typical and fast corner:
 
 | | RTL | Layout | FPGA | On the clock grid |
 |---|---|---|---|---|
-| Jitter at a period of 10.629 clocks | 0.45 / 0.30 / 0.17 | @J1@ | | 14.6 |
-| at 8.681 clocks | 0.63 / 0.36 / 0.27 | @J2@ | | 15.6 |
-| at 5.031 clocks | 0.63 / 0.50 / 0.32 | @J3@ | | 16.2 |
+| Jitter at a period of 10.629 clocks | 0.45 / 0.30 / 0.17 | 0.56 / 0.39 / @J1F@ | | 14.6 |
+| at 8.681 clocks | 0.63 / 0.36 / 0.27 | 0.99 / 0.65 / @J2F@ | | 15.6 |
+| at 5.031 clocks | 0.63 / 0.50 / 0.32 | 1.03 / 0.69 / @J3F@ | | 16.2 |
 | at 12.629, 17.031 and 23.457 clocks, both lines together | | | 1.0 to 1.3 | 14.3 to 16.2 |
-| S/PDIF at 44.1 kHz (AES3 allows 4.1) | 1.24 / 0.80 / 0.80 | @JS@ | | |
-| Time stamps, 239 random intervals: worst, rms | 0.82, 0.30 / 0.67, 0.24 / 0.47, 0.17 | @TS@ | | |
+| S/PDIF at 44.1 kHz (AES3 allows 4.1) | 1.24 / 0.80 / 0.80 | 1.56 / 1.06 / @JSF@ | | |
+| Time stamps, 239 random intervals: worst, rms | 0.82, 0.30 / 0.67, 0.24 / 0.47, 0.17 | 0.81, 0.29 / 0.62, 0.26 / @TSF@ | | |
 
 Calibration, in taps per clock, against what the simulation really has:
 
 | Output line, rising / falling | Slow | Typical | Fast |
 |---|---|---|---|
 | RTL: measured (true) | 26.3 / 25.0 (26.5 / 25.3) | 40.0 / 38.9 (40.2 / 38.8) | 56.2 / 54.4 (55.6 / 53.8) |
-| Layout: measured (true) | @CS@ | 43.1 / 41.9 (43.5 / 42.0) | @CF@ |
+| Layout: measured (true) | 27.5 / 26.1 (27.5 / 26.2) | 43.1 / 41.9 (43.5 / 42.0) | @CF@ |
 
 And the chip as an instrument, on a flip-flop model beside it whose values are known:
 
 | | True | RTL | Layout |
 |---|---|---|---|
-| Setup | 3.4 | 3.1-3.9 / 3.4-3.7 / 3.7-3.9 | @SU@ |
-| Hold | 1.3 | 1.3-2.1 / 0.8-1.3 / 1.6-1.8 | @HO@ |
-| Clock to output | 6.2 | 6.25 / 6.25 / 5.73 | @CO@ |
+| Setup | 3.4 | 3.1-3.9 / 3.4-3.7 / 3.7-3.9 | 3.9-4.4 / 3.4-3.7 / @SUF@ |
+| Hold | 1.3 | 1.3-2.1 / 0.8-1.3 / 1.6-1.8 | 1.0-1.8 / 0.8-1.3 / @HOF@ |
+| Clock to output | 6.2 | 6.25 / 6.25 / 5.73 | 5.73 / 5.99 / @COF@ |
 
 ## The final netlist
 

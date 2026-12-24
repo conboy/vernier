@@ -62,6 +62,8 @@ exactly what was sent: nothing missing, nothing extra.
 | 11 it was designed with: UART, SPI, I2C, PS/2, JTAG, SWD, 1-Wire, WS2812, S/PDIF, CAN, USB 1.1 | 11 | 11 |
 | 6 protocols drawn at random, transmitter and receiver, 3 of them seeded with the hash of the frozen commit | – | 12 of 12 programs |
 
+![A piece of the recorded waveform of each of the 45 held-out protocols](docs/img/gallery.svg)
+
 This is where it ended, not how it began:
 
 * **The first run on the FPGA passed 38 of the 45.** Six failures were errors in the test scripts, one was in
