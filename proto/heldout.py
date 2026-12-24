@@ -260,3 +260,166 @@ async def ook(b):
         "Oregon v3 Preamble", "Sync", "SensorID: f824", f"Ch: {ch}", f"RollingCode: {roll & 15:x}{roll >> 4:x}", "Flags1: 0",
         *[f"{x:x}" for x in nib[8:] + [sum(nib) & 15, sum(nib) >> 4]], "THGN800,THGN801,THGR810 - Temp_Hum", f"Ch {ch}", "Batt OK",
         f"{'-' if neg else '+'}{t / 10:g}℃", f"Hum {hum}%", f"Checksum OK Calc {ck.lstrip('0')} Rx {ck} "])
+
+
+async def mem(b, e, n, at=256):
+    """n words of engine e's memory"""
+    return [await b.v.read(0x2000 + 512 * e + at + i) for i in range(n)]
+
+
+@protocol
+async def i2s(b):
+    """I2S audio, controller and receiver, 48 kHz stereo"""
+    n = 48
+    d = [b.rng.getrandbits(32) for _ in range(n)]
+    await b.load(0, "heldout/i2s")
+    await b.load(1, "heldout/i2s_rx")
+    await b.v.data(0, 256, *d)
+    await b.start(1, 0)
+    await b.record()
+    await b.send(0, n)
+    await b.wait((n + 2) / 48e3)
+    assert await mem(b, 1, n) == d
+    await b.reads("i2s:sck=uio0:ws=uio1:sd=uio2", show="i2s=left:right:warnings",
+                  want=[f"{s} channel: {x:08x}" for w in d for s, x in (("Left", w >> 16), ("Right", w & 0xFFFF))])
+
+
+@protocol
+async def tdm_audio(b):
+    """TDM audio: eight channels, 48 kHz"""
+    n = 30
+    d = [[b.rng.getrandbits(16) for _ in range(8)] for _ in range(n)]
+    await b.load(0, "heldout/tdm_audio")
+    await b.v.data(0, 256, *[f[i] << 16 | f[i + 1] for f in d for i in (0, 2, 4, 6)])
+    await b.start(0)
+    await b.record()
+    await b.send(0, 4 * n)
+    await b.wait((n + 2) / 48e3)
+    await b.reads("tdm_audio:clock=uio0:frame=uio1:data=uio2", show="tdm_audio",
+                  want=[f"Channel {i + 1}: {x:04x}" for f in d for i, x in enumerate(f)])
+
+
+@protocol
+async def mdio(b):
+    """MDIO, clause 22: a station, and a PHY with 32 registers"""
+    regs = [b.rng.getrandbits(16) for _ in range(32)]
+    await b.load(0, "heldout/mdio")
+    await b.load(1, "heldout/mdio_phy", PHY=5)
+    await b.v.data(1, 256, *regs)
+    await b.start(1, 0)
+    await b.record()
+    want = []
+    for i in range(12):
+        r, x = b.rng.randrange(32), b.rng.getrandbits(16)
+        if i % 3 == 0:
+            await b.send(0, 1 << 30 | 5 << 25 | r << 20 | x)
+            regs[r] = x
+            want.append(f"WRITE: {x:04X} PHYAD: 05 REGAD: {r:02d}")
+            await b.wait(40e-6)
+        else:
+            await b.send(0, 2 << 30 | 5 << 25 | r << 20)
+            assert await b.recv(0, 1) == [regs[r]]
+            want.append(f"READ:  {regs[r]:04X} PHYAD: 05 REGAD: {r:02d}")
+    await b.reads("mdio:mdc=uio0:mdio=uio1", show="mdio=decode:frame-error", want=want)
+
+
+@protocol
+async def microwire(b):
+    """Microwire: a controller, and a 93C66 EEPROM"""
+    cells = [b.rng.getrandbits(16) for _ in range(256)]
+    await b.load(0, "heldout/microwire")
+    await b.load(1, "heldout/eeprom_93c66")
+    await b.v.data(1, 256, *cells)
+    await b.start(1, 0)
+    await b.record()
+    bits, words, writable = [], [], 0
+    for op, a in [(2, 0), (1, 0), (0, 0xC0), (1, 0), (1, 1), (3, 2), (2, 0), (2, 1), (2, 2), (0, 0), (1, 1), (2, 1)]:
+        a = a if op == 0 else (pick := b.rng.sample(range(256), 3) if not bits else pick)[a]
+        x = b.rng.getrandbits(16) if op == 1 else 0
+        await b.send(0, op << 30 | a << 22 | x)
+        if op == 0:
+            writable = a >> 7
+        else:
+            assert await b.recv(0, 1) == [cells[a] if op == 2 else 1]
+            words += [["Write word", "Read word", "Erase word"][op - 1], f"Address: 0x{a:04x}"]
+            words += [f"Data: 0x{cells[a] if op == 2 else x:04x}"] * (op < 3)
+        bits += ["Start bit"] + [f"SI bit: {i}" for i in f"{op:02b}{a:08b}" + f"{x:016b}" * (op in (1, 2))]
+        if op == 0:
+            words += ["Write enable" if a else "Write disable"]
+        elif op != 2:
+            bits += ["Busy", "Ready"] if writable else ["Ready"]
+            if writable:
+                cells[a] = x if op == 1 else 0xFFFF
+    assert await mem(b, 1, 256) == cells
+    pins = "microwire:cs=uio0:sk=uio1:si=uio2:so=uio3"
+    await b.reads(pins, show="microwire=start-bit:si-bit:status-check-ready:status-check-busy:warning", want=bits)
+    await b.reads(pins, "eeprom93xx", show="eeprom93xx", want=words)
+
+
+@protocol
+async def sda2506(b):
+    """SDA 2506: a controller, and the EEPROM itself"""
+    cells = b.bytes(128)
+    await b.load(0, "heldout/sda2506")
+    await b.load(1, "heldout/eeprom_sda2506")
+    await b.v.data(1, 256, *cells)
+    await b.start(1, 0)
+    await b.record()
+    pick, want = b.rng.sample(range(128), 2), []
+    for op, i in [("read", 0), ("write", 0), ("erase", 1), ("read", 1), ("read", 0), ("write", 1), ("read", 1)]:
+        a, x = pick[i], b.bytes(1)[0] if op == "write" else 0
+        await b.send(0, x | a << 8 | (op != "read") << 15 | (op == "erase") << 16)
+        r = await b.recv(0, 1, 0.1)
+        want += [f"addr: {a:02X}", f"CB: {op != 'read':02X}"]
+        if op == "read":
+            assert r == [cells[a]]
+            want += [f"read: {a:02X}", "read", f"{cells[a]:02X}"]
+        elif op == "write":
+            cells[a] = x
+            want += [f"data: {x:02X}", f"Write to {a:02X}: {x:02X}"]
+        else:
+            cells[a] = 255
+            want += [f"Erase: {a:02X}"]
+    assert [x & 255 for x in await mem(b, 1, 128)] == cells
+    await b.reads("sda2506:clk=uio0:d=uio1:ce=uio2", show="sda2506=cmd:data:warnings", want=want, unit=1000)
+
+
+@protocol
+async def st7735(b):
+    """ST7735 display: start-up and a window of pixels, 15 MHz"""
+    x, y = b.rng.randrange(100), b.rng.randrange(100)
+    pixels = b.bytes(2 * 10 * 12)
+    todo = [(0x01, [], "SWRESET: Software reset"), (0x11, [], "SLPOUT: Sleep out & booster on"), (0x3A, [5], "COLMOD: Interface pixel format"),
+            (0x36, b.bytes(1), "MADCTL: Memory data address control"), (0x2A, [0, x, 0, x + 9], "CASET: Column address set"),
+            (0x2B, [0, y, 0, y + 11], "RASET: Row address set"), (0x2C, pixels, "RAMWR: Memory write"), (0x29, [], "DISPON: Display on"), (0x00, [], None)]
+    m = [z for c, d, _ in todo for z in [c, len(d), *d]]
+    await b.load(0, "heldout/st7735")
+    await b.v.data(0, 256, *pack(m))
+    await b.start(0)
+    await b.record()
+    await b.send(0, 1024 + len(m))
+    await b.wait(500e-6)
+    pins = "st7735:cs=uio0:clk=uio1:mosi=uio2:dc=uio3"
+    await b.reads(pins, show="st7735=command:data", want=[f"{z:02X}" for c, d, _ in todo for z in [c, *d]])
+    await b.reads(pins, show="st7735=description", want=[t for *_, t in todo if t])
+
+
+@protocol
+async def tlc5620(b):
+    """TLC5620: four digital-to-analogue converters"""
+    await b.load(0, "heldout/tlc5620")
+    await b.start(0)
+    await b.record()
+    now, want = {k: "?" for k in "ABCD"}, []
+    for i in range(12):
+        ch, x2, v, go = b.rng.randrange(4), b.rng.randrange(2), b.rng.randrange(256), i % 4 == 3
+        await b.send(0, ch << 10 | x2 << 9 | v << 1 | go)
+        k = "ABCD"[ch]
+        now[k] = f"{3.3 * (v / 256) * (1 + x2):.2f}V"
+        want += [f"DAC select: DAC{k}", f"Gain: x{1 + x2}", f"DAC value: {v}", f"Setting DAC{k} register value to {now[k]}"]
+        if go:
+            want.append("Updating voltages: " + " ".join(f"DAC{q}={now[q]}" for q in "ABCD"))
+    await b.idle(0)
+    await b.wait(20e-6)
+    await b.reads("tlc5620:clk=uio0:data=uio1:load=uio2:ldac=uio3", want=want,
+                  show="tlc5620=dac-select:gain:value:reg-write:voltage-update:voltage-update-all:invalid-cmd")
