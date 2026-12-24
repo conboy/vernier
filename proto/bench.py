@@ -35,6 +35,7 @@ class Bench:
             prog = assemble(f.read(), pins, **defs)
         self.words[fw] = len(prog.words)
         await self.v.load(e, prog)
+        return prog
 
     async def pads(self, down=(), loop=False):
         """uio pads with a pull-down (the others have pull-ups); `loop` wires uo0-4 to ui0-4."""

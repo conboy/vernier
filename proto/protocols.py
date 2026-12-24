@@ -214,3 +214,58 @@ async def can(b):
         want += [f"Identifier: {ident} (0x{ident:x})", f"Data length code: {len(d)}",
                  *[f"Data byte {i}: 0x{x:02x}" for i, x in enumerate(d)], f"CRC-15 sequence: 0x{crc(ident, d):04x}"]
     await b.reads("can:can_rx=uio0:nominal_bitrate=500000", show="can=id:data:dlc:crc-sequence:warnings", want=want)
+
+
+@protocol
+async def usb(b):
+    """USB 1.1, full and low speed: a host asks a device for its descriptor and gives it an address"""
+    from vernier.usb import answer, patch_address, queue_in, transaction
+    for speed, bit in ("full", 5), ("low", 40):
+        ls = {"uio0": "uio1", "uio1": "uio0"} if bit == 40 else {}
+        dev = await b.load(0, "usb_device", ls, BIT=bit)
+        await b.load(1, "usb_host", ls, BIT=bit, RESET=60e-6 * b.CLK)
+        await b.pads(down=["uio0" if ls else "uio1"])
+        await b.start(0, 1)
+
+        async def do(*a, **k):
+            w = transaction(*a, **k) if a else []
+            await b.v.data(1, 256, *w)
+            await b.v.set_flags(0, 2)
+            await b.send(1, len(w))
+            end = b.now() + 0.02
+            while not await b.v.read(3) >> 1 & 1:
+                assert b.now() < end, "the host does not finish"
+                await b.wait(20e-6)
+            n = (await b.v.status(1)).rx
+            return answer(await b.recv(1, n)) if n else None
+        await b.record()
+        desc = bytes([18, 1, 0x10, 1, 0xFF, *b.bytes(2), 8])
+        addr = b.rng.randrange(1, 128)
+        get, put = bytes.fromhex("8006000100000800"), bytes([0, 5, addr, 0, 0, 0, 0, 0])
+        assert await do() is None and await b.recv(0) == [0x30000], "bus reset"
+
+        async def setup(a, request):
+            assert await do("SETUP", a, data=request) == ("ACK", b"")
+            w = await b.recv(0, 4)
+            assert b"".join(x.to_bytes(4, "little") for x in w[:2]) == request and w[3] == 0x10000 | 80
+        await setup(0, get)
+        assert await do("IN", 0) == ("NAK", b""), "nothing to send yet"
+        await queue_in(b.v, 0, desc, 1)
+        assert await do("IN", 0) == ("DATA1", desc) and await b.recv(0) == [0x10000]
+        assert await do("OUT", 0, data=b"", toggle=1) == ("ACK", b"")
+        assert (await b.recv(0, 2))[1] == 0x20000 | 16 | 4
+        await setup(0, put)
+        await queue_in(b.v, 0, b"", 1)
+        assert await do("IN", 0) == ("DATA1", b"") and await b.recv(0) == [0x10000]
+        await patch_address(b.v, 0, dev, addr)
+        assert await do("IN", 0) == (None, b""), "that is not its address any more"
+        await setup(addr, get)
+        kinds = "setup in out sof data0 data1 data2 ack nak stall invalid".split()
+        text = lambda d: f"[ {bytes(d).hex(' ').upper()} ]" if d else "[ ]"
+        await b.reads(f"usb_signalling:dp=uio0:dm=uio1:signalling={speed}-speed", f"usb_packet:signalling={speed}-speed",
+                      show="usb_packet=sync-err:crc5-err:crc16-err:" + ":".join("packet-" + k for k in kinds),
+                      want=["SETUP ADDR 0 EP 0", "DATA0 " + text(get), "ACK", "IN ADDR 0 EP 0", "NAK",
+                            "IN ADDR 0 EP 0", "DATA1 " + text(desc), "ACK", "OUT ADDR 0 EP 0", "DATA1 [ ]", "ACK",
+                            "SETUP ADDR 0 EP 0", "DATA0 " + text(put), "ACK", "IN ADDR 0 EP 0", "DATA1 [ ]", "ACK",
+                            "IN ADDR 0 EP 0", f"SETUP ADDR {addr} EP 0", "DATA0 " + text(get), "ACK"])
+        await b.v.stop(0, 1)
