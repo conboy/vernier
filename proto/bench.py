@@ -161,6 +161,7 @@ class BoardBench(Bench):
         await self.la.start(slow)
 
     async def events(self):
+        time.sleep(1.2 * 65536 * self.la.step / self.CLK)    # the wires stay quiet until the record says so itself
         ev = [(t * 1e9 / self.CLK, s) for t, s in await self.la.events()]
         assert len(ev) < 16384, "the logic analyser is full"
         return ev
