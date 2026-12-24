@@ -7,6 +7,8 @@ only through `at`, and `at` fires on a deadline.
 This page is the specification. [`sw/vernier/model.py`](../sw/vernier/model.py) says the same as a
 short Python program, and the engine is proven to do what that program does, for every instruction
 in every state ([verification.md](verification.md)). Where this text leaves a doubt, read the model.
+Four passages were corrected after the design was frozen; [results.md](results.md#errors-in-the-frozen-manual)
+lists them, and [`proto/frozen/isa.md`](../proto/frozen/isa.md) is the text before.
 
 ## Time
 
@@ -29,11 +31,14 @@ through the output delay line. Without it, and always for `o1` to `o3` and for p
 action lands on the whole cycle of `T`. With `ctl finein` set, `in` from `i0` looks at the wire at the
 fractional instant through the input line; otherwise it uses the synchronised level of that cycle.
 
-**One fixed offset.** `in` at time `T` reads the wire as it was one cycle before an edge with
-deadline `T` leaves the engine. Event stamps use the same scale: an edge stamped `T` is exactly what
-`in` at `T` would have hit. So `wait i0 fall stamp` followed by `at +p0/2 in` samples half a period
-after the edge, with no correction. (The absolute offset, pads included, is what `calibrate()` in
-`sw/vernier/host.py` measures.)
+**One fixed offset.** `in` at time `T` reads the wire as it was three cycles (3.1, plus the delay of the
+pads) before an edge with deadline `T` leaves the engine. **A program that reads back its own pin has to
+wait that long**, or it sees the old level: this matters where others may hold a line low (I2C, CAN,
+1-Wire). Event stamps use the same scale as `in`: an edge stamped `T` is exactly what `in` at `T` would
+have hit. So `wait i0 fall stamp` followed by `at +p0/2 in` samples half a period after the edge, with no
+correction. (The absolute offset, pads included, is what `calibrate()` in `sw/vernier/host.py` measures.)
+
+After `wait ... stamp`, the earliest deadline that can still be met lies four cycles after the edge.
 
 **Late.** If the deadline has already passed when `at` executes, it acts at once, at the start of the
 cycle, and sets the sticky `late` flag. The deadline itself stays where it was, so the next one is
@@ -79,7 +84,7 @@ pads makes a bidirectional bus. Two engines side by side drive eight bits.
 | `isr` | 32 | input shift register |
 | `p0`-`p3` | 16.6 | periods |
 | `t` | 18.6 | the deadline |
-| `crc`, `polyh`, `polyl` | 32, 16, 16 | CRC state and polynomial (polynomial is write only) |
+| `crc`, `polyh`, `polyl` | 32, 16, 16 | CRC state and polynomial (polynomial is write only). `crc` reads back as a word of the length and bit order in `ctl`, ready to be sent; `w32` gives all of it |
 | `ctl` | 24 | modes, below |
 | `sticky` | 4 | write 1s to clear `late`, `stufferr`, `mismatch`, `overflow` (bits 0 to 3) |
 
@@ -152,7 +157,7 @@ empty. A `pull` right after turning it on therefore takes the *second* word. Use
 
 | Instruction | Meaning |
 |---|---|
-| `wait E [stamp] [else TIME LABEL]` | wait for event E. `stamp` sets `T` to the instant of the event. With `else`, give up at the deadline and jump; `T` then is that deadline |
+| `wait E [stamp] [else TIME LABEL]` | wait for event E. `stamp` sets `T` to the instant of the event. With `else`, give up at the deadline and jump; `T` then is that deadline (*) |
 | `either E1 / E2 -> LABEL [stamp]` | wait for whichever comes first; E2 jumps |
 | `jmp [!]COND LABEL`, `jmp LABEL` | conditional jump, `!` inverts |
 | `jeq V/M LABEL`, `jne V/M LABEL` | compare `isr[7:0]` with V under mask M |
@@ -160,6 +165,9 @@ empty. A `pull` right after turning it on therefore takes the *second* word. Use
 | `flag +fN -fM ...` | set and clear shared flags |
 | `sync [TIME]` | `T` = now + TIME |
 | `halt` | stop and release the pins |
+
+(*) An edge that arrives in the very cycle in which the wait gives up lies before the new `T`, so the next
+`wait` does not find it. Where that matters, look at the level after the jump, as `fw/heldout/cec.vs` does.
 
 Events are `iN low`, `iN high`, `iN rise`, `iN fall`, `iN edge`, `fN low`, `fN high`. Edges are
 kept for `i0` and `i1` only; `i2` and `i3` have levels. Levels look at

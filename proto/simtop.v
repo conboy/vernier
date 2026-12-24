@@ -17,17 +17,19 @@ module simtop;
   wire [7:0] uo, o, oe;
   reg  [7:0] o_d = 8'hff, uo_d = 8'h00, pad_d = 8'hff;
   wire [7:0] pad = o_d & (ext_lvl | ~ext_oe);
+  reg        begun = 1'b0;                        // simulators disagree on whether a level that is there from
+  initial #1 begun = 1'b1;                        // time 0 on counts as a change; this one does everywhere
   always #8.333 clk = ~clk;
   genvar i;
   generate for (i = 0; i < 8; i = i + 1) begin : g_pad           // one by one: edges of their own
     wire level = oe[i] ? o[i] : ~down[i];
-    always @(level)  o_d[i]   <= #4.0 level;
-    always @(uo[i])  uo_d[i]  <= #4.0 uo[i];
-    always @(pad[i]) pad_d[i] <= #3.0 pad[i];
+    always @(level or begun)  o_d[i]   <= #4.0 level;
+    always @(uo[i] or begun)  uo_d[i]  <= #4.0 uo[i];
+    always @(pad[i] or begun) pad_d[i] <= #3.0 pad[i];
   end endgenerate
   wire [4:0] ui_p = loop ? uo_d[4:0] : ui;
   reg  [4:0] ui_d = 5'h1f;
-  always @(ui_p) ui_d <= #3.0 ui_p;
+  always @(ui_p or begun) ui_d <= #3.0 ui_p;
   tt_um_conboy_vernier u_chip (.ui_in({mosi, cs_n, sck, ui_d}), .uo_out(uo), .uio_in(pad_d), .uio_out(o), .uio_oe(oe),
                                .ena(1'b1), .clk(clk), .rst_n(rst_n));
 
