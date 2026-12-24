@@ -230,6 +230,17 @@ async def edge_trim(dut):
         at +p0 o0=0 loop a
         halt
     """
+    N, P = 200, 529                                     # pulses; the period in 1/64 of a clock
+
+    def pulse(trim):
+        """Mean width against the deadlines, from the rounding to whole taps: fraction/64 x taps per clock + trim."""
+        err = [0, 0]
+        for i in range(2 * N):
+            k, f = i % 2, (i + 1) * P % 64
+            taps = min(63, (f * round(4 * CLK / TAPS[k]) + 64 * round(4 * trim[k]) + 128) // 256)
+            err[k] += (taps * TAPS[k] - f / 64 * CLK) / N
+        return err[1] - err[0]
+
     mean = {}
     for trim in ((0, 0), (1.75, 0), (0, 1.25), (0.5, 0.5)):
         v.trim = trim
@@ -239,21 +250,19 @@ async def edge_trim(dut):
         rise, fall, pin = [], [], Pad(dut, 0)
         await v.start(0)
         await until(dut, pin, 0)
-        for _ in range(200):
+        for _ in range(N):
             rise.append(await until(dut, pin, 1))
             fall.append(await until(dut, pin, 0))
-        p = 8.265625 * CLK
         # each edge against its own deadline; where the first deadline lies does not matter, only the difference
-        mean[trim] = [sum(t - (2 * i + k) * p for i, t in enumerate(edges)) / 200 for k, edges in ((1, rise), (2, fall))]
+        r, f = (sum(t - (2 * i + k) * P / 64 * CLK for i, t in enumerate(edges)) / N for k, edges in ((1, rise), (2, fall)))
+        mean[trim] = f - r
         await Timer(1, "us")
         await v.stop(0)
-    a = mean[(0, 0)]
-    width = lambda m: m[1] - m[0]
     for trim, m in mean.items():
-        want = trim[1] * TAPS[1] - trim[0] * TAPS[0]
-        got = width(m) - width(a)
-        dut._log.info(f"RESULT trim rise {trim[0]}, fall {trim[1]} taps: the pulse is {got * 1000:+.0f} ps wide of the untrimmed one, expected {want * 1000:+.0f}")
-        assert abs(got - want) < 0.08, (trim, got, want)
+        got, want = m - mean[(0, 0)], pulse(trim) - pulse((0, 0))
+        line = trim[1] * TAPS[1] - trim[0] * TAPS[0]
+        dut._log.info(f"RESULT trim rise {trim[0]}, fall {trim[1]} taps: the pulse gets {got * 1000:+.0f} ps wider, expected {want * 1000:+.0f} (without the rounding to whole taps: {line * 1000:+.0f})")
+        assert abs(got - want) < 0.04, (trim, got, want)
 
 
 @cocotb.test()

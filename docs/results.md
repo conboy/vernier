@@ -14,7 +14,8 @@ one would in machine learning, with a held-out test set:
    over the bytes of a message, not a picture of the wire. The bytes are random, seeded with the hash of
    the freeze.
 4. **sigrok reads the pads** and must report exactly what was sent: nothing missing, nothing extra. No
-   engine may have missed a deadline.
+   engine may have missed a deadline. In the FPGA, the chip's pads are nets, and a logic analyser beside the chip
+   records them.
 
 The same script drives the RTL in Verilator and the FPGA.
 
@@ -63,6 +64,8 @@ What ran:
 Nothing that is frozen was changed.
 
 ## The 45 held-out protocols
+
+![A piece of the recorded waveform of each of the 45 held-out protocols](img/gallery.svg)
 
 * "Instructions" counts one engine + the other.
 * † marks the three that were not quite unknown before the freeze: the four-bit mode was added with LPC and
@@ -312,8 +315,8 @@ Habits of the decoders that the scripts allow for:
     python3 proto/run.py                          # all 56 in simulation: Verilator 5, sigrok-cli; a few minutes
     python3 proto/run.py --seed anything flexray  # other random data, one protocol
     python3 proto/run.py --board FILE.bit         # on the FPGA board, see fpga/README.md
-    python3 proto/replay.py                       # no chip needed: sigrok reads the pads as the FPGA drove them
+    python3 proto/replay.py                       # no chip needed: sigrok reads the records from the FPGA
 
-The records of the FPGA's pads are ordinary VCD files in
+The records from the FPGA are ordinary VCD files in
 [`proto/results/records/`](../proto/results/records) (compressed), with every decoder's output in
 [`proto/results/board.json`](../proto/results/board.json).

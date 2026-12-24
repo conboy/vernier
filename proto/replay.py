@@ -4,7 +4,7 @@
 
     python3 proto/replay.py [proto/results/board.json] [name ...]
 
-run.py --json FILE --keep DIR kept what the pads of the FPGA did, with the decoders that were asked and what they
+run.py --json FILE --keep DIR kept what the chip's pads did on the FPGA, with the decoders that were asked and what they
 read.  This runs the same decoders on the same records and compares.  The records are ordinary VCD files (gunzip
 them): PulseView or GTKWave shows them."""
 import argparse

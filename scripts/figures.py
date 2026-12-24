@@ -4,7 +4,7 @@
 
 character, subclock   results/fpga/measure.json, taken on the board by fpga/measure.py
 linearity             results/layout/linearity_*.json, from the final layout by scripts/line_linearity.py
-gallery               proto/results/board.json and its records of the FPGA's pads
+gallery               proto/results/board.json and its records from the FPGA
 blocks, lines         no data: the block diagram, and how the delay lines work"""
 import gzip
 import json

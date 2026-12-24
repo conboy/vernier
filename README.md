@@ -62,7 +62,9 @@ exactly what was sent: nothing missing, nothing extra.
 | 11 it was designed with: UART, SPI, I2C, PS/2, JTAG, SWD, 1-Wire, WS2812, S/PDIF, CAN, USB 1.1 | 11 | 11 |
 | 6 protocols drawn at random, transmitter and receiver, 3 of them seeded with the hash of the frozen commit | – | 12 of 12 programs |
 
-![A piece of the recorded waveform of each of the 45 held-out protocols](docs/img/gallery.svg)
+![Film: the 45 held-out protocols on the FPGA, one after the other, and what sigrok reads in each](docs/img/film.gif)
+
+(All 45 [in one picture](docs/img/gallery.svg). A [script](scripts/film.py) draws the film from the records.)
 
 This is where it ended, not how it began:
 
@@ -75,7 +77,7 @@ This is where it ended, not how it began:
 * A decoder that reads random messages is not a conformance test.
 
 [**docs/results.md**](docs/results.md) has the full table, the rules, what went wrong, and what the test does
-not show. The recorded pads are in the repository, so anyone can put them before sigrok again.
+not show. The records are in the repository, so anyone can put them before sigrok again.
 
 ## What time below the clock makes possible
 
@@ -171,7 +173,7 @@ Nothing here depends on this chip:
 
     PYTHONPATH=sw python3 -m vernier.asm fw/uart_tx.vs      # assemble a program
     python3 proto/run.py                 # 56 protocols on the RTL, read back by sigrok (1 minute)
-    python3 proto/replay.py              # sigrok on what the FPGA's pads did
+    python3 proto/replay.py              # sigrok on the records from the FPGA
     sh formal/run.sh                     # every proof (1 minute)
     pip install -r test/requirements.txt
     cd test && make                      # UART, SPI and I2C against their models

@@ -53,4 +53,4 @@ had also designed the chip.
 Do not take our word for a number. Each one comes from a log or a measurement in [`results/`](../results) or
 [`proto/results/`](../proto/results), and the README and each document give the command that makes it again.
 The CI repeats the simulations, the proofs and a sample of the planted faults with every push, and puts the
-recorded pads of the FPGA before sigrok again.
+records from the FPGA before sigrok again.
