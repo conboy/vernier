@@ -1102,3 +1102,44 @@ async def maple_bus(b):
             frame(answer)
     await b.reads("maple_bus:sdcka=uio0:sdckb=uio1", want=want, unit=10, show="maple_bus=start:end:start-with-crc:occupancy:"
                   "reset:size:source:dest:command:data:checksum:frame-error:checksum-error:size-error")
+
+
+def crc_msb(bits, poly, size, start):
+    for b in bits:
+        top = start >> size - 1 & 1 ^ int(b)
+        start = start << 1 & (1 << size) - 1 ^ (poly if top else 0)
+    return start
+
+
+@protocol
+async def flexray(b):
+    """FlexRay at 10 Mbit/s: frames of 0 to 254 bytes with both CRCs, and a receiver on the other engine"""
+    r = b.rng.randrange
+    await b.load(0, "heldout/flexray")
+    await b.load(1, "heldout/flexray_rx")
+    await b.start(1, 0)
+    await b.record()
+    want = []
+    for words in (4, 0, 1, 17, 127):
+        ppi, null, startup, ident, cycle, d = r(2), r(2), r(2), r(1, 2048), r(64), bytes(b.bytes(2 * words))
+        ppi &= null                                     # a null frame has no preamble; a startup frame is a sync frame
+        sync = startup | r(2)
+        head = (ppi << 3 | null << 2 | sync << 1 | startup) << 18 | ident << 7 | words
+        await b.v.data(0, 256, *pack(d or [0]))
+        await b.send(0, 1024 + len(d), head << 9 | cycle)
+        hcrc = crc_msb(f"{head & 0xfffff:020b}", 0x385, 11, 0x01a)
+        frame = (head << 17 | hcrc << 6 | cycle).to_bytes(5, "big") + d
+        fcrc = crc_msb("".join(f"{x:08b}" for x in frame), 0x5d6dcb, 24, 0xfedcba)
+        frame += fcrc.to_bytes(3, "big")
+        assert await b.recv(1, 1) == [1024 + len(frame)]
+        got = b"".join(x.to_bytes(4, "little") for x in await mem(b, 1, (len(frame) + 3) // 4))
+        assert got[:len(frame)] == frame, (got.hex(), frame.hex())
+        want += ["Transmission start sequence", "FSS", "Reserved bit: 0", f"Payload preamble indicator: {ppi}",
+                 f"Null frame indicator: {'data' if null else 'null'} frame", f"Sync frame indicator: {sync}",
+                 f"Startup frame indicator: {startup}", f"Frame ID: {ident}", f"Payload length: {words}",
+                 f"Header CRC: 0x{hcrc:X} (OK)", f"Cycle: {cycle}", *[f"Data byte {i}: 0x{x:02x}" for i, x in enumerate(d)],
+                 f"Frame CRC: 0x{fcrc:X} (OK)", "Frame end sequence", "Channel idle delimiter"]
+    await b.wait(5e-6)
+    await b.reads("flexray:channel=uio0", want=want, show="flexray=" + ":".join(
+        "tss fss reserved-bit ppi null-frame sync-frame startup-frame id length header-crc cycle data-byte frame-crc "
+        "cid-delimiter warnings cid dts cas".split()))
