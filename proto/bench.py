@@ -34,7 +34,8 @@ class Bench:
         """Assemble fw/<fw>.vs, load it into engine e and count its instructions."""
         with open(os.path.join(HERE, "../fw", fw + ".vs")) as f:
             prog = assemble(f.read(), pins, **defs)
-        self.words[os.path.basename(fw)] = len(prog.words)
+        name = os.path.basename(fw)
+        self.words[f"{name} on engine 1" if e and name in self.words else name] = len(prog.words)
         await self.v.load(e, prog)
         return prog
 
@@ -95,6 +96,13 @@ class Bench:
         path = os.path.join(BUILD, f"{self.name}-{self.kind}.vcd")
         write_vcd(path, [(round((t - ev[0][0]) / unit), s) for t, s in ev], unit=f"{unit} ns" if unit < 1000 else f"{unit // 1000} us")
         return [text for _, text in sigrok(path, *stack, show=show, session=session)]
+
+    async def dump(self):
+        """After a failure: everything the pads did since record(), for a wave viewer (1 ns steps)."""
+        try:
+            write_vcd(os.path.join(BUILD, f"{self.name}-{self.kind}-failed.vcd"), [(round(t), s) for t, s in await self.events()])
+        except Exception as e:
+            self.note(f"no record of the failure: {e}")
 
     async def reads(self, *stack, show, want, **options):
         """sigrok must read exactly `want`."""

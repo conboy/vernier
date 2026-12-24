@@ -41,8 +41,12 @@ def run(name, seed, board):
 
     async def go():
         await b.open()
-        await f(b)
-        await b.on_time()
+        try:
+            await f(b)
+            await b.on_time()
+        except Exception:
+            await b.dump()
+            raise
     try:
         asyncio.run(go())
         ok, why = True, ""

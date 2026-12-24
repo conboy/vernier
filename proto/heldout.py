@@ -670,3 +670,214 @@ async def em4305(b):
         await b.wait(60e-3)
     await b.reads("em4305:data=uio0", show="em4305=opcode:address", want=want, unit=1000)
 
+
+
+BUS8 = ":".join(f"d{i}=uio{i}" for i in range(8))
+
+
+@protocol
+async def parallel(b):
+    """Eight parallel data lines and a clock from two engines, 10 MByte/s: 1,024 bytes"""
+    d = b.bytes(1024)
+    for e in range(2):
+        await b.load(e, "heldout/parallel", FIRST=1 - e)
+        await b.v.data(e, 256, *pack(d))
+    await b.start(0, 1)
+    await b.record()
+    await b.send(0, 256)
+    await b.wait(0.2e-3)
+    await b.send(0, 1)                      # the decoder shows a byte when the next one comes
+    await b.wait(0.1e-3)
+    await b.reads(f"parallel:clk=uo0:{BUS8}", show="parallel=items", want=[f"{x:02x}" for x in d + d[:3]])
+
+
+@protocol
+async def aud(b):
+    """AUD trace port at 7.5 MHz: 60 branch addresses, compressed to the digits that changed"""
+    a, addr = 0, []
+    for _ in range(60):
+        a ^= b.rng.randrange(1, 16 ** b.rng.choice((1, 2, 3, 4, 5, 8)))
+        addr.append(a)
+    await b.load(0, "heldout/aud")
+    await b.load(1, "heldout/aud_trace")
+    await b.start(0, 1)
+    await b.record()
+    await b.send(1, *addr)
+    await b.idle(1)
+    await b.wait(20e-6)
+    await b.v.stop(0)
+    await b.reads("aud:audck=uo0:naudsync=uo1:" + ":".join(f"audata{i}=uio{i}" for i in range(4)),
+                  show="aud", want=[f"0x{a:08X}" for a in addr])
+
+
+@protocol
+async def lpc(b):
+    """LPC at 5 MHz: I/O and memory reads, the device on the other engine (writes checked in its memory)"""
+    r = b.rng.randrange
+    await b.load(0, "heldout/lpc")
+    await b.load(1, "heldout/lpc_device")
+    await b.v.data(1, 256, *pack(was := b.bytes(256)))
+    await b.start(0, 1)
+    for _ in range(8):                      # sigrok's decoder knows the order of fields of a read only
+        memory, a, x = r(2), r(1 << 16), r(256)
+        await b.send(0, 4 * memory + 2 | x << 8, a | r(1 << 16) << 16 if memory else a)
+        assert (got := await b.recv(0, 2)) == [0, 255], got
+        was[a & 255] = x
+    assert (got := await mem(b, 1, 64)) == pack(was), got
+    b.note("8 writes stored by the device")
+    await b.record()
+    want = []
+    for _ in range(12):
+        memory, a = r(2), r(1 << 16)
+        a |= r(1 << 16) << 16 if memory else 0
+        await b.send(0, 4 * memory, a)
+        x = was[a & 255]
+        assert (got := await b.recv(0, 2)) == [0, x], (got, x)
+        want += ["Start of cycle for a target", f"Cycle type: {'Memory' if memory else 'I/O'} read",
+                 f"Address: 0x{a:08x}" if memory else f"Address: 0x{a:04x}", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111",
+                 "SYNC, cycle 0: 0000", f"DATA: 0x{x:02x}", "TAR, cycle 0: 1111", "TAR, cycle 1: 1111"]
+    await b.reads("lpc:lclk=uo0:lframe=uo1:" + ":".join(f"lad{i}=uio{i}" for i in range(4)), show="lpc", want=want)
+
+
+@protocol
+async def mcs48(b):
+    """MCS-48 external program memory: 100 code bytes fetched across a page boundary, both ends of the bus"""
+    a, d = b.rng.randrange(16) << 8 | 0xc0 + b.rng.randrange(32), b.bytes(100)
+    for e in range(2):
+        await b.load(e, "heldout/mcs48", FIRST=1 - e)
+        await b.v.data(e, 256, *pack(d))
+    await b.start(0, 1)
+    await b.record()
+    await b.send(0, a, len(d))
+    await b.wait(0.4e-3)
+    await b.reads(f"mcs48:ale=uo0:psen=uo1:{BUS8}:a8=uo2:a9=uo3:a10=uo4:a11=uo5", show="mcs48",
+                  want=[f"{a + i & 4095:04X}:{x:02X}" for i, x in enumerate(d)])
+
+
+def z80_program(r):
+    """Random Z80 instructions: their bus cycles (kind, byte) and what a disassembler says about each."""
+    h = lambda v, n: ("0" if f"{v:0{n}X}"[0] > "9" else "") + f"{v:0{n}X}h"      # Zilog style: 0FFh
+    n, a, d, i = r(256), r(1 << 16), r(1 << 16), r(-128, 128)
+    F, R, W, I, O = range(5)
+    lo, hi = a & 255, a >> 8
+    imm = [(R, lo), (R, hi)]
+    return [
+        ([(F, 0x00)], ["NOP"]),
+        ([(F, 0x23)], ["INC HL"]),
+        ([(F, 0x3E), (R, n)], [f"LD A,{h(n, 2)}"]),
+        ([(F, 0x21), *imm], [f"LD HL,{h(a, 4)}"]),
+        ([(F, 0xC3), *imm], [f"JP {h(a, 4)}"]),
+        ([(F, 0x3A), *imm, (R, n)], [f"LD A,({h(a, 4)})", f"{n:02X}"]),
+        ([(F, 0x32), *imm, (W, n)], [f"LD ({h(a, 4)}),A", f"{n:02X}"]),
+        ([(F, 0xDB), (R, lo), (I, n)], [f"IN A,({h(lo, 2)})", f"{n:02X}"]),
+        ([(F, 0xD3), (R, lo), (O, n)], [f"OUT ({h(lo, 2)}),A", f"{n:02X}"]),
+        ([(F, 0xCD), *imm, (W, d >> 8), (W, d & 255)], [f"CALL {h(a, 4)}", f"{d:04X}"]),
+        ([(F, 0xC9), (R, d & 255), (R, d >> 8)], ["RET", f"{d:04X}"]),
+        ([(F, 0xDD), (F, 0x36), (R, i & 255), (R, lo), (W, lo)], [f"LD (IX{i:+d}),{h(lo, 2)}", f"{lo:02X}"]),
+    ]
+
+
+@protocol
+async def z80(b):
+    """Z80 bus at 1.774 MHz: 60 instructions, all five kinds of bus cycle, both ends of the bus"""
+    cycles, text = [], []
+    for k in list(range(12)) + [b.rng.randrange(12) for _ in range(48)]:
+        c, t = z80_program(b.rng.randrange)[k]
+        cycles += c
+        text += t
+    cycles += [(0, 0), (0, 0)]                          # the decoder is always one bus cycle behind
+    for e in range(2):
+        await b.load(e, "heldout/z80", FIRST=1 - e)
+        await b.v.data(e, 256, *pack([x for c in cycles for x in c]))
+    await b.start(0, 1)
+    await b.record()
+    await b.send(0, len(cycles))
+    await b.wait(len(cycles) * 2.4e-6 + 50e-6)
+    kind = ("memrd", "memrd", "memwr", "iord", "iowr")
+    pins = f"z80:{BUS8}:m1=uo0:rd=uo1:wr=uo2:mreq=uo3:iorq=uo4"
+    await b.reads(pins, show="z80=instr:rop:wop:warn", want=text + ["NOP"])
+    for k in ("memrd", "memwr", "iord", "iowr"):
+        await b.reads(pins, show=f"z80={k}", want=[f"{x:02X}" for c, x in cycles[:-1] if kind[c] == k])
+
+
+GPIB = f"{':'.join(f'dio{i + 1}=uio{i}' for i in range(8))}:dav=uo0:eoi=uo1:atn=uo2:nrfd=uo3:ndac=uo4"
+
+
+async def bus_message(b, engines, commands, data, seconds):
+    """Commands and data for gpib.vs and iec.vs."""
+    for e in engines:
+        await b.v.data(e, 256, *pack(commands + data))
+    await b.send(0, len(commands), len(data))
+    await b.wait(seconds)
+
+
+def printable(b, n):
+    return [b.rng.randrange(0x21, 0x7e) for _ in range(n)]
+
+
+@protocol
+async def gpib(b):
+    """IEEE-488 with its three-wire handshake: commands under ATN, 40 bytes of data with EOI"""
+    r = b.rng.randrange
+    talk, listen, d = r(31), r(31), printable(b, 38) + [13, 10]
+    await b.pads(loop=True)                             # uo0-4 are wired to ui0-4: each engine hears the other's handshake
+    for e in range(2):
+        await b.load(e, "heldout/gpib", FIRST=1 - e)
+    await b.start(0, 1)
+    await b.record()
+    await bus_message(b, (0, 1), [0x3f, 0x40 | talk, 0x20 | listen], d, 0.3e-3)
+    await bus_message(b, (0, 1), [0x3f, 0x5f], [], 0.1e-3)
+    await b.reads(f"gpib:{GPIB}:ren=uo5:srq=uo5:ifc=uo5", show="gpib=gpib", want=
+                  ["UNL", "T" + chr(0x30 + talk), "L" + chr(0x30 + listen)] + [chr(x) for x in d[:-2]] + ["CR", "LF", "UNL"])
+    await b.reads(f"gpib:{GPIB}:ren=uo5:srq=uo5:ifc=uo5", show="gpib=eoi", want=[" "] * 42 + ["EOI", " "])
+
+
+@protocol
+async def iec(b):
+    """Commodore serial bus: opens a file on drive 8, a device listens on the other engine"""
+    ch, name = b.rng.randrange(2, 15), printable(b, 8)
+    await b.load(0, "heldout/iec")
+    await b.load(1, "heldout/iec_listener")
+    await b.start(0, 1)
+    await b.record()
+    await bus_message(b, (0,), [0x28, 0xf0 | ch], name, 0)
+    sent = [0x228, 0x2f0 | ch] + name[:-1] + [name[-1] | 0x100]
+    assert (got := await b.recv(1, len(sent))) == sent, got
+    await bus_message(b, (0,), [0x3f], [], 0)
+    assert (got := await b.recv(1, 1)) == [0x23f], got
+    await b.wait(1e-3)
+    b.note(f"the device took {len(sent) + 1} bytes")
+    await b.reads("iec:data=uio0:clk=uio1:atn=uio2", show="iec=gpib",
+                  want=["L8", "O" + chr(0x30 + ch)] + [chr(x) for x in name] + ["UNL"])
+    await b.reads("iec:data=uio0:clk=uio1:atn=uio2", show="iec=eoi", want=[" "] * 9 + ["EOI", " "])
+
+
+@protocol
+async def ieee488(b):
+    """The other decoder for both buses: IEEE-488 in parallel (gpib.vs), then Commodore's serial kind (iec.vs)"""
+    r = b.rng.randrange
+    talk, listen, second, d = r(31), r(31), r(31), printable(b, 30)
+    raw = lambda commands, data: [f"/{x:02x}" for x in commands] + [f"{x:02x}" for x in data]
+    await b.pads(loop=True)
+    for e in range(2):
+        await b.load(e, "heldout/gpib", FIRST=1 - e)
+    await b.start(0, 1)
+    await b.record()
+    c = [0x3f, 0x40 | talk, 0x20 | listen, 0x60 | second]
+    await bus_message(b, (0, 1), c, d, 0.3e-3)
+    await b.reads(f"ieee488:{GPIB}", show="ieee488=raw", want=raw(c, d))
+    await b.reads(f"ieee488:{GPIB}", show="ieee488=cmd:laddr:taddr:saddr:text:eoi:warn", want=
+                  ["Unlisten", f"Talk {talk}", f"Listen {listen}", f"Secondary {second}", "EOI", "".join(map(chr, d))])
+    await b.v.stop(0, 1)
+    ch, name = r(2, 15), printable(b, 6)
+    await b.load(0, "heldout/iec")
+    await b.load(1, "heldout/iec_listener")
+    await b.start(0, 1)
+    await b.record()
+    c = [0x28, 0xf0 | ch]
+    await bus_message(b, (0,), c, name, 0)
+    assert (got := await b.recv(1, 8)) == [x | 0x200 for x in c] + name[:-1] + [name[-1] | 0x100], got
+    await bus_message(b, (0,), [0x3f], [], 2e-3)
+    await b.reads("ieee488:dio1=uio0:clk=uio1:atn=uio2:iec_periph=yes", show="ieee488=raw", want=raw(c, name) + ["/3f"])
+    await b.reads("ieee488:dio1=uio0:clk=uio1:atn=uio2:iec_periph=yes", show="ieee488=cmd:laddr:text:eoi:periph:warn", want=
+                  ["Listen 8", "Disk 0", f"Open {ch}", "EOI", "".join(map(chr, name)), "Unlisten"])
