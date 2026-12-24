@@ -256,7 +256,7 @@ async def edge_trim(dut):
         assert abs(got - want) < 0.08, (trim, got, want)
 
 
-@cocotb.test(skip=GL)
+@cocotb.test()
 async def uart_rx_phases(dut):
     """uart_rx at its shortest bit: on time wherever in a clock cycle the start edge falls (found on the FPGA)"""
     v = await setup(dut)

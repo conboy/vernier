@@ -1,157 +1,258 @@
-# Vernier architecture
+# Architecture
 
-```
-              host SPI (ui5-7, uo7)            uo6: data waiting
-                     |
-        +------------+-------------------------------+
-        | host port: registers, memories, queues     |
-        +---+------------------------------------+---+
-            |                                    |
-     +------+------+                      +------+------+
-     |  engine 0   |   flags f0-f3,       |  engine 1   |
-     | 512x32 SRAM |<----- shared ------->| 512x32 SRAM |
-     | TX/RX queue |                      | TX/RX queue |
-     | out line o0 |                      | out line o0 |
-     | in line  i0 |                      | in line  i0 |
-     +--+---+---+--+                      +--+---+---+--+
-        |   |   |                            |   |   |
-     +--+---+---+----------------------------+---+---+--+
-     |  crossbar: any engine pin to any pad or net       |
-     |  (lows win; open drain per pin)                   |
-     +--+--------------+--------------+--------------+---+
-     uio0-7 (in/out)  uo0-5 (out)   ui0-4 (in)   net0-3 (inside)
-```
+![Block diagram: two engines with memory, queues and delay lines, a crossbar to the pads, an SPI port for the host](img/blocks.svg)
 
-## Time base
+## The decisions that shaped it
 
-A free-running 18-bit counter `now` is shared by all engines, so engines started together stay
-aligned to the cycle forever. Each engine's deadline `T` has six more bits below the cycle. The
-engine compares the whole part of `T` with `now` and acts in that cycle, then hands the six-bit
-fraction to the output line.
+| Decision | Why |
+|---|---|
+| A pin moves only when a deadline comes, never because an instruction happens to finish | Nobody has to count cycles, and "was the program fast enough?" becomes a flag that every test checks |
+| Deadlines have a fraction below the clock, and delay lines carry it out | At 60 MHz a clock is 16.7 ns, too coarse for the bit rates of the real world |
+| The datapath does what must be done to every bit (order, coding, stuffing, CRC); the program only says when | At five clocks per bit there is time for two instructions |
+| Two cycles per instruction, one memory port | While an engine waits for its deadline, the port is free for the host and for streaming data |
+| Two engines, each with its own memory | Protocols have two sides, or two things to watch. More engines did not route ([below](#area)) |
 
-## Output line (`vn_outline` in `src/vn_lines.v`)
+## Time
 
-A launch flop toggles on the clock edge of the cycle the engine fired in. Its output runs down 67
-delay cells (`sg13cmos5l_dlygate4sd3_1`, about 0.41 ns each at the typical corner). A balanced 64:1
-selector built from 21 `mux4` cells picks tap `4 + k`. Here `k = frac * N / 64`, and N is the number
-of taps per clock that calibration measured for that edge direction. Rising and falling edges have
-separate values because the cells are not symmetric. The four guard taps give the selector one tap
-of time after the select changes, before the edge arrives. Edges are at least two cycles apart, so
-the line is quiet whenever the select moves.
+One free-running 18-bit counter serves both engines. Two engines that were started by one write to the `run`
+register stay together to the cycle, for ever.
 
-The line covers 64 taps. That is a little more than one clock at the slow corner (64 x 0.63 = 40 ns
-against 16.7 ns), so every fraction is reachable at every corner. Output `o0` passes either through
-the line (`ctl fineout`) or straight from the launch flop. `o1`-`o3` and pin directions go through
-one flop, so all pins share the same whole-cycle latency.
+Each engine keeps its deadline in `T`: the same 18 bits and six more below the clock. `at +p0` adds a period
+to `T`, waits until the counter reaches the whole part, and acts in that cycle. The fraction goes to the delay
+line. An action that comes too late happens at once, sets `late`, and leaves `T` where it was, so the next
+deadline is right again.
 
-## Input line (`vn_inline`)
+All of this works modulo 2^18 cycles (4.4 ms), so half of that range is "ahead" and half is "past". Two small
+mechanisms keep the difference clear when nothing happens for long: a waiting engine drags `T` along, 2^16
+cycles behind the clock, and an edge that nobody asks for is forgotten after 2^15 to 2^16 cycles.
 
-The raw pad (or internal net) runs down 63 delay cells. Every clock, 64 flops capture the whole
-line: a picture of the last clock period of the wire. A second rank of flops resolves metastability;
-only it is used. From the picture come:
+## The delay lines
 
-* the level at any 1/64-clock instant inside the previous cycle (for `in` with `finein`), by
-  indexing the picture at `(64 - frac) * N / 64`;
-* a timestamp for every edge: how many taps back from the newest sample the edge lies, divided by N
-  (a 7-step long division) and subtracted from the cycle number.
+![How the output line and the input line work](img/lines.svg)
 
-Edges of the other inputs, which have no line, get the middle of the cycle in which a two-flop
-synchroniser saw them. That is coarse but on the same 18.6 scale.
+Both lines are chains of the library's delay cell (`sg13cmos5l_dlygate4sd3_1`), about 0.38 ns each at the
+typical corner. That is the resolution of the chip. Deadlines count in finer steps, 1/64 clock or 0.26 ns, so
+that rounding adds little and errors do not pile up.
 
-## Calibration
+**Output** (`vn_outline`). A flip-flop launches the edge in the cycle of the deadline. The edge runs down 67
+cells, and a selector of 21 four-way multiplexers, three on every path, picks where it leaves:
 
-`Vernier.calibrate()` with `fw/cal.vs` connects an engine's output line to its own input line through
-internal net 0.
+    tap = fraction / 64 x taps per clock + trim, rounded to the nearest
 
-* *Input line*: one edge seen in two consecutive pictures moves by exactly one clock period, so the
-  difference of its two tap positions is N. The firmware places edges at every fraction, and the
-  average is taken for each direction.
-* *Output line*: with the input line now known, the engine places edges at taps 0, 5, ... 55 and
-  stamps them. The slope of arrival time against tap number gives N for the output line.
+The select inputs change together with the launch, while the line is still quiet. The first four cells are not
+selectable; in the time that the edge takes to pass them, the selector settles. An engine cannot ask for two
+edges less than two cycles apart, and the line enforces it as well, so there is never an edge under way when
+the select inputs move.
 
-Running the same loop through pad `uio0` and back (`VIA=1`) and comparing gives the pad round trip,
-which the Tiny Tapeout FAQ can only estimate today (about 10 ns).
+**Input** (`vn_inline`). The wire runs down 71 cells, and every clock, 72 flip-flops take a picture of it. A
+second rank gives them time to settle. From the picture come
 
-## Engine (`vn_engine`)
+* the level at any fraction of the last clock: one of the samples;
+* the time of the last edge: the number of samples since then, divided by the taps per clock. This is a long
+  division spread over two cycles. An edge gets a time stamp in 1/64ths of a clock on the same scale as `T`.
 
-Four states: fetch, execute, memory (for `ld`/`st`), halted. One instruction is fetched while the
-previous one finishes, so most take two cycles. Timed instructions stay in execute until their
-deadline. While they wait, the memory port is free: the host uses it, and so does `ctl feed`, which
-streams a buffer into the TX queue (that is how a 1514-byte Ethernet frame leaves a 2 KB memory
-without the host keeping up at 10 Mbit/s).
+72 samples are more than one clock at every corner, so no edge can fall between two pictures.
 
-The serial datapath is shared by `out` and `in`: shift registers with word length and bit order,
-NRZI, a stuffing run counter (ones-type for USB and HDLC, same-type for CAN, after 5 or 6 bits), a
-32-bit CRC with a programmable polynomial and either bit order, and Manchester halves through `outn`.
-Stuff bits are inserted and removed by the datapath without the program seeing them, and `loop` does
-not count them.
+Each engine has one line of each kind, for its pins `o0` and `i0`. The other outputs change with the clock.
+The other inputs are read through two flip-flops, and their edges get the middle of the clock in which they
+were seen.
 
-### Meeting 60 MHz at the slow corner
+### Calibration
 
-The hardest corner is 1.08 V and 125 °C, where a cell is about twice as slow as at typical. The
-critical paths all started at `T`: deadline arithmetic decided whether the instruction finished,
-which decided the next memory address, which had to reach the SRAM in the same cycle. The first
-routed two-engine layout, which already decoded each instruction's delta while fetching it, missed by
-3.35 ns there. These changes brought it to +0.32 ns without making any instruction slower:
+Nobody knows how long a tap is until the chip runs: 0.26 ns at 1.32 V and -40 °C, 0.61 ns at 1.08 V and 125 °C.
+But the chip has a clock to compare with. `Vernier.calibrate()` in the host library loads
+[`fw/cal.vs`](../fw/cal.vs), which connects an engine's output line to its own input line inside the chip:
 
-* `T + delta` and its comparison with `now` use carry-save and prefix adders.
-* The memory port no longer waits for the comparison. A flag registered a cycle earlier (`far_q`)
-  says whether the deadline is at least two cycles away. While it is not, the next instruction is
-  read every cycle (a read that turns out early is repeated), and while it is, `feed` and the host
-  have the port. An `out` that waits for a word never reads ahead, so `feed` can fetch that word. Right after an `at` that fired on time, the flag comes from the next instruction's
-  delta alone (3 cycles or more), so a stream of `at`s keeps `feed` going. Two formal properties
-  state what the flags mean, and the induction proof covers them. For untimed instructions the port
-  uses a copy of the completion logic written without the deadline terms; a third property proves
-  the two equal.
-* Whether a stored edge is newer than `T` (which ends a `wait`, and so picks the next address) takes
-  its sign from a prefix adder and its zero test from a direct comparison, in parallel.
-* A CRC step is applied one cycle after it is decided, so the deadline logic no longer drives 32
-  flip-flops through the feedback bit. Reads see the pending step, so programs see the same values in
-  the same cycles.
-* Placement is timing-driven at 60 % target density, and the resizer runs once more after global
-  routing.
+1. *Input line.* An edge that shows up in two pictures, one clock apart, has moved by exactly one clock. The
+   difference between the two positions is the number of taps per clock.
+2. *Output line.* The engine then launches edges at different taps and stamps them with the input line. The
+   slope of arrival time against tap is what one tap is worth.
 
-Clock recovery (`ctl track`) is a phase detector on the timestamps of `i0`. Each edge's distance from
-the middle between two sample points, taken modulo `p0`, nudges `T` by a fraction set by `gain`.
-Because the timestamps come from the input line, the correction is accurate to a tap and not to a
-clock. With full-speed USB at 5 clocks per bit, that is the difference between working and not.
+Rising and falling edges get values of their own, in quarter taps, because the cells are not equally fast in
+both directions. If the loop goes through a pad and back (`VIA=1`), the difference is the delay of the pads.
+
+The *trim* moves all rising or all falling edges by up to 3.75 taps in quarter steps. It evens out what comes
+after the line: the way through the crossbar to the pad is not equally fast for both kinds of edges. (In our
+first layout, that was the largest error left.)
+
+Calibration in the simulated layout, with all its wire delays, gives 43.1 and 41.9 taps per clock for the
+output line, where the layout has 43.5 and 42.0 ([verification.md](verification.md#the-final-netlist)).
+
+## The engine
+
+An instruction is fetched while the one before it finishes, and executed in the next cycle: two cycles each. A
+timed instruction stays in its execute cycle until its deadline. `ld` and `st` need the memory port
+themselves, and take three.
+
+**Who gets the memory.** The engine has the port first. In every cycle that it leaves free, `feed` may copy
+the next word of a buffer into the TX queue, or the host may read or write a word. This is how an Ethernet
+frame leaves the engine's memory at 10 Mbit/s without help from the host.
+
+**The serial datapath** is shared by `out` and `in`: two 32-bit shift registers, bit order and word length,
+NRZI, bit stuffing after 5 or 6 bits, either after ones (USB, HDLC) or after equal bits (CAN), and a 32-bit CRC
+with any polynomial in either order. A stuffed bit is inserted, checked and removed without the program
+noticing; `loop` does not count it. `outn` sends the first half of a Manchester bit. With `x4`, `out` and `in`
+move four bits at once.
+
+**Clock recovery** (`track`). For each edge on `i0`, the engine takes the distance to the middle between two
+sample points, modulo the period, and moves `T` by a part of it: all, 1/2, 1/4 or 1/8.
+
+**Between engines** there are four flags, four nets that behave like pads, and `push ... peer`, which puts a
+word into the other engine's TX queue. Two programs can so form a bridge that needs no host.
+
+### Meeting 60 MHz
+
+The slow corner (1.08 V, 125 °C) decides. All critical paths used to begin at `T`: is the deadline here? So is
+the instruction done? So which address does the memory get, in the same cycle? They were cut without making
+any instruction slower:
+
+* What an instruction adds to `T` is worked out while it is fetched.
+* The comparison with the clock uses carry-save and prefix adders instead of one carry chain after another.
+* The memory port does not wait for the comparison. A flag, known one cycle earlier, says whether the deadline
+  is at least two cycles away. If it is not, the next instruction is read in every cycle, and a read that came
+  too early is simply repeated.
+* A CRC step takes effect one cycle after it is decided. Whoever reads the CRC gets the pending step included.
+
+Each of these shortcuts has a property that says why it is safe, and the proofs cover them.
 
 ## Host port
 
-SPI mode 0, oversampled by the system clock. A transfer is `{write, address[14:0]}`, then 32-bit
-words. Reads have 16 dummy clocks after the header. The address advances by one per word, except on
-queue registers.
+SPI mode 0, sampled with the chip's clock, so SCK must stay high and low for at least two clocks each. A
+transfer is one bit for write, 15 bits of address, then 32-bit words. Reads have 16 more clocks after the
+address. The address counts up with every word, except at the queues. `uo[6]` is high while a queue to the
+host has a word.
 
 | Address | Register |
 |---|---|
-| 0x0000 | ID, "VRN2" |
-| 0x0001 | run: one bit per engine; one write starts or stops several engines in the same cycle |
-| 0x0002 | `now` |
-| 0x0003 | flags: read; write bits 3:0 to set, 7:4 to clear |
-| 0x0004 | synchronised level of every input source |
-| 0x0005-7 | scope: write bit 4 to arm; the next edge on engine 0's input line freezes the 64-tap picture in 6 and 7 |
-| 0x0010 x (e+1) + 0 | output map: 5-bit pad per pin, open-drain bits 23:20 |
-| + 1 | input map |
-| + 2 | status: halted, RX count, TX count, overflow, mismatch, stuff error, late, pc. Writing clears queues and sticky flags |
+| 0x0000 | ID: 0x56524E32, "VRN2" |
+| 0x0001 | `run`, one bit per engine |
+| 0x0002 | the clock counter |
+| 0x0003 | flags; write bits 3:0 to set, 7:4 to clear |
+| 0x0004 | levels of all input sources: `uio0-7`, `ui0-4`, three ones, `net0-3` |
+| 0x0005-7 | scope: a 1 in bit 4 of register 5 arms it, and the next edge on engine 0's input line freezes the first 64 samples in 6 and 7 |
+| 0x0010 (e + 1) + 0 | outputs `o0`-`o3`: a pad number of 5 bits each, open drain in 23:20 |
+| + 1 | inputs `i0`-`i3`: 5 bits each |
+| + 2 | status: 31 halted, 30:29 state, 22:20 words in RX, 18:16 words in TX, 12 last bit, 11 overflow, 10 mismatch, 9 stuffing error, 8 late, 7:0 program counter. Any write clears the queues and the sticky flags |
 | + 3 | queue: write to TX, read from RX |
-| + 4 | calibration: taps per clock x 4 for out rise, out fall, in rise, in fall |
-| + 5 | raw tap positions of the last edge (calibration) |
-| + 6 | timestamp of the last edge on the input line |
-| + 8 | entry point |
+| + 4 | output line: 8:0 taps per clock for rising edges, 15:12 trim, 24:16 and 31:28 the same for falling edges; all in quarter taps |
+| + 5 | position of the last edge in two successive pictures, for the calibration |
+| + 6 | time stamp of the last edge on the input line |
+| + 7 | input line: 8:0 taps per clock for rising edges, 24:16 for falling ones |
+| + 8 | first instruction |
 | + 9 | `T` |
-| 0x2000 + 512 x e + w | engine e's SRAM, word w |
+| + 10 | bus pins `b1`-`b3`: 5 bits each |
+| 0x2000 + 512 e + w | word w of engine e's memory |
 
-## Why two engines
+Pad numbers: 0-7 are `uio0-7`, 8-13 `uo0-5` (as inputs, 8-12 are `ui0-4`), 16-19 the internal nets. 31 is none.
 
-The tile routes signals on Metal2 to Metal4 only, and Metal3 is the only horizontal layer. Area was
-never the limit; wiring was. Each SRAM macro also blocks Metal2 and Metal3 over its whole footprint.
+## The layout
 
-| Configuration | Global routing demand on Metal3 | Result |
-|---|---|---|
-| 4 engines, 512 words each | not reached | placement could not legalise |
-| 4 engines, 256 words each | not recorded | detailed routing still at 67,000 violations, stopped |
-| 3 engines, 512 words each | 88 %, 8,300 overflowing points | detailed routing stalled at about 5,000 violations |
-| 2 engines, 512 words each | 52 %, no overflow | routes cleanly |
+8x4 tiles, 1,724 x 711 µm, hardened with LibreLane and Tiny Tapeout's configuration for IHP SG13CMOS5L.
 
-Two engines with a full 2 KB each keep every protocol in this repository, including 1514-byte
-Ethernet frames, and leave margin for timing and for the hold fixes of the fast corner.
+![Map of the layout: the memories in the bottom corners, the delay lines at the top](img/layout.png)
+
+| | Slow: 1.08 V, 125 °C | Typical: 1.20 V, 25 °C | Fast: 1.32 V, -40 °C |
+|---|---|---|---|
+| Setup slack at 60 MHz | +1.53 ns | +7.01 ns | +10.24 ns |
+| Hold slack | +0.74 ns | +0.42 ns | +0.24 ns |
+
+No violation of slew, load, antenna or design rules, and the netlist matches the layout (LVS). Two nets have
+more loads than the flow's soft limit asks for.
+
+### The delay lines in the layout
+
+A delay line is only as good as its evenness, and a placer does not know that. To the flow, the line is a
+chain that is excluded from timing; anything else that is attached to it may pull it apart. In one of our
+layouts, a register in the middle of the die (the scope) pulled on the samplers of one input line. The line
+ended up 850 µm long, and its worst sample was a whole tap away from where it should be.
+
+* The cells are instantiated by hand, and the flow may not resize or buffer them (`RSZ_DONT_TOUCH_RX`).
+* Each input line is **placed as a block before global placement**: two cells per row in a snake, each beside
+  the flip-flop that samples it ([`odb_input_lines.py`](../odb_input_lines.py)).
+* The constraints leave the lines out of timing analysis ([`src/vernier.sdc`](../src/vernier.sdc)). Without
+  that, hold repair puts buffers into them.
+* **Static timing then measures every tap** with its wires: 64 paths through each output line and its selector
+  to the pad, and for each input line the 72 arrivals of the signal minus those of the clock
+  ([`scripts/line_linearity.py`](../scripts/line_linearity.py)).
+
+![Distance of every tap from the best straight line, in three corners](img/linearity.svg)
+
+| | One tap, slow / typical / fast | Line covers, in clocks | Worst tap is off by |
+|---|---|---|---|
+| Output lines | 0.61-0.64 / 0.39-0.40 / 0.26-0.27 ns | 2.3-2.4 / 1.5 / 1.00-1.02 | 0.19 taps |
+| Input lines | 0.58-0.61 / 0.37-0.38 / 0.25-0.26 ns | 2.5-2.6 / 1.6 / 1.07-1.09 | 0.05 taps |
+
+The slope of each line is what the chip calibrates. What it cannot see is the bend, at most a fifth of a tap.
+The fast corner sets the length: 64 and 72 taps are just enough there.
+
+### The wire model
+
+Before routing there are no wires, so the tools estimate: length times capacitance per micron, from the
+technology LEF. We compared that number with what extraction finds after routing, over 22,000 nets
+([`scripts/wire_model.py`](../scripts/wire_model.py)):
+
+| fF per µm | Metal2 | Metal3 | Metal4 |
+|---|---|---|---|
+| Technology LEF | 0.093 | 0.093 | 0.093 |
+| Extracted | 0.150 | 0.194 | 0.142 |
+
+With the LEF's numbers the flow finds nothing to repair at the slow corner, and sign-off then misses setup by
+2.8 ns. With the fitted ones in `LAYERS_RC` it sees what needs repair while there is still room for it. Any
+design on this process that is short of time can use them.
+
+### The memories
+
+The two SRAM macros sit in the bottom corners with their pins towards the logic. Two things needed care:
+
+* *Their inputs want sharp edges*, faster than the drivers that the flow chooses give across a millimetre of
+  wire. Every pin has an inverter of its own beside the macro. It must be an inverter: timing-driven placement
+  begins by deleting all buffers.
+* *Their supply pins* are connected by an extra step after the power grid is made. Because the flow's own check
+  runs before that step, we check the finished layout twice more: supply pins against the GDS
+  ([`check_sram_power.py`](../scripts/check_sram_power.py)) and the whole grid against the final database
+  ([`check_power_grid.tcl`](../scripts/check_power_grid.tcl)).
+
+### Area
+
+32,312 standard cells and two SRAM macros fill 52 % of the core. The cells: 19,719 gates, 2,857 flip-flops,
+1,121 inverters, 7,730 buffers that repair slew, load and hold, and 885 others (clock tree, other buffers,
+antenna diodes).
+
+Where the logic goes, from synthesis without flattening (22,676 cells, 0.355 mm², before the layout adds its
+buffers):
+
+| Block | Cells | Area | |
+|---|---|---|---|
+| Two engines | 2 x 6,817 | 53 % | sequencer, registers, serial datapath |
+| Crossbar, registers, flags | 3,331 | 15 % | |
+| Two input lines | 2 x 1,405 | 14 % | 144 flip-flops each for the two ranks, and the divider |
+| Four queues | 4 x 331 | 12 % | 4 words of 32 bits each |
+| Host port | 451 | 3 % | |
+| Two output lines | 2 x 403 | 3 % | |
+| Memory pins | 2 x 160 | 1 % | |
+
+So the time below the clock costs about a sixth of the logic.
+
+**Why not more?** Area was never the limit, wiring was. A tile gives signals three metal layers, only one of
+them horizontal, and each SRAM blocks all three over its whole footprint.
+
+| We tried | What happened |
+|---|---|
+| 4 engines, 512 words each | could not be placed |
+| 4 engines, 256 words each | 67,000 routing violations when we stopped it |
+| 3 engines, 512 words each | 88 % of the horizontal tracks taken; stuck at about 5,000 violations |
+| 2 engines, 1,024 words each | did not route |
+| **2 engines, 512 words each** | routes without a violation |
+
+## What it cannot do
+
+* **Speed.** An instruction takes two cycles, so nothing repeats faster than every 33 ns: 30 Mbit/s on one wire,
+  120 Mbit/s on four. Reacting takes longer: the UART receiver, which waits for a new start bit every ten bits,
+  needs 16 clocks per bit (3.75 Mbit/s). 100 Mbit Ethernet and high-speed USB are out of reach.
+* **Fine edges on every pin.** Only `o0` and `i0` of each engine have delay lines, so two outputs with fine
+  timing need two engines.
+* **Many things at once.** Two engines are two programs. A protocol that wants a third (a carrier detector
+  beside a transmitter and a receiver) needs help from the host or a second chip.
+* **Long messages.** Data comes from the engine's own memory at full speed, or from the host at the speed of its
+  SPI port.
+* **Analog.** USB, Ethernet and RS-485 need their usual parts outside.

@@ -1,276 +1,252 @@
 # Verification
 
-Five kinds of evidence, each aimed at a different way the design could be wrong:
+A programmable chip has to be right for programs that nobody has written yet. So most of the weight here is on
+the instruction set, not on the protocols: every instruction is proven, and the protocols then test whether it
+is the *right* instruction set.
 
-| Check | What it catches | Where |
+| Method | Aimed at | How much |
 |---|---|---|
-| Protocol tests against independent models | firmware and datapath that do not talk the protocol | `test/test.py`, `test/test_protocols.py`, `test/models.py` |
-| Lockstep: random programs on RTL and on an ISA model | instructions that do not do what `docs/isa.md` says | `test/test_random.py`, `sw/vernier/model.py` |
-| Formal proofs over every program | rare timing corners that tests never hit | `formal/` |
-| Sub-clock measurements at three delay corners | the 1/64-clock claims | `test/test_subclock.py` |
-| The same RTL on an FPGA board | what simulation is too slow, or its host too polite, to reach | [`fpga/`](../fpga) |
+| [Proof of the instruction set](#every-instruction) | an instruction that does not do what the manual says | every instruction, state and input |
+| [Random programs in lockstep](#random-programs-on-both) | the same, and mistakes in the proof's set-up | 200 programs in simulation, 20,000 on the FPGA |
+| [Proofs of all other modules](#every-other-module) | queues, host port, delay-line control, crossbar, registers | anything the engines and the host may do |
+| [Planted faults](#do-the-proofs-see-anything) | proofs that prove too little | 1,379 faults |
+| [Protocols](#protocols) | an instruction set that is not good enough | 56 protocols read by sigrok, 6 random ones, and models of the other side |
+| [Time below the clock](#time-below-the-clock) | delay lines, calibration, time stamps | three corners in RTL, three with the delays of the layout, FPGA |
+| [The final netlist](#the-final-netlist) | synthesis and layout | the same tests, without and with delays |
+| [The layout](#the-layout) | timing, supply, manufacturing rules | sign-off and the Tiny Tapeout precheck |
 
-All but the FPGA runs in CI (`.github/workflows/test.yaml`) on every push.
+At the end is a [table of the bugs](#bugs-and-what-found-them) with the method that found each one. The logs behind the
+numbers are in [`results/`](../results).
 
-## Running it
+## Every instruction
 
-    cd test
-    make                                         # test.py: UART, SPI, I2C, both roles
-    COCOTB_TEST_MODULES=test_protocols make      # the other protocols
-    COCOTB_TEST_MODULES=test_subclock make CORNER=slow   # typ (default), slow, fast
-    SEED=1 COUNT=200 COCOTB_TEST_MODULES=test_random make
-    GATES=yes make                               # gate level, after hardening (see below)
-    sh ../formal/run.sh                          # needs SymbiYosys and boolector
-    sh ../formal/mutate.sh                       # the proofs must catch planted bugs
+The instruction set exists as a program: [`sw/vernier/model.py`](../sw/vernier/model.py), plain Python, 400
+lines, written from the manual and not from the Verilog. It is used three times:
 
-Needs Icarus Verilog 12 or 13, Python 3.11 or newer, and `pip install -r test/requirements.txt`.
+1. **Random programs** run on the model and on the RTL.
+2. **The same programs** run on the model and on the FPGA.
+3. **A proof.** [`formal/isa2v.py`](../formal/isa2v.py) reads the source of the model's `step` function, runs it on
+   symbols instead of numbers, and writes the result as Verilog: state and instruction in, new state out. Then
+   SymbiYosys compares this block with the engine.
 
-## 1. Protocols
+The proof takes only three clock cycles. In the first one, the engine is about to execute *any* instruction, in
+*any* state, with *any* memory contents, pins, queues and flags. After it, there are two possibilities. Either
+the instruction is done: then registers, pins, queues, flags and the memory access are what the model says. Or
+it waits: then the engine is as it was. There is no program and no limit on time in this. What holds for one
+instruction from any state holds for every instruction of every program.
 
-Every protocol test loads the real firmware from `fw/`, drives it through the host SPI port the way
-the demo board's processor would, and checks it against a behavioural model of the other side,
-written from the protocol specification. The models are strict about timing: the UART model samples
-at mid-bit with its own baud clock, the SPI device changes MISO a set time after the clock, the CAN
-node does bit timing with resynchronisation, and the USB host checks turnaround times. At the end,
-every test also checks that no engine ever missed a deadline (the sticky `late` flag).
+"Any state" is a little too much: some combinations of internal registers never occur. The proof excludes three
+kinds, for example a stored sum that does not belong to the instruction, and a second proof
+([`engine_props.vh`](../formal/engine_props.vh)) shows by induction from reset that they never occur.
 
-| Test | Protocol, role | Conditions |
-|---|---|---|
-| `uart_tx`, `uart_rx` | UART, both directions | receiver with a 2 % fast clock |
-| `spi_controller_all_modes` | SPI controller | modes 0 to 3 against a device model |
-| `spi_target` | SPI target | an external controller at 2.5 MHz; MISO released after the frame |
-| `i2c_controller` | I2C controller | 100 and 400 kHz, 3 µs clock stretching, NACK of a missing device |
-| `i2c_target` | I2C target (EEPROM in engine memory) | random-address writes and reads, NACK of a wrong address |
-| `jtag` | JTAG controller | TAP model: IDCODE, IR and DR scans |
-| `swd` | SWD host | line reset, DPIDR, write and read back, FAULT |
-| `ws2812` | WS2812 chain | timing checked per bit |
-| `onewire` | 1-Wire controller | reset and presence, read and write slots; no device |
-| `ps2` | PS/2 device and host at once | two engines |
-| `can` | CAN 2.0A, both ends | a node model with a 0.4 % fast clock: 0 to 8 data bytes both ways, acknowledge, arbitration lost and retried |
-| `usb_low_speed`, `usb_full_speed` | USB 1.1 device, endpoint 0 | enumeration to SET_ADDRESS; host clock off by ±1.5 % (low speed) and ±0.25 % (full speed) |
-| `ethernet_tx`, `ethernet_rx` | 10BASE-T | TX 60 and 121 bytes; RX 60 to 1514 bytes at up to ±200 ppm with 4-6 ns edge jitter; link pulses ignored |
-| `two_at_once` | Ethernet out and an I2C target together | 752 µs with both active, one host link |
+Four activities go on beside the instructions: autopull, `feed`, clock recovery, and the dragging of `T` in a
+long wait. The proof specifies them by themselves and adds their effect to the model's answer.
 
-Measured USB turnaround (device response after the host's end of packet, in bit times; the
-specification allows 2 to 6.5):
+The proof changed the design once and the model once ([below](#bugs-and-what-found-them)).
 
-| | -ppm | 0 | +ppm |
+### Random programs on both
+
+A proof is only as good as its set-up, so [`test_random.py`](../test/test_random.py) runs random programs on
+both sides: loops, jumps, subroutines, memory accesses, all serial modes. In simulation it compares every pin
+action (cycle, fraction, levels, directions), every word pushed, and all of data memory at the end. On the
+FPGA it compares the first words pushed, the flags and all of data memory.
+
+| | Programs | Instructions | Differences |
 |---|---|---|---|
-| low speed (±15000 ppm) | 4.73-4.84 | 4.61-4.63 | 4.43-4.52 |
-| full speed (±2500 ppm) | 5.44-5.54 | 5.40-5.54 | 5.38-5.55 |
+| RTL simulation | 200 | 9,212 | none |
+| FPGA | 20,000 | 915,234 | none |
 
-Not covered: USB endpoints other than 0, packets over 8 bytes, CRC5 checking of tokens; Ethernet
-collisions (half duplex) and auto-negotiation; CAN error frames and extended identifiers.
+## Every other module
 
-## 2. Lockstep against the ISA model
-
-`sw/vernier/model.py` executes the instruction set as `docs/isa.md` describes it, one instruction at
-a time, with the cycle count of each. `test_random.py` generates random programs: straight code,
-bounded loops, forward jumps, subroutines, memory, every serial mode (bit order, word length, NRZI,
-both kinds of stuffing, CRC, inversion, differential, autopull, `feed`). Each program runs on the
-RTL and on the model, and the test compares every pin action (cycle, fraction, levels, directions),
-every word pushed, and the final `late` and halted state.
-
-Result: **200 programs, 9,212 instructions, 5,648 pin actions, identical** (seeds 1-200). CI runs
-150 more.
-
-The model leaves out what depends on the outside world (waiting for pins, sampling, clock recovery);
-the protocol tests cover those.
-
-## 3. Formal proofs
-
-SymbiYosys with k-induction proves these for **every** program, host command and pin activity:
-memory contents, host writes, queue states and pins are all unconstrained inputs.
-
-Engine (`formal/engine_props.vh`):
-1. Pins change only through a timed instruction, a start or a stop.
-2. A timed instruction never fires before its deadline.
-3. If it fires after it, `late` is set; in strict mode the engine has halted with all pins released.
-4. The fraction sent to the output line is the fraction of that deadline.
-5. Pin actions are at least two cycles apart, which the output line depends on.
-6. A stopped or halted engine releases every pin.
-7. The engine never pops an empty queue.
-8. Programs never fetch outside their 256 words.
-9. Memory is written only by `st`.
-10. An `out` that waits for a word leaves the memory port to the host and to `feed`.
-
-Output line (`formal/outline_props.vh`): the tap select changes only together with a launch, a launch
-is followed by a full cycle of rest, the launched level and tap are the ones requested, and a steady
-request is honoured within two cycles. Together with (5) this is the argument that the selector never
-switches while an edge is inside it.
-
-Queues (`formal/fifo_props.vh`): count is exact, and any word the solver picks comes out once and in
-order.
-
-Each property has a cover check, so a vacuous proof would be noticed. `formal/mutate.sh` goes
-further: it plants seven known bugs in a copy of the RTL and requires each proof to fail. The bugs
-are a stopped engine that keeps driving, firing a cycle early, a late action not flagged, a fetch past
-the program area, an early fetch skipped one cycle too soon, a starved instruction that keeps the
-memory port, and a tap select that moves without a launch. All seven are caught.
-
-## 4. Sub-clock behaviour
-
-The delay taps are the one place where the design depends on analogue delay. In RTL simulation each
-tap is a transport delay with separate rise and fall times. Three corners are used: typical
-0.415/0.430 ns, slow 0.63/0.66 ns, fast 0.30/0.31 ns. Firmware never sees these numbers: it only gets
-what the on-chip calibration measures through the host port, as on silicon.
-
-| Measurement | typ | slow | fast |
+| Proof | It holds for | What it says | What it takes for granted |
 |---|---|---|---|
-| Calibration, out line taps/clock (rise/fall), simulated value in brackets | 40.00/38.91 (40.16/38.76) | 26.28/24.98 (26.45/25.25) | 56.15/54.44 (55.55/53.76) |
-| Pad round trip measured by the chip (bench model: 7.00 ns) | 6.45/6.76 ns | 7.12/7.55 ns | 6.66/6.44 ns |
-| Edge jitter p-p, period 10.629 clocks, fine / clock grid | 0.30 / 14.58 ns | 0.45 / 14.58 ns | 0.17 / 14.58 ns |
-| ... period 8.6806 clocks | 0.36 / 15.62 ns | 0.63 / 15.62 ns | 0.27 / 15.62 ns |
-| ... period 5.03125 clocks | 0.50 / 16.15 ns | 0.63 / 16.15 ns | 0.32 / 16.15 ns |
-| Timestamp error, 239 random intervals: max / rms | 0.61 / 0.25 ns | 0.72 / 0.29 ns | 0.40 / 0.17 ns |
-| S/PDIF 44.1 kHz cell jitter p-p (AES3 allows 4.1 ns) | 0.80 ns | 1.24 ns | 0.80 ns |
-| Setup time of a flip-flop model on the pads (true 3.4 ns) | 3.39-3.65 ns | 3.12-3.91 ns | 3.65-3.91 ns |
-| Hold time (true 1.3 ns) | 0.78-1.30 ns | 1.30-2.08 ns | 1.56-1.82 ns |
-| Clock to output (true 6.2 ns) | 6.25 ns | 6.25 ns | 5.73 ns |
+| Engine, all of time | every program, host and pin activity | No pin moves except through a timed instruction, a start or a stop. Never before the deadline. After it only with `late` set, and in strict mode not at all. Two pin actions are two cycles apart. A stopped engine drives nothing. An engine never takes from an empty queue, fetches outside its 256 instructions, or writes memory except in `st`. While it waits, the memory is free for others. Old time stamps are forgotten in time | the `epoch` pulse (proven at the top level) |
+| [Output line](../formal/outline_props.vh) | every sequence of requests, any calibration | The select moves only together with a launch, and every launch is followed by a cycle of rest. The tap is the nearest one to the fraction | calibration stays constant |
+| [Input line](../formal/inline_props.vh) | every sequence of pictures, any calibration | The sample is the nearest one to the instant. The time stamp is the exact quotient. No edge is lost or invented | the same |
+| [Queue](../formal/fifo_props.vh) | every use | The count is right, and any word comes out once and in order | – |
+| [Host port](../formal/spi_props.vh) | transactions of any length | Every word goes to and comes from the right address | the host holds each level of SCK for two clocks, and SCK is low while CS moves |
+| [Top level](../formal/chip_props.vh) | whatever engines, lines and host port do | Registers read back as written. The engine gets the memory first and the host the first free cycle. Queues never overflow. Every pad is the wired AND of the pins that are mapped to it, with open drain. Setting a flag wins over clearing it | one memory request at a time from the host; no engine pushes into a full queue (proven above); one writer per queue |
 
-"Clock grid" is the same tone with the delay line off: what a design that places edges on clock
-edges can do. The S/PDIF stream decodes bit-exactly, and its rate error is within 1 ppm.
+All of them are inductive: they hold for ever, not for a number of cycles. Each has cover statements, so that
+an impossible assumption would show. `sh formal/run.sh` runs all 18 in under a minute.
 
-What this does and does not show: it shows that the logic around the lines (calibration,
-arithmetic, select timing, stamp alignment) is right, and that the method works for any tap delay in
-that range. It does not show the delays of real cells. For those, see the gate-level and static
-timing results below, and on silicon the chip measures them itself.
+## Do the proofs see anything?
 
-## 5. Implementation checks
+A proof that cannot fail shows nothing. [`formal/mutants.py`](../formal/mutants.py) makes one small change at a
+time to the Verilog, wherever it can: it swaps an operator, moves a bit index, negates or drops a condition,
+deletes an assignment, changes a constant. Then it runs the proofs and expects one of them to fail.
 
-All on the final layout (LibreLane 3.1.0rc1, IHP-Open-PDK `e73adb4`, Tiny Tapeout 8x4 tile, 60 MHz).
-Hardening the same commit twice gives an identical DEF.
-
-The starved-`out` fix (see the last section) came after the first final layout. The precheck, static
-timing and `test.py` and `test_starved.py` at gate level below are for the layout with the fix. The
-other gate-level protocol tests and everything measured with the layout's delays (SDF) are from the
-layout before it, which differs in one term of the memory port's enable.
-
-**Tiny Tapeout precheck** (`tt-support-tools/precheck`): passes, including the SG13CMOS5L KLayout
-DRC, pin, boundary, layer and cell-name checks. Routing ends with 0 DRC violations; LVS is clean; no
-antenna violations.
-
-**Static timing**, setup and hold, multi-corner with parasitics:
-
-| Corner | Setup slack | Hold slack |
-|---|---|---|
-| typical, 1.20 V, 25 °C | +6.33 ns | +0.20 ns |
-| slow, 1.08 V, 125 °C | +0.32 ns | +0.39 ns |
-| fast, 1.32 V, -40 °C | +9.82 ns | +0.09 ns |
-
-The delay lines are excluded by `src/vernier.sdc` (they are sampled at all phases on purpose), and so
-are the pad inputs, which all enter synchronisers or lines. The resizer leaves slew warnings: 172 pins at
-the slow corner, 61 at typical and 45 at fast. None are in the delay lines. Most are high-fanout
-control nets, and 63 are SRAM inputs, whose characterised limit is only 0.6 ns (the address pins
-see up to 1.5 ns at the slow corner). Static timing computes with these slews, extrapolating the
-macro's tables, and passes. On silicon that is a small risk at the slow corner only. Magic reports 88
-"illegal overlaps" between the SRAM macros' Metal4 obstruction and the power straps' vias. They are
-where the straps land on the macros' power pins: LVS confirms the connections.
-
-**SRAM supply** (`scripts/check_sram_power.py`): every power pin of both macros (VDD!, VDDARRAY!,
-VSS!) connects to the grid, on 15 to 19 of each pin's 32 or 36 shapes.
-
-**Gate-level simulation** of the final netlist (no delays): `test.py` 7 of 7, `test_starved.py` 2 of 2 and `test_protocols.py` 11 of 11, Ethernet and full-speed USB included. CI runs
-`test.py` at gate level again with Tiny Tapeout's own action.
-
-**Delay lines in the layout** (`scripts/line_linearity.py`, cell and wire delays from the SDF):
-
-| Corner | Tap delay, rise/fall | Input line spans | Output line spans | Worst DNL | Worst INL |
+| Module | Faults | Caught by a proof | Only simulation can see it | Changes nothing | Not valid Verilog |
 |---|---|---|---|---|---|
-| typical | 0.37-0.39 / 0.38-0.40 ns | 1.40-1.50 clocks | 1.53-1.62 clocks | 0.39 tap | 0.30 tap |
-| slow | 0.58-0.61 / 0.61-0.64 ns | 2.21-2.41 clocks | 2.43-2.58 clocks | 0.39 tap | 0.30 tap |
-| fast | 0.25-0.26 / 0.26-0.27 ns | 0.96-1.01 clocks | 1.04-1.09 clocks | 0.37 tap | 0.28 tap |
+| Queue | 34 | 34 | | | |
+| Host port | 103 | 103 | | | |
+| Output line | 17 | 15 | | | 2 |
+| Input line | 75 | 71 | | 3 | 1 |
+| Top level | 203 | 197 | 4 | 2 | |
+| Engine | 947 | 939 | | 8 | |
+| **All** | **1,379** | **1,359** | **4** | **13** | **3** |
 
-The lines are linear to a third of a tap. Two things the uniform RTL model could not show:
+This is the last round. Earlier ones found **three holes in the proofs**: nothing had objected when the input
+line's signal was inverted, when its first register was missing, or when a stored edge never grew old. Each got a
+property. The four faults that only simulation sees are wrong connections of blocks which the top-level proof
+cuts out; simulation fails at once with each. The 13 that change nothing are explained one by one in
+[`harmless.txt`](../formal/harmless.txt).
 
-* At the fast corner the 63-tap input line is slightly shorter than a clock. The 67-tap output line is
-  not. Edges in the last 0.7 ns or less of a cycle then cannot get a fine stamp. Calibration used to
-  divide by zero in that case. It now falls back to 64 taps per clock (a clock is at least 63 taps
-  then) and reports it in `short_line`. On the demo board at nominal supply and room temperature the
-  input line spans 1.4 clocks.
-* The fixed path from the line to the pad is faster for falling edges than rising ones by 0.44-0.72
-  ns at typical, 0.7-1.1 ns slow and 0.28-0.45 ns fast (`scripts/pad_skew.py`). It is identical for
-  every tap, so it is a constant duty-cycle error, not a loss of resolution. The chip sees part of it
-  itself: the pad round trip it measures differs by polarity. Trimming it per polarity is the
-  obvious next feature.
+What this does not measure: faults of other kinds, such as a feature that is missing altogether.
 
-**Gate-level simulation with the layout's delays** (`make GATES=yes SDF=...`, test_subclock):
-cell delays from the SDF, for every standard cell. Wire delays are left out, because Icarus crashes
-with `-ginterconnect`; static timing covers them, and in the lines they add 1 to 2 % to the tap delay. The tests allow
-for the pad-path skew above, explicitly, and for nothing else.
+## Protocols
 
-| Measurement, layout delays | typ | slow | fast |
+**sigrok as the judge.** 45 protocols that the chip was not designed for, and 11 that it was, in simulation and
+on the FPGA; and 6 protocols drawn at random. This has [a page of its own](results.md).
+
+**Our own models of the other side.** These cover the other role, and timing. They are written from the
+specifications and are strict: a UART with its own baud clock, a CAN node that resynchronises, a USB host that
+checks turnaround times. Every test also checks that no deadline was missed.
+
+| Test | Role of the chip | Conditions |
+|---|---|---|
+| UART | both | receiver 2 % off; at 16 clocks per bit, start edges at 16 phases of the clock |
+| SPI | controller, target | modes 0 to 3; an outside controller at 2.5 MHz |
+| I2C | controller, EEPROM | 100 and 400 kHz, clock stretched by 3 µs, a device that is not there |
+| JTAG, SWD | controller, host | IDCODE and scans; reads, writes, a FAULT |
+| 1-Wire, WS2812, PS/2 | controller; controller; both ends | with and without a device |
+| CAN 2.0A | a node on two engines | the other node's clock is 0.4 % off; 0 to 8 bytes both ways; arbitration lost and repeated |
+| USB 1.1 | device | enumeration at low speed with the host ±1.5 % off, at full speed ±0.25 % |
+| 10BASE-T | transmitter, receiver | frames up to 1,514 bytes, ±200 ppm, 4 to 6 ns of jitter |
+| Two at once | Ethernet transmitter and I2C EEPROM | 752 µs with both active |
+
+USB leaves a device 2 to 6.5 bit times to answer. This one takes 4.4 to 4.8 at low speed and 5.3 to 5.6 at full
+speed.
+
+## Time below the clock
+
+The delay lines are the one part whose behaviour comes from real delays. In RTL simulation a tap has a fixed
+delay: 0.415 ns, 0.63 ns or 0.30 ns, a little more for falling edges. The firmware is not told; it gets what the
+chip's own calibration measures.
+
+In the final netlist every cell and wire has the delay of the layout ([how](#the-final-netlist)). Peak to peak,
+in ns, for the slow, typical and fast corner:
+
+| | RTL | Layout | FPGA | On the clock grid |
+|---|---|---|---|---|
+| Jitter at a period of 10.629 clocks | 0.45 / 0.30 / 0.17 | @J1@ | | 14.6 |
+| at 8.681 clocks | 0.63 / 0.36 / 0.27 | @J2@ | | 15.6 |
+| at 5.031 clocks | 0.63 / 0.50 / 0.32 | @J3@ | | 16.2 |
+| at 12.629, 17.031 and 23.457 clocks, both lines together | | | 1.0 to 1.3 | 14.3 to 16.2 |
+| S/PDIF at 44.1 kHz (AES3 allows 4.1) | 1.24 / 0.80 / 0.80 | @JS@ | | |
+| Time stamps, 239 random intervals: worst, rms | 0.82, 0.30 / 0.67, 0.24 / 0.47, 0.17 | @TS@ | | |
+
+Calibration, in taps per clock, against what the simulation really has:
+
+| Output line, rising / falling | Slow | Typical | Fast |
 |---|---|---|---|
-| Tests passed | 6 of 6 | 6 of 6 | 4 of 6 (`calibrate`, `spdif` fail) |
-| Calibration, out line taps/clock (rise/fall), from the layout's cells in brackets | 42.95/41.36 (43.78/42.65) | 26.97/25.78 (27.68/26.61) | fails: 130/130 (64.22/63.49) |
-| ... in line | 43.27/42.00 | 27.47/26.69 | 64/64, the fallback |
-| Pad round trip measured by the chip (bench model: 7.00 ns) | 7.33/7.56 ns | 7.36/7.66 ns | - |
-| Edge jitter p-p, period 10.629 clocks, fine / clock grid | 0.78 / 14.45 ns | 1.10 / 14.34 ns | 0.82 / 14.51 ns |
-| ... period 8.6806 clocks | 0.95 / 15.49 ns | 1.34 / 15.38 ns | 0.81 / 15.55 ns |
-| ... period 5.03125 clocks | 1.00 / 16.02 ns | 1.32 / 15.91 ns | 0.82 / 16.08 ns |
-| Timestamp error, 239 random intervals: max / rms | 0.65 / 0.26 ns | 1.12 / 0.37 ns | 0.72 / 0.33 ns |
-| S/PDIF 44.1 kHz cell jitter p-p (AES3 allows 4.1 ns) | 1.86 ns | 2.17 ns | 1.60 ns (test bound 1.37 ns) |
-| Setup time of a flip-flop model on the pads (true 3.4 ns) | 3.12-3.65 ns | 3.65-4.17 ns | 3.12-3.39 ns |
-| Hold time (true 1.3 ns) | 0.78-1.30 ns | 0.26-1.04 ns | 1.82-2.08 ns |
-| Clock to output (true 6.2 ns) | 6.25 ns | 5.73 ns | 6.25 ns |
+| RTL: measured (true) | 26.3 / 25.0 (26.5 / 25.3) | 40.0 / 38.9 (40.2 / 38.8) | 56.2 / 54.4 (55.6 / 53.8) |
+| Layout: measured (true) | @CS@ | 43.1 / 41.9 (43.5 / 42.0) | @CF@ |
 
-As in RTL, only `calibrate` runs the chip's own calibration; the other tests load what it should
-find (here the layout's mean cell delay). Compared with the RTL table in section 4, edges are 0.5 to
-0.7 ns less even. That is the pad-path skew above: rising and falling edges are each placed as
-finely as before, but the two sets are offset from each other. Edges stay 11 to 19 times
-finer than the clock grid, and S/PDIF stays within AES3 at every corner.
+And the chip as an instrument, on a flip-flop model beside it whose values are known:
 
-The fast corner (1.32 V, -40 °C) is where the layout falls short. The chip calibrates its output line
-by timing it through its input line. With the input line shorter than a clock, that measurement
-fails, so the chip cannot calibrate itself there. Given correct calibration, edge placement,
-timestamps, sampling and the setup/hold measurement pass. S/PDIF misses the test's own bound (1.60
-against 1.37 ns), although it is well inside the 4.1 ns that AES3 allows. Two remedies:
-* Clocking a little faster: the line must be longer than a clock period, and the fast corner has
-  9.7 ns of setup slack to spare. At 64 MHz the shortest input line spans 1.02 clocks. This
-  follows from the numbers above; it has not been simulated.
-* Lengthening the input line, in a later revision. The 8-bit calibration registers hold up to 63.75
-  taps per clock today, so they would have to widen too.
+| | True | RTL | Layout |
+|---|---|---|---|
+| Setup | 3.4 | 3.1-3.9 / 3.4-3.7 / 3.7-3.9 | @SU@ |
+| Hold | 1.3 | 1.3-2.1 / 0.8-1.3 / 1.6-1.8 | @HO@ |
+| Clock to output | 6.2 | 6.25 / 6.25 / 5.73 | @CO@ |
 
-## 6. On an FPGA
+## The final netlist
 
-[`fpga/`](../fpga) runs the unmodified files of `src/` on a Zynq XC7Z007S at 60 MHz (72 MHz by static
-timing at the slow corner), with the host library talking to the chip's own SPI port through JTAG and
-the two engines wired to each other. Measured on the board:
+**Without delays**, the netlist from the layout passes the same 24 tests as the RTL: UART to USB and Ethernet,
+the crossbar, the four-bit mode, words between engines, and the memory port.
+
+**With the delays of the layout**, the sub-clock tests above run on it once more. Icarus Verilog crashes when it
+is given wire delays, and leaving them out would be wrong here: the lines are even only together with their
+wires. So [`scripts/sdf_for_icarus.py`](../scripts/sdf_for_icarus.py) adds the delay of every wire to the
+paths of the cell that it leads to, 70,334 wires in all. For logic that is exact. For a flip-flop the last piece of
+wire into its data pin is lost, 1 to 4 ps at the samplers of the input lines.
+
+These tests allow for one thing that the RTL does not have: on its way through the crossbar to a pad, a rising
+edge takes up to 0.33 ns longer or shorter than a falling one (typical corner; it depends on the engine and the
+pad). `trim` can even it out for one pad per engine. Test `edge_trim` checks that a trim of 1.75 taps moves the
+edges by 671 ps where 670 are expected.
+
+## The layout
+
+* **Tiny Tapeout's precheck** passes, all ten checks, with the KLayout design rules of SG13CMOS5L.
+* **Timing** is met at 60 MHz in all corners, for setup (+1.53 ns in the worst) and hold (+0.24 ns). No violation of
+  slew or load. The delay lines are left out of this analysis on purpose, and checked tap by tap instead
+  ([architecture.md](architecture.md#the-delay-lines-in-the-layout)).
+* **LVS** finds no difference; no antenna or routing violations.
+* **Supply.** All shapes of the ground net are connected in the final database. The supply net has no
+  unconnected shape either; OpenROAD reports 33 "shorts" of the supply where its stripes land on the
+  supply pins of the SRAMs, which is what they are there for. Each macro is fed through 16 to 19 of the 32 or 36
+  shapes of each supply pin.
+
+## On the FPGA
+
+The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as delay cells
+([fpga/README.md](../fpga/README.md)). The protocols are in [results.md](results.md). Besides those:
 
 | Test | Result |
 |---|---|
-| Lockstep: random programs against the ISA model, comparing the first four pushed words, flags and all 1 KB of data memory | **20,000 programs, 916,925 instructions: identical** |
-| Host port | both memories written and read back in full, four times; clock 60.00 MHz |
-| Calibration | 43 to 51 taps per clock (0.33 ns each), repeatable, also with a host that pauses for up to 6 ms |
-| UART, engine to engine | 0.115 to 4 Mbit/s, receiver off by up to 2 % |
-| UART receiver limit | no late deadline from 15 clocks per bit (4 Mbit/s); data still right at 8 (7.5 Mbit/s) |
-| SPI controller to target | up to 2.5 MHz, full duplex |
-| I2C controller to EEPROM target | 100, 400 and 1000 kHz, wrong address refused |
-| PS/2 device to host; CAN (43 frames, CRC and stuffing, nobody to acknowledge) | good |
-| 10BASE-T transmitter to receiver | 20 frames of 60 to 900 bytes, FCS good |
-| WS2812 pulse widths, measured by the other engine | 400.5 and 800.5 ns (wanted 400 and 800) |
-| Edge jitter p-p at periods of 12.629, 17.031 and 23.457 clocks, fine / clock grid | 0.8-2.1 / 14.3-16.7 ns |
+| Random programs in lockstep | 20,000 programs, 915,234 instructions: no difference |
+| Memories, host port | written and read back in full, 4 times |
+| Calibration | repeatable, also when the host pauses for up to 6 ms |
+| UART between the engines | 0.115 to 3.75 Mbit/s, receiver up to 2 % off |
+| SPI, I2C, CAN, Ethernet between the engines | up to 2.5 MHz; 100, 400 and 1,000 kHz; 43 frames; 20 frames of 60 to 900 bytes |
+| WS2812 pulses, timed by the other engine | 399.7 to 400.0 ns and 799.7 to 800.0 ns, wanted 400 and 800 |
+| Motion sensor LSM9DS1, over I2C and SPI up to 10 MHz | reads 0.95 to 0.96 g at rest |
+| The same sensor's data, clock to data | rises after 18.8 ns, falls after 21.9 ns; the data sheet allows 5 to 50 |
+| A flip-flop, clock against data in steps of 0.26 ns | takes a new 1 from +2.3 ns on, a new 0 from +2.5 ns on (the FPGA's wiring included); 4,096 tries per step |
 
-The jitter includes both lines, the one that places the edge and the one that measures it. The FPGA's
-taps are less even than the ASIC's, because their wiring goes through the routing fabric.
+## Bugs and what found them
 
-## Bugs found, and what found them
+### In the design
 
 | Bug | Found by |
 |---|---|
-| Status flags in the wrong bits: the host could never see `late`, `stufferr`, `mismatch`, `overflow`. Every earlier "not late" check passed vacuously | lockstep test |
-| Firmware with genuinely late start-up instructions (`at +0` straight after start); fixed with `at now` | the now-visible `late` flag in every test |
-| A late action in strict mode on a direction instruction left pins driven | formal property 6 |
+| Status flags in the wrong bits. The host never saw `late`, so every early test of it passed for nothing | lockstep in simulation |
 | A late action kept its old fraction | sub-clock tests |
-| Edge stamps one cycle off from `in` sampling | sub-clock sampling test |
-| A host flag write lost a flag set by an engine in the same cycle | review, then a test |
-| 16-bit reflected CRC started from the wrong value | USB test |
-| A register read through a Verilog function saw stale values in simulation only (simulation/synthesis mismatch) | protocol tests, then lint |
-| Autopull race in S/PDIF start-up; Ethernet TX polling too slowly | sub-clock and Ethernet tests |
-| CAN receiver took the ACK slot for a start of frame | CAN test |
-| A timing fix (fetching ahead while a deadline is near) at first gave `feed` no memory slots in a loop of 3-cycle `at`s, so Ethernet frames stopped after the preamble | Ethernet tests, then a formal invariant and a mutation that pin the threshold down |
-| An `out` waiting for a word with its deadline past read the next instruction in every cycle. The host could not reach that engine's memory, and `feed` could not fetch the word: a deadlock. The lockstep test passed in simulation because it never read the memory back | lockstep on the FPGA, comparing memory; now a test (`test_starved.py`), a formal property and a mutation |
-| `calibrate()` gave garbage if the host paused for more than 1.1 ms in the wrong place: a waiting engine moves its `TIME` register along. `cal.vs` now pushes the deadline | repeated calibration on the FPGA; now a test with a slow host |
-| Calibration divided by zero when the input line is shorter than a clock (fast corner of the real layout) | gate-level simulation with the layout's delays |
-| Testbench still wired power pins that the IHP netlist does not have | first gate-level run |
-| Model bugs (SWD turnaround, CAN bit timing and stuffing after CRC, USB host transitions) | disagreement between model and design, settled against the specifications |
+| Time stamps one cycle off from what `in` sees | sub-clock tests |
+| A late action in strict mode, on a direction, left pins driven | engine proof |
+| A flag set by an engine was lost if the host wrote flags in the same cycle | review |
+| After a timing fix, `feed` got no memory cycles in a loop of 3-cycle deadlines: Ethernet frames stopped after the preamble | Ethernet test |
+| An `out` that waited for a word kept the memory port, so `feed` could not fetch that very word: a deadlock | lockstep **on the FPGA**; in simulation that test did not compare memory at the time |
+| After clock recovery and a restart, `T` was corrected once with the old program's error | **instruction-set proof** |
+| With three words waiting, a `push` right after an autopush to the *other* engine was refused, though there was room | **top-level proof** |
+| Rising and falling edges leave the pad up to 0.7 ns apart in the first layout | simulation with the layout's delays; led to `trim` |
+| At the fast corner the first input line was shorter than a clock | the same; led to 72 samples |
+| One input line stretched over 850 µm, one tap off | static timing of every tap; led to placing the lines as blocks |
+
+### In the manual and its model
+
+| Bug | Found by |
+|---|---|
+| A deadline exactly 2^17 cycles ahead: the model took it for past, the engine waits for it | instruction-set proof |
+| Four passages of the frozen manual ([list](results.md#errors-in-the-frozen-manual)) | writing the firmware of the held-out protocols |
+
+### In firmware and host software
+
+| Bug | Found by |
+|---|---|
+| Programs that really were late at their start | the `late` flag, once it was visible |
+| `calibrate()` returned nonsense when the host paused for more than a millisecond | the FPGA |
+| `uart_rx` needs 16 clocks per bit, not 15: at half of all phases of the start edge the first sample came late | the FPGA, after a change of placement. The earlier measurement had seen one phase only |
+| Autopull race at the start of S/PDIF; Ethernet transmitter that polled too slowly; CAN receiver that took the ACK slot for a start of frame; wrong start value of a reflected CRC | protocol models |
+| `aud` relied on a fast host, `pwm` had a race between two words | the FPGA |
+| Two of the twelve programs for random protocols after the freeze, four before it | the generator's own encoder and decoder |
+
+### In the tests
+
+| Bug | Found by |
+|---|---|
+| Three holes in the proofs | planted faults |
+| SWD turnaround, CAN bit timing, USB host transitions in our models | disagreement with the design, settled by the specifications |
+| Eleven errors in the scripts of the held-out test | the FPGA, and other random data |
+| Five protocols failed with an older Verilator: the simulation wrapper depended on how a simulator treats time zero | a run of the CI job in a clean container |
+
+## What has not been checked
+
+* **Silicon.** The FPGA shows the logic and the method, not the delays of the chip.
+* **Voltage drop.** The tool stops at the outline of the SRAMs. The chip takes about 14 mW by estimate.
+* **Metastability.** Two ranks of flip-flops stand between every asynchronous input and the logic. That is
+  argued, not simulated.
+* **Conformance** to any protocol standard, and electrical levels. USB: endpoint 0 only, and no check of a token's
+  CRC5. CAN: no error frames, no extended identifiers. Ethernet: no collisions, no negotiation.

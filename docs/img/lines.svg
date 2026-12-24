@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="470" viewBox="0 0 880 470" role="img"><title>How the delay lines work: the output line picks the tap at which a launched edge leaves; the input line samples a wire at 72 instants per clock</title>
+<rect x="0.5" y="0.5" width="879" height="469" rx="6" fill="#ffffff" stroke="#e7e7e7"/>
+<text x="20.00" y="28.00" font-size="15" fill="#191919" text-anchor="start" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Output line: an edge starts with the clock and leaves at its tap</text>
+<text x="50.00" y="58.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">launch</text>
+<rect x="30.00" y="64.00" width="40.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M46.00 90.00L50.00 84.00L54.00 90.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="70.00" y1="77.00" x2="568.00" y2="77.00" stroke="#666666" stroke-width="1.50"/>
+<text x="582.00" y="80.00" font-size="14" fill="#666666" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">· · ·</text>
+<line x1="604.00" y1="77.00" x2="712.00" y2="77.00" stroke="#666666" stroke-width="1.50"/>
+<rect x="94.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#f4f4f4" stroke="#8a8a8a" stroke-width="1.50"/>
+<path d="M103.00 82.00L107.00 82.00L111.00 72.00L115.00 72.00" stroke="#8a8a8a" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="140.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#f4f4f4" stroke="#8a8a8a" stroke-width="1.50"/>
+<path d="M149.00 82.00L153.00 82.00L157.00 72.00L161.00 72.00" stroke="#8a8a8a" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="186.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#f4f4f4" stroke="#8a8a8a" stroke-width="1.50"/>
+<path d="M195.00 82.00L199.00 82.00L203.00 72.00L207.00 72.00" stroke="#8a8a8a" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="232.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#f4f4f4" stroke="#8a8a8a" stroke-width="1.50"/>
+<path d="M241.00 82.00L245.00 82.00L249.00 72.00L253.00 72.00" stroke="#8a8a8a" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="292.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M301.00 82.00L305.00 82.00L309.00 72.00L313.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="338.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M347.00 82.00L351.00 82.00L355.00 72.00L359.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="384.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M393.00 82.00L397.00 82.00L401.00 72.00L405.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="430.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M439.00 82.00L443.00 82.00L447.00 72.00L451.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="476.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M485.00 82.00L489.00 82.00L493.00 72.00L497.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="522.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M531.00 82.00L535.00 82.00L539.00 72.00L543.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="628.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M637.00 82.00L641.00 82.00L645.00 72.00L649.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="674.00" y="66.00" width="30.00" height="22.00" rx="3" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<path d="M683.00 82.00L687.00 82.00L691.00 72.00L695.00 72.00" stroke="#257de0" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="284.00" y1="77.00" x2="284.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M284.0 128.0L280.0 121.0L288.0 121.0Z" fill="#666666"/>
+<line x1="330.00" y1="77.00" x2="330.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M330.0 128.0L326.0 121.0L334.0 121.0Z" fill="#666666"/>
+<line x1="376.00" y1="77.00" x2="376.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M376.0 128.0L372.0 121.0L380.0 121.0Z" fill="#666666"/>
+<line x1="422.00" y1="77.00" x2="422.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M422.0 128.0L418.0 121.0L426.0 121.0Z" fill="#666666"/>
+<line x1="468.00" y1="77.00" x2="468.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M468.0 128.0L464.0 121.0L472.0 121.0Z" fill="#666666"/>
+<line x1="514.00" y1="77.00" x2="514.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M514.0 128.0L510.0 121.0L518.0 121.0Z" fill="#666666"/>
+<line x1="560.00" y1="77.00" x2="560.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M560.0 128.0L556.0 121.0L564.0 121.0Z" fill="#666666"/>
+<line x1="666.00" y1="77.00" x2="666.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M666.0 128.0L662.0 121.0L670.0 121.0Z" fill="#666666"/>
+<line x1="712.00" y1="77.00" x2="712.00" y2="128.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M712.0 128.0L708.0 121.0L716.0 121.0Z" fill="#666666"/>
+<text x="178.00" y="108.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">4 guard taps: the selector has</text>
+<text x="178.00" y="123.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">settled before the edge comes</text>
+<rect x="268.00" y="128.00" width="460.00" height="28.00" rx="6" fill="#eaf2fd" stroke="#257de0" stroke-width="1.50"/>
+<text x="498.00" y="147.00" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">select 1 of 64</text>
+<line x1="728.00" y1="142.00" x2="800.00" y2="142.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M800.0 142.0L793.0 146.0L793.0 138.0Z" fill="#666666"/>
+<text x="806.00" y="146.00" font-size="13" fill="#191919" text-anchor="start" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">o0</text>
+<line x1="498.00" y1="194.00" x2="498.00" y2="156.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M498.0 156.0L502.0 163.0L494.0 163.0Z" fill="#666666"/>
+<text x="498.00" y="210.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">tap = fraction of the deadline × taps per clock + trim, one set for rising and one for falling edges</text>
+<line x1="20.00" y1="232.00" x2="860.00" y2="232.00" stroke="#e7e7e7" stroke-width="1"/>
+<text x="20.00" y="262.00" font-size="15" fill="#191919" text-anchor="start" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Input line: every clock takes a picture of the wire&#x27;s last clock</text>
+<text x="28.00" y="315.00" font-size="13" fill="#191919" text-anchor="start" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">i0</text>
+<line x1="50.00" y1="311.00" x2="72.00" y2="311.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M72.0 311.0L65.0 315.0L65.0 307.0Z" fill="#666666"/>
+<line x1="72.00" y1="311.00" x2="622.00" y2="311.00" stroke="#666666" stroke-width="1.50"/>
+<text x="640.00" y="314.00" font-size="14" fill="#666666" text-anchor="middle" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">· · ·</text>
+<line x1="690.00" y1="311.00" x2="760.00" y2="311.00" stroke="#666666" stroke-width="1.50"/>
+<rect x="110.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M119.00 316.00L123.00 316.00L127.00 306.00L131.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="168.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M177.00 316.00L181.00 316.00L185.00 306.00L189.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="226.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M235.00 316.00L239.00 316.00L243.00 306.00L247.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="284.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M293.00 316.00L297.00 316.00L301.00 306.00L305.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="342.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M351.00 316.00L355.00 316.00L359.00 306.00L363.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="400.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M409.00 316.00L413.00 316.00L417.00 306.00L421.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="458.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M467.00 316.00L471.00 316.00L475.00 306.00L479.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="516.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M525.00 316.00L529.00 316.00L533.00 306.00L537.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="574.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M583.00 316.00L587.00 316.00L591.00 306.00L595.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="716.00" y="300.00" width="30.00" height="22.00" rx="3" fill="#fdf0e9" stroke="#f47230" stroke-width="1.50"/>
+<path d="M725.00 316.00L729.00 316.00L733.00 306.00L737.00 306.00" stroke="#f47230" stroke-width="1.50" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="94.00" y1="311.00" x2="94.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M94.0 342.0L90.0 335.0L98.0 335.0Z" fill="#666666"/>
+<rect x="79.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M90.00 368.00L94.00 362.00L98.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="94.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">0</text>
+<line x1="154.00" y1="311.00" x2="154.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M154.0 342.0L150.0 335.0L158.0 335.0Z" fill="#666666"/>
+<rect x="139.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M150.00 368.00L154.00 362.00L158.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="154.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">0</text>
+<line x1="212.00" y1="311.00" x2="212.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M212.0 342.0L208.0 335.0L216.0 335.0Z" fill="#666666"/>
+<rect x="197.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M208.00 368.00L212.00 362.00L216.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="212.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">0</text>
+<line x1="270.00" y1="311.00" x2="270.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M270.0 342.0L266.0 335.0L274.0 335.0Z" fill="#666666"/>
+<rect x="255.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M266.00 368.00L270.00 362.00L274.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="270.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">0</text>
+<line x1="328.00" y1="311.00" x2="328.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M328.0 342.0L324.0 335.0L332.0 335.0Z" fill="#666666"/>
+<rect x="313.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M324.00 368.00L328.00 362.00L332.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="328.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">0</text>
+<line x1="386.00" y1="311.00" x2="386.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M386.0 342.0L382.0 335.0L390.0 335.0Z" fill="#666666"/>
+<rect x="371.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M382.00 368.00L386.00 362.00L390.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="386.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">1</text>
+<line x1="444.00" y1="311.00" x2="444.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M444.0 342.0L440.0 335.0L448.0 335.0Z" fill="#666666"/>
+<rect x="429.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M440.00 368.00L444.00 362.00L448.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="444.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">1</text>
+<line x1="502.00" y1="311.00" x2="502.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M502.0 342.0L498.0 335.0L506.0 335.0Z" fill="#666666"/>
+<rect x="487.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M498.00 368.00L502.00 362.00L506.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="502.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">1</text>
+<line x1="560.00" y1="311.00" x2="560.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M560.0 342.0L556.0 335.0L564.0 335.0Z" fill="#666666"/>
+<rect x="545.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M556.00 368.00L560.00 362.00L564.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="560.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">1</text>
+<line x1="618.00" y1="311.00" x2="618.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M618.0 342.0L614.0 335.0L622.0 335.0Z" fill="#666666"/>
+<rect x="603.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M614.00 368.00L618.00 362.00L622.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="618.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">1</text>
+<line x1="760.00" y1="311.00" x2="760.00" y2="342.00" stroke="#666666" stroke-width="1.50"/>
+<path d="M760.0 342.0L756.0 335.0L764.0 335.0Z" fill="#666666"/>
+<rect x="745.00" y="342.00" width="30.00" height="26.00" rx="2" fill="#ffffff" stroke="#191919" stroke-width="1.20"/>
+<path d="M756.00 368.00L760.00 362.00L764.00 368.00" stroke="#191919" stroke-width="1.20" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="760.00" y="357.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">0</text>
+<text x="94.00" y="384.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">now</text>
+<text x="760.00" y="384.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">71 taps ago</text>
+<line x1="357.00" y1="340.00" x2="357.00" y2="392.00" stroke="#f47230" stroke-width="2"/>
+<line x1="94.00" y1="392.00" x2="357.00" y2="392.00" stroke="#f47230" stroke-width="2"/>
+<text x="225.50" y="408.00" font-size="11" fill="#666666" text-anchor="middle" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">the wire fell this many taps ago</text>
+<text x="20.00" y="438.00" font-size="12" fill="#191919" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Time of an edge = clock − taps since the edge ÷ taps per clock.</text>
+<text x="20.00" y="456.00" font-size="12" fill="#191919" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Level at any fraction of the last clock = one of the samples.</text>
+</svg>

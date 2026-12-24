@@ -1,118 +1,195 @@
 # Vernier
 
-**A protocol engine that keeps time in 1/64ths of a clock.**
+**A protocol engine that keeps time in 1/64ths of a clock cycle.**
 
-Vernier is an entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
-for Tiny Tapeout on IHP SG13CMOS5L (8x4 tiles). It has two programmable engines. Each has its own
-2 KB SRAM and a small instruction set built around one idea: **a pin changes only at a deadline, and
-deadlines are kept to 1/64 of a clock cycle.**
+Two small programmable engines on 8x4 Tiny Tapeout tiles (IHP SG13CMOS5L, 60 MHz), an entry for the
+[Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
+A protocol is a program of a few dozen instructions.
 
-At 60 MHz a clock cycle is 16.7 ns. Any design that changes pins on clock edges has 16.7 ns of
-quantisation in every edge it makes and every edge it measures. Vernier places output edges through
-a 64-tap delay line, and samples and timestamps inputs through another. Both are calibrated by the
-chip itself against its clock. In simulation over three delay corners, edges land within 0.2-0.6 ns
-of where they belong, and timestamps of random input edges are good to 0.25 ns rms.
+* **45 of 45** protocols that the chip was *not* designed for run on it. Their firmware was written after
+  the design was frozen, and [sigrok](https://sigrok.org)'s decoders read back what it does, in simulation
+  and on an FPGA.
+* **Every instruction is proven** to do what an executable model of the instruction set says, in every state
+  and with every input. 1,379 planted faults measure how much the proofs see.
+* **Edges land and are timed within a fraction of a nanosecond**, not a clock cycle, through calibrated delay
+  lines made of ordinary standard cells.
+* **The layout is done**: 1,010 cells per tile, timing met at 60 MHz in all corners, Tiny Tapeout precheck
+  passed.
 
-That makes some things possible that a clock-grid engine cannot do:
+## The idea
 
-* **Any bit rate from any clock.** `ldi p0, 10.629` is a valid period. S/PDIF at 44.1 kHz from 60 MHz
-  has 0.8 ns peak-to-peak jitter (AES3 allows 4.1 ns) and a rate error under 1 ppm. A clock-grid
-  design shows 14.6 ns.
-* **Full-speed USB at 5 clocks per bit.** Clock recovery runs on tap-accurate timestamps, not on
-  which clock cycle saw the edge.
-* **The chip as an instrument.** Two engines sweep a clock edge against a data edge on an external
-  flip-flop in 1/64-clock steps and find its setup and hold times to about half a nanosecond. A third
-  engine timestamps its output for clock-to-output. The chip also measures its own pad round trip,
-  which the Tiny Tapeout FAQ can only estimate for this process.
-* **No cycle counting.** Deadlines add up exactly, so a program never has to account for how long its
-  own instructions take. An instruction can be late; if it is, a sticky flag says so, and strict mode
-  stops the engine.
-
-## What it speaks
-
-All of these are firmware in [`fw/`](fw), tested against independent models of the other side
-([verification](docs/verification.md)):
-
-| Protocol | Roles | Words of program |
-|---|---|---|
-| UART | TX, RX | 10, 13 |
-| SPI | controller (modes 0-3), target | 21, 20 |
-| I2C | controller (stretching), target (EEPROM in engine memory) | 28, 52 |
-| JTAG | controller | 20 |
-| SWD | host | 68 |
-| 1-Wire | controller | 27 |
-| PS/2 | device, host | 15, 10 |
-| WS2812 | controller | 18 |
-| CAN 2.0A | node on two engines: arbitration, stuffing, CRC, ACK | 60 + 58 |
-| USB 1.1 | device, endpoint 0, low and full speed | 125 |
-| 10BASE-T Ethernet | TX (frames streamed from memory), RX (into memory) | 38, 28 + 9 |
-| S/PDIF | TX | 19 |
-| Setup/hold/clock-to-output measurement | instrument | 12 + 16 + 4 |
-
-Both engines run at once, on any pads. The test `two_at_once` runs an Ethernet transmitter and an
-I2C target together over one host link. Protocols that need two state machines, such as CAN (one
-sends, one listens) or Ethernet receive (one takes bits, one watches for the carrier), use both.
-
-## A taste of the instruction set
+A programmable engine normally moves its pins on clock edges. Its programs count cycles, and every edge is up
+to a whole cycle off: 16.7 ns at 60 MHz. A Vernier program says *when* instead. This is a complete UART
+transmitter ([`fw/uart_tx.vs`](fw/uart_tx.vs)):
 
 ```
-; UART transmitter, 8N1. BIT need not be a whole number of clocks.
 .def BIT = 520.8333          ; 115200 baud at 60 MHz
 .pin o0 = uio0
-    ctl w8 lsb fineout
+    ctl w8 lsb fineout       ; bytes, least significant bit first, through the delay line
     ldi p0, BIT
-    at now oe0=1
+    at now oe0=1             ; drive the pin
 next:
     pull block sync          ; wait for a byte from the host; T = now
-    at +6 o0=0               ; start bit
+    at +6 o0=0               ; start bit, 6 clocks from now
     ldi c, 7
 bit:
-    at +p0 out loop bit      ; eight data bits, each exactly BIT after the last
+    at +p0 out loop bit      ; eight data bits, each exactly BIT after the one before
     at +p0 o0=1              ; stop bit
     at +p0
     jmp next
 ```
 
-`at +p0 out loop bit` waits for the next deadline, puts the next data bit on the pin at the right
-fraction of a cycle, and loops. Inside the deadline register the fractions add up: 520.8333 clocks
-per bit, and never a clock's worth of drift.
+`at +p0` waits until one bit time after the last *deadline*, not after the last instruction. How long the
+instructions in between take does not matter, as long as they finish in time. If they do not, a flag says so.
 
-The serial datapath does bit order, word length, NRZI, bit stuffing (USB style and CAN style), CRC
-with any polynomial, Manchester halves and differential outputs. Each of these is a `ctl` flag, so
-the program only says *when*. Everything is in [`docs/isa.md`](docs/isa.md).
+Deadlines count in 1/64ths of a clock. A delay line puts each output edge at its fraction of the cycle, to the
+nearest 0.4 ns; a second one timestamps input edges just as finely; and the chip calibrates both against its
+own clock. So a bit may be 520.8333 clocks long, or 5.7:
 
-## Documents
+![A UART character with bits of 5.7 clocks, with and without the delay line, measured on the FPGA](docs/img/character.svg)
 
-* [`docs/isa.md`](docs/isa.md): instruction set, encoding, assembler
-* [`docs/architecture.md`](docs/architecture.md): engines, delay lines, calibration, host port
-* [`docs/verification.md`](docs/verification.md): what was checked, how, and the numbers
-* [`docs/info.md`](docs/info.md): Tiny Tapeout datasheet page, pinout and how to test
-* [`docs/ai.md`](docs/ai.md): how AI was used
+## Can it be reprogrammed for protocols it was not designed for?
 
-## Layout of the repository
+The competition asks this question, and we treated it as machine learning treats generalisation: with a
+held-out test set. First we froze the Verilog, the instruction set, the assembler, the manual and the FPGA
+bitstream. Then we took *every* protocol that sigrok can decode on pins and that the chip had not been
+designed with, and wrote firmware, nothing else. The data is random. Decoders that nobody here wrote must read
+exactly what was sent: nothing missing, nothing extra.
+
+| | RTL simulation | FPGA |
+|---|---|---|
+| **45 held-out protocols**: HDMI CEC, DMX512, FlexRay, I2S, IEEE-488, infrared remotes, LPC, Maple Bus, MDIO, RFID tags, SD card, SWIM, USB Power Delivery, Z80 bus ... | **45** | **45** |
+| 11 it was designed with: UART, SPI, I2C, PS/2, JTAG, SWD, 1-Wire, WS2812, S/PDIF, CAN, USB 1.1 | 11 | 11 |
+| 6 protocols drawn at random, transmitter and receiver, 3 of them seeded with the hash of the frozen commit | – | 12 of 12 programs |
+
+This is where it ended, not how it began:
+
+* **The first run on the FPGA passed 38 of the 45.** Six failures were errors in the test scripts, one was in
+  the firmware. A later run found a race in one more program. Nothing that was frozen has changed.
+* **Six of the twelve random-protocol programs** worked at the first try, the others after debugging.
+* **Writing the firmware exposed four errors in the frozen manual.**
+* Three of the 45 were not quite unknown. LPC and parallel buses were in mind when the four-bit mode was added,
+  and a DALI transmitter had run on an earlier revision.
+* A decoder that reads random messages is not a conformance test.
+
+[**docs/results.md**](docs/results.md) has the full table, the rules, what went wrong, and what the test does
+not show. The recorded pads are in the repository, so anyone can put them before sigrok again.
+
+## What time below the clock makes possible
+
+![Edges of a square wave with the delay line on and off; clock-to-data times of the motion sensor](docs/img/subclock.svg)
+
+* **Any bit rate from any clock.** A period is a number like 10.629 clocks. Deadlines add up exactly, so the
+  rate is right and does not drift. S/PDIF at 44.1 kHz has 0.8 to 1.2 ns of jitter in simulation, where AES3
+  allows 4.1 ns. On the clock grid the same period has 14.6 ns.
+* **The chip is an instrument.** On the FPGA board it talks to a part that nobody here designed, an LSM9DS1
+  motion sensor, and times it: data follows the clock by 18.8 ns (rising) and 21.9 ns (falling). The data
+  sheet promises 5 to 50 ns. The two engines can also move a flip-flop's clock against its data in steps of
+  1/64 clock and find the instant from which it takes the new value.
+* **Clock recovery on timestamps.** Every input edge can nudge the deadlines by a part of its phase error.
+  That is how a full-speed USB device runs in 125 instructions, at 5 clocks per bit.
+* **The chip measures itself**: its delay lines, its pads, and its own output edges.
+
+## The chip
+
+![Block diagram](docs/img/blocks.svg)
+
+* Each engine has 512 words of SRAM: 256 instructions, the rest for data. Instructions take two cycles,
+  memory accesses three.
+* The datapath does bit order, NRZI, bit stuffing (USB and CAN kinds), CRC with any polynomial, Manchester
+  halves, differential pairs, and one or four bits at a time. The program only says when.
+* The engines share a clock counter, four flags and four internal nets, and pass words to each other. So
+  a protocol can use both (CAN: one sends, one listens), or two protocols run side by side.
+* Any engine pin goes to any pad, push-pull or open drain.
+* The host loads programs and exchanges words over SPI.
+
+[docs/isa.md](docs/isa.md) is the manual. [docs/architecture.md](docs/architecture.md) explains the hardware
+and why it is the way it is.
+
+## How do we know that it works?
+
+| Claim | Evidence | Repeat it | What it leaves open |
+|---|---|---|---|
+| Instructions do what the manual says | The instruction set is a [Python program](sw/vernier/model.py). It is translated to Verilog and **proven equal to the engine** for every instruction, state and input. Random programs also run on both: 200 in RTL simulation, 20,000 on the FPGA | `sh formal/run.sh` (1 minute) | whether the model is what a protocol needs; that is what the protocols are for |
+| The rest of the logic is right | Proofs for every module, whatever the engines and the host do | same | how the blocks that a proof cuts out are hooked up: simulation |
+| The proofs would notice a bug | 1,379 faults planted in the RTL: 1,359 caught by a proof, 4 by simulation, 13 change nothing, 3 are not valid Verilog | `python3 formal/mutants.py --module spi` | faults of other kinds |
+| Protocols work | sigrok (above), and models of the other side with strict timing: USB host, CAN node, Ethernet, JTAG, SWD ... | `python3 proto/run.py`, `cd test && make` | conformance; electrical levels |
+| Edges land where they should | RTL with three tap delays, the final netlist with the layout's delays, measurements on the FPGA | `COCOTB_TEST_MODULES=test_subclock make CORNER=slow` | real silicon; there the chip measures itself |
+| The layout is good | Tiny Tapeout's precheck, static timing in three corners, the test suite on the final netlist | `.github/workflows/gds.yaml` | voltage drop on the supply was not analysed |
+
+[docs/verification.md](docs/verification.md) goes through all of it, with every bug and the check that found
+it. [`results/`](results) has the logs.
+
+## Area
+
+![Map of the final layout](docs/img/layout.png)
+
+32,312 standard cells on 32 tiles, buffers included: the 1,000 per tile that the announcement suggests. Two
+2 KB SRAM macros come on top. Wiring is what limits the chip, not area: with three engines, or with 4 KB per
+engine, it did not route on the three metal layers of a tile. [More](docs/architecture.md#area)
+
+## Compared with a PIO and a PRU
+
+| | Vernier | RP2040 PIO | TI PRU (AM335x) |
+|---|---|---|---|
+| Engines | 2 | 2 blocks of 4 state machines | 2 cores |
+| Clock | 60 MHz | 133 MHz | 200 MHz |
+| Program | 256 instructions per engine | 32 per block, shared by its four | 8 KB per core |
+| Data | 1 KB or more per engine | two registers and a FIFO each | 8 KB per core, 12 KB shared |
+| An output edge falls within | **0.2 ns** of its time (half a delay tap) | one clock, 7.5 ns | one clock, 5 ns |
+| Odd bit rates | exact deadlines | some periods are a clock longer | up to the program |
+| Input edges get a time | in hardware, to a delay tap | from a polling loop | in one capture unit, to a clock |
+| Timing in a program | deadlines | counted cycles | counted cycles |
+| CRC, bit stuffing, NRZI | in the datapath | in the program | in the program |
+
+The other two are faster and richer in most other ways: PIO has DMA and four times as many state machines, a
+PRU is a full processor. Neither has time below the clock, or instructions that name an instant. (Sources: the
+RP2040 data sheet and TI's SPRAC90.)
+
+## Techniques to reuse
+
+Nothing here depends on this chip:
+
+* **A held-out test for flexibility.** Freeze the design, take the list of protocols and the judge from
+  somebody else, draw some protocols at random with the hash of the freeze. [Results](docs/results.md)
+* **One instruction set, used three times.** [`isa2v.py`](formal/isa2v.py) turns the Python model into
+  Verilog, so the specification in the proof is the same text that the random tests run.
+  [How](docs/verification.md#every-instruction)
+* **Faults that grade the proofs.** [`mutants.py`](formal/mutants.py) changes the RTL wherever it knows how to,
+  and runs the proofs. It found three holes in ours. [How](docs/verification.md#do-the-proofs-see-anything)
+* **Delay lines in an open-source flow**: placed as blocks, checked for even steps with static timing.
+  [How](docs/architecture.md#the-delay-lines-in-the-layout)
+* **A better wire model.** The technology file gives wires half to two thirds of the capacitance that they
+  have in the end, so the flow stops repairing too early. [`wire_model.py`](scripts/wire_model.py) fits it to
+  the extracted layout. [How](docs/architecture.md#the-wire-model)
+* **Wire delays in Icarus.** It cannot annotate them, so [`sdf_for_icarus.py`](scripts/sdf_for_icarus.py)
+  adds them to the cells they lead to. [How](docs/verification.md#the-final-netlist)
+
+## Try it
+
+    pip install -r test/requirements.txt         # and Icarus Verilog 12
+    cd test && make                              # UART, SPI and I2C against their models
+    python3 proto/run.py                         # 56 protocols read back by sigrok: Verilator 5, sigrok-cli
+    python3 proto/replay.py                      # sigrok on what the FPGA's pads did
+    sh formal/run.sh                             # every proof: SymbiYosys, boolector
+    PYTHONPATH=sw python3 -m vernier.asm fw/uart_tx.vs     # assemble a program
+
+[fpga/README.md](fpga/README.md) is about the FPGA board.
+
+## Where things are
 
 | | |
 |---|---|
-| `src/` | RTL, constraints (`vernier.sdc`), flow configuration |
-| `fw/` | firmware |
-| `sw/vernier/` | assembler (`asm.py`), host library (`host.py`), ISA model (`model.py`), USB, Ethernet and S/PDIF helpers |
-| `test/` | cocotb benches, protocol models, sub-clock measurements, random lockstep test |
-| `formal/` | SymbiYosys proofs |
-| `fpga/` | the same RTL on an FPGA board, tested over its USB cable |
-| `odb_stripes.py`, `librelane_plugin_sram_pdn.py`, `scripts/` | SRAM power hookup for the IHP flow, and its check |
-
-## Status
-
-* RTL: all protocol, sub-clock and lockstep tests pass. The formal proofs pass, and they catch six
-  planted bugs.
-* Layout: the Tiny Tapeout precheck passes. Timing is met at 60 MHz at all three corners (worst setup
-  slack +0.32 ns at 1.08 V/125 °C), with 0 DRC, clean LVS and no antenna violations. The gate-level
-  netlist passes every test. With the layout's cell delays, the sub-clock tests pass at the typical
-  and slow corners. The delay lines in the layout are linear to a third of a tap. What the layout
-  showed is in `docs/verification.md`, section 5: a 0.3-1.1 ns rise/fall skew in the pad path, and at
-  the fast corner (1.32 V, -40 °C) an input line just short of one clock, where the chip cannot
-  calibrate itself at 60 MHz.
-* Not run on an FPGA or on silicon. On silicon, the chip measures its own lines.
+| [`docs/`](docs) | [results](docs/results.md), [manual](docs/isa.md), [architecture](docs/architecture.md), [verification](docs/verification.md), [use of AI](docs/ai.md), [datasheet page](docs/info.md) |
+| [`src/`](src) | Verilog, constraints, flow configuration |
+| [`fw/`](fw) | firmware; [`fw/heldout/`](fw/heldout) was written after the freeze |
+| [`sw/vernier/`](sw/vernier) | assembler, host library, model of the instruction set |
+| [`proto/`](proto) | the held-out test: rules, scripts, records |
+| [`test/`](test) | cocotb tests and models of the other side |
+| [`formal/`](formal) | proofs, and the tool that plants faults |
+| [`fpga/`](fpga) | the same Verilog on an FPGA board; [`fpga/blind/`](fpga/blind) has the random protocols |
+| [`results/`](results) | logs and measurements behind the numbers |
+| `odb_*.py`, `librelane_plugin_*.py`, [`scripts/`](scripts) | additions to the layout flow, and checks of its result |
 
 ## License
 

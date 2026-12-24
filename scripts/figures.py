@@ -4,7 +4,7 @@
 
 character, subclock   results/fpga/measure.json, taken on the board by fpga/measure.py
 linearity             results/layout/linearity_*.json, from the final layout by scripts/line_linearity.py
-blocks                no data: the block diagram"""
+blocks, lines         no data: the block diagram, and how the delay lines work"""
 import json
 import os
 from html import escape
@@ -42,6 +42,13 @@ class Svg:
     def text(self, x, y, s, size=12, color=INK, anchor="start", weight=400, mono=False):
         self.add("text", escape(s), x=float(x), y=float(y), font_size=size, fill=color, text_anchor=anchor, font_weight=weight,
                  font_family=MONO if mono else SANS)
+
+    def arrow(self, x1, y1, x2, y2, both=False):
+        self.line(x1, y1, x2, y2, SOFT, 1.5)
+        for (a, b), (c, d) in (((x1, y1), (x2, y2)),) + ((((x2, y2), (x1, y1)),) if both else ()):
+            n = ((c - a) ** 2 + (d - b) ** 2) ** .5
+            u, v = (c - a) / n, (d - b) / n
+            self.add("path", d=f"M{c:.1f} {d:.1f}L{c - 7 * u - 4 * v:.1f} {d - 7 * v + 4 * u:.1f}L{c - 7 * u + 4 * v:.1f} {d - 7 * v - 4 * u:.1f}Z", fill=SOFT)
 
     def head(self, title, sub=(), x=20, y=28):
         self.text(x, y, title, 15, weight=600)
@@ -221,13 +228,6 @@ def blocks():
         for i, t in enumerate(sub):
             s.text(x + w / 2, y + 36 + 15 * i, t, 11, SOFT, "middle")
 
-    def arrow(x1, y1, x2, y2, both=False):
-        s.line(x1, y1, x2, y2, SOFT, 1.5)
-        for (a, b), (c, d) in (((x1, y1), (x2, y2)),) + ((((x2, y2), (x1, y1)),) if both else ()):
-            n = ((c - a) ** 2 + (d - b) ** 2) ** .5
-            u, v = (c - a) / n, (d - b) / n
-            s.add("path", d=f"M{c:.1f} {d:.1f}L{c - 7 * u - 4 * v:.1f} {d - 7 * v + 4 * u:.1f}L{c - 7 * u + 4 * v:.1f} {d - 7 * v - 4 * u:.1f}Z", fill=SOFT)
-
     box(250, 18, 380, 44, "Host port: SPI on four pins", ("registers, both memories, queues, calibration",))
     s.text(240, 36, "ui5–7, uo7", 11, SOFT, "end")
     s.text(240, 52, "uo6: data is waiting", 11, SOFT, "end")
@@ -240,12 +240,12 @@ def blocks():
         box(x + 12, 200, 348, 42, "Serial datapath", ("order, NRZI, stuffing, CRC, Manchester, pairs, 1 or 4 bits",))
         box(x + 12, 252, 170, 42, "Output delay line", ("puts o0 at T, to 1/64 clock",), "#eaf2fd", BLUE)
         box(x + 190, 252, 170, 42, "Input delay line", ("72 samples of i0 per clock",), "#fdf0e9", ORANGE)
-        arrow(x + 97, 304, x + 97, 330)
-        arrow(x + 275, 330, x + 275, 304)
-        arrow(x + 186, 90, x + 186 + (100 if e == 0 else -100), 62, True)
-    arrow(396, 154, 484, 154, True)
+        s.arrow(x + 97, 304, x + 97, 330)
+        s.arrow(x + 275, 330, x + 275, 304)
+        s.arrow(x + 186, 90, x + 186 + (100 if e == 0 else -100), 62, True)
+    s.arrow(396, 154, 484, 154, True)
     s.text(440, 146, "words", 11, SOFT, "middle")
-    arrow(396, 222, 484, 222, True)
+    s.arrow(396, 222, 484, 222, True)
     s.text(440, 214, "4 flags", 11, SOFT, "middle")
     box(24, 330, 832, 44, "Crossbar: any engine pin to any pad, or to one of four nets inside the chip",
         ("uio0–7 in and out, uo0–5 out, ui0–4 in; push-pull or open drain for each pin; both engines may share pads",))
@@ -253,6 +253,71 @@ def blocks():
     s.save("blocks.svg")
 
 
+def lines():
+    s = Svg(880, 470, "How the delay lines work: the output line picks the tap at which a launched edge leaves; the input line samples a wire at 72 instants per clock")
+
+    def cell(x, y, color, fill):
+        s.rect(x, y, 30, 22, fill, 3, stroke=color, stroke_width=1.5)
+        s.path([(x + 9, y + 16), (x + 13, y + 16), (x + 17, y + 6), (x + 21, y + 6)], color, 1.5)
+
+    def flop(x, y, w=30, h=26, t=None):
+        s.rect(x, y, w, h, WHITE, 2, stroke=INK, stroke_width=1.2)
+        s.path([(x + w / 2 - 4, y + h), (x + w / 2, y + h - 6), (x + w / 2 + 4, y + h)], INK, 1.2)
+        if t is not None:
+            s.text(x + w / 2, y + 15, t, 12, INK, "middle", mono=True)
+
+    # --- out
+    s.head("Output line: an edge starts with the clock and leaves at its tap")
+    y = 66
+    s.text(50, y - 8, "launch", 11, SOFT, "middle")
+    flop(30, y - 2, 40)
+    xs = [94 + 46 * i for i in range(4)] + [292 + 46 * i for i in range(6)] + [628, 674]
+    s.line(70, y + 11, xs[9] + 46, y + 11, SOFT, 1.5)
+    s.text(xs[9] + 60, y + 14, "· · ·", 14, SOFT, "middle", 600)
+    s.line(xs[10] - 24, y + 11, xs[11] + 38, y + 11, SOFT, 1.5)
+    for i, x in enumerate(xs):
+        cell(x, y, GRAY if i < 4 else BLUE, "#f4f4f4" if i < 4 else "#eaf2fd")
+    taps = [xs[4] - 8] + [x + 38 for x in xs[4:]]
+    for x in taps:
+        s.arrow(x, y + 11, x, y + 62)
+    s.text((xs[0] + xs[3] + 30) / 2, y + 42, "4 guard taps: the selector has", 11, SOFT, "middle")
+    s.text((xs[0] + xs[3] + 30) / 2, y + 57, "settled before the edge comes", 11, SOFT, "middle")
+    s.rect(taps[0] - 16, y + 62, taps[-1] - taps[0] + 32, 28, "#eaf2fd", 6, stroke=BLUE, stroke_width=1.5)
+    s.text((taps[0] + taps[-1]) / 2, y + 81, "select 1 of 64", 13, INK, "middle", 600)
+    s.arrow(taps[-1] + 16, y + 76, 800, y + 76)
+    s.text(806, y + 80, "o0", 13, INK, weight=600, mono=True)
+    mid = (taps[0] + taps[-1]) / 2
+    s.arrow(mid, y + 128, mid, y + 90)
+    s.text(mid, y + 144, "tap = fraction of the deadline × taps per clock + trim, one set for rising and one for falling edges", 12, INK, "middle")
+    s.line(20, 232, 860, 232, GRID)
+
+    # --- in
+    s.head("Input line: every clock takes a picture of the wire's last clock", y=262)
+    y = 300
+    s.text(28, y + 15, "i0", 13, INK, weight=600, mono=True)
+    xs = [110 + 58 * i for i in range(9)] + [716]
+    s.arrow(50, y + 11, 72, y + 11)
+    s.line(72, y + 11, xs[8] + 48, y + 11, SOFT, 1.5)
+    s.text(xs[8] + 66, y + 14, "· · ·", 14, SOFT, "middle", 600)
+    s.line(xs[9] - 26, y + 11, xs[9] + 44, y + 11, SOFT, 1.5)
+    for x in xs:
+        cell(x, y, ORANGE, "#fdf0e9")
+    taps = [xs[0] - 16] + [x + 44 for x in xs]
+    bits = "00000111110"
+    for x, b in zip(taps, bits):
+        s.arrow(x, y + 11, x, y + 42)
+        flop(x - 15, y + 42, t=b)
+    s.text(taps[0], y + 84, "now", 11, SOFT, "middle")
+    s.text(taps[-1], y + 84, "71 taps ago", 11, SOFT, "middle")
+    k = (taps[4] + taps[5]) / 2
+    s.line(k, y + 40, k, y + 92, ORANGE, 2)
+    s.line(taps[0], y + 92, k, y + 92, ORANGE, 2)
+    s.text((taps[0] + k) / 2, y + 108, "the wire fell this many taps ago", 11, SOFT, "middle")
+    s.text(20, y + 138, "Time of an edge = clock − taps since the edge ÷ taps per clock.", 12, INK)
+    s.text(20, y + 156, "Level at any fraction of the last clock = one of the samples.", 12, INK)
+    s.save("lines.svg")
+
+
 if __name__ == "__main__":
     m = data("fpga/measure.json")
-    character(m), subclock(m), linearity(), blocks()
+    character(m), subclock(m), linearity(), blocks(), lines()
