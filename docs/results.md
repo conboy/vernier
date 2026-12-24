@@ -19,14 +19,27 @@ one would in machine learning, with a held-out test set:
 The same script drives the RTL in Verilator and the FPGA.
 
 <!-- score -->
+| | Simulation of the RTL | FPGA |
+|---|---|---|
+| Held-out protocols | **45 of 45** | **45 of 45** |
+| Protocols it was designed with | 11 of 11 | 11 of 11 |
 <!-- /score -->
 
 <!-- size -->
+The largest program of each held-out protocol has between 14 and 177 instructions, half of them at most 45; an engine holds 256. For 20 of the 45 the other engine plays the other end, and the script checks what arrived there as well.
 <!-- /size -->
 
 What ran:
 
 <!-- stamp -->
+| | Simulation | Board |
+|---|---|---|
+| Chip | RTL in Verilator | FPGA |
+| Run at | 2026-12-24 22:22 UTC | 2026-12-24 22:18 UTC |
+| Commit | `3631eb0d5aa9-dirty` | `c324d0699005` |
+| Changed since the freeze | nothing | nothing |
+| Bitstream, SHA-256 | – | `60cfb0e812ff1192…` |
+| Seed of the random data | `c00425979cdf…` | `c00425979cdf…` |
 <!-- /stamp -->
 
 ## What went wrong on the way
@@ -58,6 +71,53 @@ On the FPGA everything runs in real time.
 "Instructions" counts one engine + the other.
 
 <!-- held -->
+| Protocol | On the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |
+|---|---|---|---|---|---|---|
+| `ac97` | AC'97 at 12.288 MHz: 20 frames of register accesses and samples each way, the codec on the other engine | 90 + 90 | 320 | pass | pass |  |
+| `am230x` | AM2302/DHT22 humidity sensor, both ends of the wire | 45 + 41 | 22 | pass | pass | host: reads humidity and temperature, checksum checked |
+| `aud` | AUD trace port at 7.5 MHz: 60 branch addresses, compressed to the digits that changed | 21 + 35 | 60 | pass | pass |  |
+| `avr_pdi` | AVR PDI at 2.5 MHz: control registers, key, direct, pointer and block accesses, with a device on the other engine | 76 + 177 | 38 | pass | pass | XMEGA device: memory, pointer, key, repeat |
+| `cec` | HDMI CEC: two complete nodes, a television and a player | 84 + 84 | 5 | pass ‡20 | pass | a second complete node: receives and acknowledges |
+| `dali` † | DALI lighting: a controller and a lamp | 28 + 45 | 17 | pass ‡10 | pass | lamp: takes levels, answers queries |
+| `dcf77` | DCF77: one minute of the time signal | 48 | 17 | pass ‡2000 | pass |  |
+| `dmx512` | DMX512-A: a full universe of 512 channels, 250 kbit/s | 34 | 1,027 | pass | pass |  |
+| `dsi` | DSI lighting: ten light levels, a dimmer on the other engine | 14 + 8 | 30 | pass ‡10 | pass | dimmer: receives the levels |
+| `em4100` | EM4100 RFID tag, 125 kHz, Manchester | 57 | 7 | pass ‡20 | pass |  |
+| `em4305` | EM4305 RFID tags: the writer | 79 | 42 | pass ‡5 | pass |  |
+| `flexray` | FlexRay at 10 Mbit/s: frames of 0 to 254 bytes with both CRCs, and a receiver on the other engine | 105 + 62 | 368 | pass | pass | receiver: both CRCs checked |
+| `gpib` | IEEE-488 with its three-wire handshake: commands under ATN, 40 bytes of data with EOI | 38 + 27 | 88 | pass | pass |  |
+| `graycode` | Gray code: a rotary encoder with four tracks, and its reader | 23 + 25 | 123 | pass | pass | reader: keeps count |
+| `i2s` | I2S audio, controller and receiver, 48 kHz stereo | 25 + 9 | 96 | pass | pass | receiver: stores the samples |
+| `iec` | Commodore serial bus: opens a file on drive 8, a device listens on the other engine | 45 + 34 | 22 | pass | pass | listener: receives every byte with EOI |
+| `ieee488` | The other decoder for both buses: IEEE-488 in parallel (gpib.vs), then Commodore's serial kind (iec.vs) | 38 + 27, 45 + 34 | 55 | pass | pass | the same listener |
+| `ir_nec` | NEC infrared remote with its 38 kHz carrier, and repeat codes | 59 | 7 | pass ‡20 | pass |  |
+| `ir_rc5` | RC-5 infrared remote: two keys, extended commands | 22 | 20 | pass ‡100 | pass |  |
+| `ir_rc6` | RC-6 infrared remote, mode 0: two keys | 35 | 40 | pass ‡100 | pass |  |
+| `lpc` † | LPC at 5 MHz: I/O and memory reads, the device on the other engine (writes checked in its memory) | 69 + 37 | 108 | pass | pass | device: stores writes, answers reads |
+| `maple_bus` | Maple Bus (Dreamcast), 2 Mbit/s: a console port asks, a controller on the other engine answers | 65 + 80 | 273 | pass | pass | controller: answers requests |
+| `mcs48` | MCS-48 external program memory: 100 code bytes fetched across a page boundary, both ends of the bus | 44 + 52 | 100 | pass | pass |  |
+| `mdio` | MDIO, clause 22: a station, and a PHY with 32 registers | 46 + 40 | 12 | pass | pass | PHY with 32 registers |
+| `microwire` | Microwire: a controller, and a 93C66 EEPROM | 44 + 57 | 315 | pass | pass | 93C66 EEPROM: write, erase, read back |
+| `miller` | ISO 14443 A, reader to card: modified Miller code at 106 kbit/s | 58 | 3 | pass | pass |  |
+| `morse` | Morse code: letters and digits, 20 words per minute | 28 | 18 | pass ‡1000 | pass |  |
+| `ook` | On-off keying: an Oregon Scientific v3 weather sensor | 48 | 118 | pass ‡20 | pass |  |
+| `parallel` † | Eight parallel data lines and a clock from two engines, 10 MByte/s: 1,024 bytes | 26 + 20 | 1,027 | pass | pass |  |
+| `pwm` | PWM: random periods and duty cycles, edges to 1/64 clock | 22 | 60 | pass | pass |  |
+| `qi` | Qi wireless charging: what the phone tells the charger | 44 | 40 | pass ‡20 | pass |  |
+| `rc_encode` | PT2262 remote control encoder: twelve random trits, three frames | 35 | 78 | pass ‡8 | pass |  |
+| `sda2506` | SDA 2506: a controller, and the EEPROM itself | 36 + 32 | 31 | pass | pass | the EEPROM: write, read back |
+| `sdcard_sd` | SD card, command line: identification at 400 kHz, then 5 MHz, with a card on the other engine | 80 + 94 | 2,328 | pass | pass | the card: answers with registers and status |
+| `seven_segment` | Seven-segment display: eight lines from two engines, changing in the same cycle | 30 + 26 | 40 | pass | pass |  |
+| `signature` | Signature analysis: a circuit under test, and the analyser | 21 + 30 | 3 | pass | pass | the signature analyser itself |
+| `st7735` | ST7735 display: start-up and a window of pixels, 15 MHz | 33 | 267 | pass | pass |  |
+| `stepper_motor` | Stepper motor: step and direction with speed ramps | 32 | 378 | pass | pass |  |
+| `swim` | SWIM: an STM8 programmer and its target | 96 + 83 | 60 | pass | pass | STM8 target: write, read back |
+| `t55xx` | T55xx RFID tags: the writer | 51 | 13 | pass ‡10 | pass |  |
+| `tdm_audio` | TDM audio: eight channels, 48 kHz | 19 | 240 | pass | pass |  |
+| `tlc5620` | TLC5620: four digital-to-analogue converters | 20 | 51 | pass | pass |  |
+| `usb_power_delivery` | USB PD: a source and a sink negotiate a contract; every message is answered with GoodCRC by the other engine | 139 + 139 | 98 | pass | pass | the other port: receives, answers with GoodCRC |
+| `wiegand` | Wiegand: a card reader and the panel | 42 + 11 | 4 | pass ‡20 | pass | panel: receives the card number |
+| `z80` | Z80 bus at 1.774 MHz: 60 instructions, all five kinds of bus cycle, both ends of the bus | 63 + 59 | 279 | pass | pass |  |
 <!-- /held -->
 
 `ieee488` is sigrok's second decoder for the buses of `gpib` and `iec`; it uses their firmware.
@@ -65,6 +125,19 @@ On the FPGA everything runs in real time.
 ## The 11 protocols it was designed with
 
 <!-- designed -->
+| Protocol | On the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |
+|---|---|---|---|---|---|---|
+| `uart` | UART 8N1, 115200 baud | 10 + 13 | 24 | pass | pass | receives the bytes |
+| `spi` | SPI, all four modes, full duplex | 21 + 20 | 40 | pass | pass | target: full duplex in modes 0 and 3 |
+| `i2c` | I2C, 400 kHz: controller against an EEPROM target, read by sigrok's EEPROM decoder | 52 + 28 | 12 | pass | pass | EEPROM: stores and returns the bytes |
+| `ps2` | PS/2, 12.5 kHz: keyboard to host | 15 + 16 | 4 | pass | pass | host: receives the keys |
+| `jtag` | JTAG, 5 MHz: reset, then random scans of the instruction and data registers | 20 | 4 | pass | pass |  |
+| `swd` | SWD, 3 MHz: line reset, switch from JTAG, a read nobody answers | 68 | 4 | pass | pass |  |
+| `onewire` | 1-Wire: reset, ROM command, random bytes | 27 | 34 | pass | pass |  |
+| `ws2812` | WS2812 pixels, 800 kbit/s | 18 | 6 | pass | pass |  |
+| `spdif` | S/PDIF, 44.1 kHz stereo, 24 bits, from the engine's own memory | 22 | 237 | pass | pass |  |
+| `can` | CAN 2.0A, 500 kbit/s, by one node on two engines (so nobody acknowledges) | 60 + 58 | 37 | pass | pass | receives the frames, CRC checked |
+| `usb` | USB 1.1, full and low speed: a host asks a device for its descriptor and gives it an address | 125 + 90 + 90 | 42 | pass | pass | host: enumerates the device |
 <!-- /designed -->
 
 10BASE-T Ethernet has no decoder in sigrok. It is tested against our own receiver model in simulation and
@@ -131,6 +204,88 @@ frozen, so `diff` shows the changes.
 <details><summary>Decoders, options and hints for all 56 protocols</summary>
 
 <!-- asked -->
+| Protocol | Decoders and their options | What was compared | Hints |
+|---|---|---|---|
+| uart | `uart:rx=uio0:baudrate=115200` | `uart=rx-data` |  |
+| spi | `spi:clk=uio1:mosi=uio0:miso=uio3:cs=uio2:cpol=0:cpha=0` | `spi=mosi-data` |  |
+|  | `spi:clk=uio1:mosi=uio0:miso=uio3:cs=uio2:cpol=0:cpha=0` | `spi=miso-data` |  |
+|  | `spi:clk=uio1:mosi=uio0:miso=uio3:cs=uio2:cpol=0:cpha=1` | `spi=mosi-data` |  |
+|  | `spi:clk=uio1:mosi=uio0:miso=uio3:cs=uio2:cpol=1:cpha=0` | `spi=mosi-data` |  |
+|  | `spi:clk=uio1:mosi=uio0:miso=uio3:cs=uio2:cpol=1:cpha=1` | `spi=mosi-data` |  |
+| i2c | `i2c:scl=uio5:sda=uio4` | `i2c=data-write` |  |
+|  | `i2c:scl=uio5:sda=uio4` | `i2c=data-read` |  |
+|  | `i2c:scl=uio5:sda=uio4`<br>`eeprom24xx` | `eeprom24xx=page-write:seq-random-read` |  |
+| ps2 | `ps2:clk=uio5:data=uio4` | `ps2=word` |  |
+| jtag | `jtag:tdi=uio0:tdo=uio3:tck=uio1:tms=uio2` | `jtag=bitstring-tdi` |  |
+| swd | `swd:swclk=uio5:swdio=uio4` | `swd` |  |
+| onewire | `onewire_link:owr=uio7` | `onewire_link` |  |
+| ws2812 | `rgb_led_ws281x:din=uio6` | `rgb_led_ws281x=rgb` |  |
+| spdif | `spdif:data=uio0` | `spdif=preamble:samples:parity` | record starts at the first edge of uio0 |
+| can | `can:can_rx=uio0:nominal_bitrate=500000` | `can=id:data:dlc:crc-sequence:warnings` |  |
+| usb | `usb_signalling:dp=uio0:dm=uio1:signalling=full-speed`<br>`usb_packet:signalling=full-speed` | `usb_packet=sync-err:crc5-err:crc16-err:packet-setup:packet-in:packet-out:packet-sof:packet-data0:packet-data1:packet-data2:packet-ack:packet-nak:packet-stall:packet-invalid` |  |
+|  | `usb_signalling:dp=uio0:dm=uio1:signalling=low-speed`<br>`usb_packet:signalling=low-speed` | `usb_packet=sync-err:crc5-err:crc16-err:packet-setup:packet-in:packet-out:packet-sof:packet-data0:packet-data1:packet-data2:packet-ack:packet-nak:packet-stall:packet-invalid` |  |
+| ac97 | `ac97:sync=uio0:clk=uio1:out=uio2:in=uio3` | `ac97=slot-out-tag:slot-out-cmd-addr:slot-out-cmd-data:slot-out-03:slot-out-04` |  |
+|  | `ac97:sync=uio0:clk=uio1:out=uio2:in=uio3` | `ac97=slot-in-tag:slot-in-sts-addr:slot-in-sts-data:slot-in-03:slot-in-04` |  |
+|  | `ac97:sync=uio0:clk=uio1:out=uio2:in=uio3` | `ac97=warning:error` |  |
+| am230x | `am230x:sda=uio0` | `am230x=start:response:byte:humidity:temperature:checksum:end` |  |
+| aud | `aud:audck=uo0:naudsync=uo1:audata0=uio0:audata1=uio1:audata2=uio2:audata3=uio3` | `aud` |  |
+| avr_pdi | `avr_pdi:reset=uio1:data=uio0` | `avr_pdi=cmd-data:parity-err:stop-err:break` |  |
+| cec | `cec:cec=uio0` | `cec=sections:warnings` |  |
+| dali | `dali:dali=uio0` | `dali=address:command:reply` |  |
+| dcf77 | `dcf77:data=uio0` | `dcf77=start-of-minute:special-bits:call-bit:summer-time:cest:cet:leap-second:start-of-time:minute:minute-parity:hour:hour-parity:day:day-of-week:month:year:date-parity:unknown-bits:warnings` |  |
+| dmx512 | `dmx512:dmx=uio0` | `dmx512=break:startcode:channel:data:error` | record starts at the first edge of uio0 |
+| dsi | `dsi:dsi=uio0:polarity=active-low` | `dsi=raw:level` |  |
+| em4100 | `em4100:data=uio0` | `em4100=header:tag:rowparity-err:colparity-err` |  |
+| em4305 | `em4305:data=uio0` | `em4305=opcode:address` |  |
+| flexray | `flexray:channel=uio0` | `flexray=tss:fss:reserved-bit:ppi:null-frame:sync-frame:startup-frame:id:length:header-crc:cycle:data-byte:frame-crc:cid-delimiter:warnings:cid:dts:cas` |  |
+| gpib | `gpib:dio1=uio0:dio2=uio1:dio3=uio2:dio4=uio3:dio5=uio4:dio6=uio5:dio7=uio6:dio8=uio7:dav=uo0:eoi=uo1:atn=uo2:nrfd=uo3:ndac=uo4:ren=uo5:srq=uo5:ifc=uo5` | `gpib=gpib` |  |
+|  | `gpib:dio1=uio0:dio2=uio1:dio3=uio2:dio4=uio3:dio5=uio4:dio6=uio5:dio7=uio6:dio8=uio7:dav=uo0:eoi=uo1:atn=uo2:nrfd=uo3:ndac=uo4:ren=uo5:srq=uo5:ifc=uo5` | `gpib=eoi` |  |
+| graycode | `graycode:d0=uio0:d1=uio1:d2=uio2:d3=uio3` | `graycode=count` |  |
+| i2s | `i2s:sck=uio0:ws=uio1:sd=uio2` | `i2s=left:right:warnings` |  |
+| iec | `iec:data=uio0:clk=uio1:atn=uio2` | `iec=gpib` |  |
+|  | `iec:data=uio0:clk=uio1:atn=uio2` | `iec=eoi` |  |
+| ieee488 | `ieee488:dio1=uio0:dio2=uio1:dio3=uio2:dio4=uio3:dio5=uio4:dio6=uio5:dio7=uio6:dio8=uio7:dav=uo0:eoi=uo1:atn=uo2:nrfd=uo3:ndac=uo4` | `ieee488=raw` |  |
+|  | `ieee488:dio1=uio0:dio2=uio1:dio3=uio2:dio4=uio3:dio5=uio4:dio6=uio5:dio7=uio6:dio8=uio7:dav=uo0:eoi=uo1:atn=uo2:nrfd=uo3:ndac=uo4` | `ieee488=cmd:laddr:taddr:saddr:text:eoi:warn` |  |
+|  | `ieee488:dio1=uio0:clk=uio1:atn=uio2:iec_periph=yes` | `ieee488=raw` |  |
+|  | `ieee488:dio1=uio0:clk=uio1:atn=uio2:iec_periph=yes` | `ieee488=cmd:laddr:text:eoi:periph:warn` |  |
+| ir_nec | `ir_nec:ir=uio0:polarity=active-high:cd_freq=38000` | `ir_nec=leader-code:addr:addr-inv:cmd:cmd-inv:repeat-code:warnings` |  |
+| ir_rc5 | `ir_rc5:ir=uio0:protocol=extended` | `ir_rc5=startbit1:startbit2:togglebit-0:togglebit-1:address:command` |  |
+| ir_rc6 | `ir_rc6:ir=uio0` | `ir_rc6=sync:startbit:field:togglebit:address:command` |  |
+| lpc | `lpc:lclk=uo0:lframe=uo1:lad0=uio0:lad1=uio1:lad2=uio2:lad3=uio3` | `lpc` |  |
+| maple_bus | `maple_bus:sdcka=uio0:sdckb=uio1` | `maple_bus=start:end:start-with-crc:occupancy:reset:size:source:dest:command:data:checksum:frame-error:checksum-error:size-error` |  |
+| mcs48 | `mcs48:ale=uo0:psen=uo1:d0=uio0:d1=uio1:d2=uio2:d3=uio3:d4=uio4:d5=uio5:d6=uio6:d7=uio7:a8=uo2:a9=uo3:a10=uo4:a11=uo5` | `mcs48` |  |
+| mdio | `mdio:mdc=uio0:mdio=uio1` | `mdio=decode:frame-error` |  |
+| microwire | `microwire:cs=uio0:sk=uio1:si=uio2:so=uio3` | `microwire=start-bit:si-bit:status-check-ready:status-check-busy:warning` |  |
+|  | `microwire:cs=uio0:sk=uio1:si=uio2:so=uio3`<br>`eeprom93xx` | `eeprom93xx` |  |
+| miller | `miller:data=uio0:baudrate=105938` | `miller=bitstring` |  |
+| morse | `morse:data=uio0:timeunit=0.06` | `morse=letter:word` |  |
+| ook | `ook:data=uio0` | `ook=1111` |  |
+|  | `ook:data=uio0`<br>`ook_oregon` | `ook_oregon` |  |
+| parallel | `parallel:clk=uo0:d0=uio0:d1=uio1:d2=uio2:d3=uio3:d4=uio4:d5=uio5:d6=uio6:d7=uio7` | `parallel=items` |  |
+| pwm | `pwm:data=uio0` | `pwm=duty-cycle:period` |  |
+| qi | `qi:qi=uio0` | `qi=packets-data:packets-checksum-ok:packets-checksum-err` |  |
+|  | `qi:qi=uio0` | `qi=bytes-data:bytes-errors` |  |
+| rc_encode | `rc_encode:data=uio0` | `rc_encode=bit-0:bit-1:bit-f:bit-U:bit-sync` |  |
+| sda2506 | `sda2506:clk=uio0:d=uio1:ce=uio2` | `sda2506=cmd:data:warnings` |  |
+| sdcard_sd | `sdcard_sd:cmd=uio0:clk=uio1` | `sdcard_sd=field-transmission:field-cmd:field-arg:field-crc:cmd0:cmd1:cmd2:cmd3:cmd4:cmd5:cmd6:cmd7:cmd8:cmd9:cmd10:cmd11:cmd12:cmd13:cmd14:cmd15:cmd16:cmd17:cmd18:cmd19:cmd20:cmd21:cmd22:cmd23:cmd24:cmd25:cmd26:cmd27:cmd28:cmd29:cmd30:cmd31:cmd32:cmd33:cmd34:cmd35:cmd36:cmd37:cmd38:cmd39:cmd40:cmd41:cmd42:cmd43:cmd44:cmd45:cmd46:cmd47:cmd48:cmd49:cmd50:cmd51:cmd52:cmd53:cmd54:cmd55:cmd56:cmd57:cmd58:cmd59:cmd60:cmd61:cmd62:cmd63:acmd0:acmd1:acmd2:acmd3:acmd4:acmd5:acmd6:acmd7:acmd8:acmd9:acmd10:acmd11:acmd12:acmd13:acmd14:acmd15:acmd16:acmd17:acmd18:acmd19:acmd20:acmd21:acmd22:acmd23:acmd24:acmd25:acmd26:acmd27:acmd28:acmd29:acmd30:acmd31:acmd32:acmd33:acmd34:acmd35:acmd36:acmd37:acmd38:acmd39:acmd40:acmd41:acmd42:acmd43:acmd44:acmd45:acmd46:acmd47:acmd48:acmd49:acmd50:acmd51:acmd52:acmd53:acmd54:acmd55:acmd56:acmd57:acmd58:acmd59:acmd60:acmd61:acmd62:acmd63` |  |
+|  | `sdcard_sd:cmd=uio0:clk=uio1` | `sdcard_sd=bits` |  |
+| seven_segment | `seven_segment:a=uio0:b=uio1:c=uio2:d=uio3:e=uio4:f=uio5:g=uio6:dp=uio7` | `seven_segment` |  |
+| signature | `signature:start=uio0:stop=uio1:clk=uio2:data=uio3` | `signature=sig` |  |
+| st7735 | `st7735:cs=uio0:clk=uio1:mosi=uio2:dc=uio3` | `st7735=command:data` |  |
+|  | `st7735:cs=uio0:clk=uio1:mosi=uio2:dc=uio3` | `st7735=description` |  |
+| stepper_motor | `stepper_motor:step=uio0:dir=uio1` | `stepper_motor=position` |  |
+|  | `stepper_motor:step=uio0:dir=uio1` | `stepper_motor=speed` |  |
+| swim | `swim:swim=uio0` | `swim=enterseq:cmd:bytes:address:data-write:data-read:nack:cmd-unknown` | file converted to sigrok's own format first |
+| t55xx | `t55xx:data=uio0` | `t55xx=opcode:lock:data:password:address` |  |
+| tdm_audio | `tdm_audio:clock=uio0:frame=uio1:data=uio2` | `tdm_audio` |  |
+| tlc5620 | `tlc5620:clk=uio0:data=uio1:load=uio2:ldac=uio3` | `tlc5620=dac-select:gain:value:reg-write:voltage-update:voltage-update-all:invalid-cmd` |  |
+| usb_power_delivery | `usb_power_delivery:cc1=uio0` | `usb_power_delivery=sop:header:src:snk:data:crc:eop:warnings` |  |
+| wiegand | `wiegand:d0=uio0:d1=uio1` | `wiegand=state` |  |
+| z80 | `z80:d0=uio0:d1=uio1:d2=uio2:d3=uio3:d4=uio4:d5=uio5:d6=uio6:d7=uio7:m1=uo0:rd=uo1:wr=uo2:mreq=uo3:iorq=uo4` | `z80=instr:rop:wop:warn` |  |
+|  | `z80:d0=uio0:d1=uio1:d2=uio2:d3=uio3:d4=uio4:d5=uio5:d6=uio6:d7=uio7:m1=uo0:rd=uo1:wr=uo2:mreq=uo3:iorq=uo4` | `z80=memrd` |  |
+|  | `z80:d0=uio0:d1=uio1:d2=uio2:d3=uio3:d4=uio4:d5=uio5:d6=uio6:d7=uio7:m1=uo0:rd=uo1:wr=uo2:mreq=uo3:iorq=uo4` | `z80=memwr` |  |
+|  | `z80:d0=uio0:d1=uio1:d2=uio2:d3=uio3:d4=uio4:d5=uio5:d6=uio6:d7=uio7:m1=uo0:rd=uo1:wr=uo2:mreq=uo3:iorq=uo4` | `z80=iord` |  |
+|  | `z80:d0=uio0:d1=uio1:d2=uio2:d3=uio3:d4=uio4:d5=uio5:d6=uio6:d7=uio7:m1=uo0:rd=uo1:wr=uo2:mreq=uo3:iorq=uo4` | `z80=iowr` |  |
 <!-- /asked -->
 
 </details>
