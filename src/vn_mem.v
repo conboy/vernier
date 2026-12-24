@@ -17,12 +17,15 @@ module vn_mem (
   always @(posedge clk) if (en && !we) q <= free;
   assign dout = q;
 `else
-  // Every input of the macro gets a driver of its own.  The macro wants edges faster than 0.48 ns on
-  // pins that are spread over 417 um; left to itself, the flow drives some of them with a
-  // minimum-size gate from a millimetre away.
+  // The macro wants edges faster than 0.48 ns at its inputs and less than 64 fF at its outputs, on pins
+  // that are spread over 417 um.  Left to itself, the flow drives some inputs with a minimum-size
+  // gate from a millimetre away.  So each pin gets an inverter of its own.
   wire [47:0] in = {en, we, ~we, addr, bm, din};
   wire [47:0] in_d;
-  vn_drv u_drv [47:0] (.a(in), .x(in_d));
+  wire [31:0] q, q_n;
+  vn_inv u_d [47:0] (.a(~in), .y(in_d));
+  vn_inv u_q [31:0] (.a(q), .y(q_n));
+  assign dout = ~q_n;
   wire        en_d, we_d, re_d;
   wire [8:0]  addr_d;
   wire [3:0]  bm_d;
@@ -31,7 +34,7 @@ module vn_mem (
 
   RM_IHPSG13_1P_512x32_c2_bm_bist u_sram (
       .A_CLK(clk), .A_MEN(en_d), .A_WEN(we_d), .A_REN(re_d), .A_ADDR(addr_d), .A_DIN(din_d),
-      .A_DLY(1'b1), .A_DOUT(dout),
+      .A_DLY(1'b1), .A_DOUT(q),
       .A_BM({{8{bm_d[3]}}, {8{bm_d[2]}}, {8{bm_d[1]}}, {8{bm_d[0]}}}),
       .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
       .A_BIST_ADDR(9'd0), .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0));

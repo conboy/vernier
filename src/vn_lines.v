@@ -17,7 +17,9 @@ module vn_dly (input wire a, output wire x);
   always @(a) if (a) q <= #(`VN_TAP_R) 1'b1; else q <= #(`VN_TAP_F) 1'b0;
   assign x = q;
 `elsif FORMAL
-  assign x = a;
+  (* anyseq *) wire open;                      // time does not exist here: any output at all
+  assign x = open;
+  wire _unused = a;
 `else
   (* keep *) sg13cmos5l_dlygate4sd3_1 u_dly (.A(a), .X(x));
 `endif
@@ -46,15 +48,16 @@ module vn_sbuf (input wire a, output wire x);
 `endif
 endmodule
 
-// Driver for a net that needs sharp edges.  An inverter, and the logic in front absorbs the inversion:
-// timing-driven placement begins by deleting every buffer it finds.
-module vn_drv (input wire a, output wire x);
+// An inverter that stays: the driver of a net that needs sharp edges, or the only load of a weak
+// one.  The logic on its other side absorbs the inversion.  (A buffer would not do: timing-driven
+// placement begins by deleting every buffer it finds.)
+module vn_inv (input wire a, output wire y);
 `ifdef SIM_RTL
-  assign x = a;
+  assign y = ~a;
 `elsif FORMAL
-  assign x = a;
+  assign y = ~a;
 `else
-  (* keep *) sg13cmos5l_inv_4 u_inv (.A(~a), .Y(x));
+  (* keep *) sg13cmos5l_inv_4 u_inv (.A(a), .Y(y));
 `endif
 endmodule
 
@@ -161,7 +164,7 @@ module vn_inline (
 );
   localparam NS = 72;
   wire [NS-1:0] t;
-  vn_drv u_a (.a(a), .x(t[0]));
+  vn_inv u_a (.a(~a), .y(t[0]));
   genvar i;
   generate
     for (i = 0; i < NS - 1; i = i + 1) begin : g_t
@@ -256,4 +259,7 @@ module vn_inline (
       if (e2) ev_t <= {now - 18'd3, 6'd0} - {17'd0, q_q};
     end
   wire _unused = &{1'b0, sprod[7:0], sprod0[7:0]};
+`ifdef VN_PROPS
+`include "inline_props.vh"
+`endif
 endmodule

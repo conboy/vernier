@@ -8,3 +8,9 @@ isa/
 isa_*/
 isa_step.v
 *.log
+spi_*/
+spi/
+chip_*/
+chip/
+inline_*/
+inline/

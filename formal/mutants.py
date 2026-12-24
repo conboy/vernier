@@ -7,7 +7,7 @@ negates or drops a condition, deletes an assignment), and asks the proofs about 
 change that no proof objects to is either harmless or shows something nobody checks: the
 script lists those.  harmless.txt holds the ones that were looked at and cannot matter, each
 with the reason.  With --log, a run that was interrupted goes on where it stopped.
-Needs yosys, yosys-smtbmc and boolector (oss-cad-suite has them)."""
+Needs yosys, yosys-smtbmc, boolector and yices (oss-cad-suite has them)."""
 import argparse
 import concurrent.futures as cf
 import hashlib
@@ -22,19 +22,28 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "../src")
-#        file, top, [(define, extra files, induction?, depth)]
+PROPS = "read_verilog -formal -DFORMAL -DVN_PROPS "
+#   file, its modules (the first is the top), [(how to read it, other files, induction?, depth)]
 CHECKS = {
-    "engine": ("vn_engine.v", "vn_engine", [("VN_ISA", ["isa_props.vh", "isa_step.v"], False, 3), ("VN_PROPS", ["engine_props.vh"], True, 8)]),
-    "fifo": ("vn_fifo.v", "vn_fifo", [("VN_PROPS", ["fifo_props.vh"], True, 8)]),
-    "outline": ("vn_lines.v", "vn_outline", [("VN_PROPS", ["outline_props.vh"], True, 8)]),
+    "engine": ("vn_engine.v", ["vn_engine"], [
+        ("read_verilog -formal -DFORMAL -DVN_ISA vn_engine.v isa_step.v", ["isa_props.vh", "isa_step.v"], False, 3),
+        (PROPS + "vn_engine.v", ["engine_props.vh"], True, 8)]),
+    "fifo": ("vn_fifo.v", ["vn_fifo"], [(PROPS + "vn_fifo.v", ["fifo_props.vh"], True, 8)]),
+    "outline": ("vn_lines.v", ["vn_outline", "vn_mux64"], [(PROPS + "vn_lines.v", ["outline_props.vh", "inline_props.vh"], True, 8)]),
+    "inline": ("vn_lines.v", ["vn_inline"], [(PROPS + "vn_lines.v", ["inline_props.vh", "outline_props.vh"], True, 10)]),
+    "spi": ("vn_spi.v", ["vn_spi"], [(PROPS + "vn_spi.v", ["spi_props.vh"], True, 8)]),
+    "chip": ("project.v", ["tt_um_conboy_vernier"], [
+        ("read_verilog -lib vn_engine.v vn_lines.v vn_spi.v; read_verilog -formal -DFORMAL vn_fifo.v vn_mem.v; " + PROPS + "project.v; "
+         "hierarchy -top tt_um_conboy_vernier; cutpoint -blackbox",
+         ["chip_props.vh", "../src/vn_engine.v", "../src/vn_lines.v", "../src/vn_spi.v", "../src/vn_fifo.v", "../src/vn_mem.v"], True, 6)]),
 }
 
 
-def code_spans(s, top):
-    """The source of module `top` without comments, as (start, end) pairs."""
-    a = re.search(rf"^module {top}\b", s, re.M).start()
+def code_spans(s, name):
+    """The source of a module without comments, as (start, end) pairs."""
+    a = re.search(rf"^module {name}\b", s, re.M).start()
     a = s.index(");", a) + 2                                # past the port list
-    b = s.index("`ifdef VN_PROPS", a)
+    b = min(i for i in (s.find("`ifdef VN_PROPS", a), s.find("endmodule", a)) if i > 0)
     pos, out = a, []
     for m in re.finditer(r"//[^\n]*|/\*.*?\*/|\(\*.*?\*\)", s[a:b], re.S):
         out.append((pos, a + m.start()))
@@ -50,16 +59,16 @@ def closing(s, i):
             return j
 
 
-def mutants(s, top):
+def mutants(s, names):
     """(position, end, replacement, what)"""
     out = []
     swap = {"&&": "||", "||": "&&", "&": "|", "|": "&", "==": "!=", "!=": "==", "+": "-", "-": "+", "^": "~^", "<<": ">>", ">>": "<<", "~": "", "!": ""}
-    for a, b in code_spans(s, top):
+    for a, b in (span for name in names for span in code_spans(s, name)):
         t = s[a:b]
         for m in re.finditer(r"&&|\|\||==|!=|<<|>>|[&|+^~!-]", t):
             op, i = m[0], a + m.start()
             line = s[s.rfind("\n", 0, i) + 1:s.index("\n", i)]
-            if re.match(r"\s*(localparam|integer|genvar|input|output)", line) or "+:" in s[i:i + 2]:
+            if re.match(r"\s*(localparam|integer|genvar|input|output)", line) or "_unused" in line or "+:" in s[i:i + 2]:
                 continue
             out.append((i, i + len(op), swap[op], f"{op} -> {swap[op] or 'nothing'}"))
         for m in re.finditer(r"(?<=[ (])<(?= )", t):
@@ -86,7 +95,6 @@ def mutants(s, top):
                 continue
             out.append((a + m.start(), a + m.end(), ";", f"no {m[1]} <= ..."))
     # a reset value is not looked at: every proof starts from a free state or from reset itself
-    k = s.index("if (!rst_n)")
     keep = []
     for x in out:
         ln = s[s.rfind("\n", 0, x[0]) + 1:s.index("\n", x[0])]
@@ -108,21 +116,23 @@ def run(cmd, cwd, limit):
 
 def judge(module, text, limit=600):
     """'caught by ...', 'invalid', 'timeout' or 'NOT CAUGHT'"""
-    file, top, checks = CHECKS[module]
+    file, (top, *_), checks = CHECKS[module]
     d = tempfile.mkdtemp(prefix="mut")
     try:
         open(f"{d}/{file}", "w").write(text)
-        for define, extra, induction, depth in checks:
+        for read, extra, induction, depth in checks:
             for f in extra:
                 shutil.copy(os.path.join(HERE, f), d)
-            more = " ".join(f for f in extra if f.endswith(".v"))
-            script = (f"read_verilog -formal -DFORMAL -D{define} {file} {more}; prep -top {top} -flatten; async2sync; "
+            script = (f"{read}; prep -top {top} -flatten; async2sync; "
                       f"formalff -clk2ff -ff2anyinit; chformal -lower; dffunmap; opt_clean; write_smt2 -wires d.smt2")
             r = run(["yosys", "-q", "-p", script], d, limit)
             if r is None or r.returncode:
                 return "invalid"
             for args in ([["-t", str(depth)]] + ([["-i", "-t", str(depth)]] if induction else [])):
-                r = run(["yosys-smtbmc", "-s", "boolector", "--presat", "--noprogress", *args, "d.smt2"], d, limit)
+                for solver, t in (("boolector", limit / 4), ("yices", limit)):      # what stalls one is easy for the other
+                    r = run(["yosys-smtbmc", "-s", solver, "--presat", "--noprogress", *args, "d.smt2"], d, t)
+                    if r is not None:
+                        break
                 if r is None:
                     return "timeout"
                 if r.returncode:
@@ -144,11 +154,11 @@ def main():
     ap.add_argument("-j", type=int, default=os.cpu_count())
     ap.add_argument("--log", help="results so far; finished ones are not repeated")
     a = ap.parse_args()
-    file, top, _ = CHECKS[a.module]
+    file, names, _ = CHECKS[a.module]
     s = open(os.path.join(SRC, file)).read()
     if a.module == "engine":
         open(os.path.join(HERE, "isa_step.v"), "w").write(run([sys.executable, os.path.join(HERE, "isa2v.py")], HERE, 60).stdout)
-    todo = mutants(s, top)
+    todo = mutants(s, names)
     line = lambda i: s.count("\n", 0, i) + 1
     text = lambda i: s[s.rfind("\n", 0, i) + 1:s.index("\n", i)].strip()
     if a.only:
@@ -194,7 +204,7 @@ def main():
             n[k] = n.get(k, 0) + 1
             print(f"{file}:{key}: {r}" + (f"    {src}" if k != "caught" else "") + (f"    harmless: {why}" if why else ""), flush=True)
     if not a.sample and not a.only:
-        for x in sorted(unused):
+        for x in sorted(x for x in unused if x[2] in s):
             print("harmless.txt has an entry that matches nothing:", x)
     ok = len(todo) - n.get("invalid", 0) - n.get("harmless", 0)
     print(f"{a.module}: {len(todo)} of {total} changes tried; {n.get('invalid', 0)} are not valid Verilog, {n.get('harmless', 0)} cannot matter; "

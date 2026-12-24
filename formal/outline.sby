@@ -14,3 +14,4 @@ prep -top vn_outline
 [files]
 ../src/vn_lines.v
 outline_props.vh
+inline_props.vh

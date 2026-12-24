@@ -68,4 +68,7 @@ module vn_spi (
         endcase
       end
     end
+`ifdef VN_PROPS
+`include "spi_props.vh"
+`endif
 endmodule

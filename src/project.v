@@ -113,16 +113,19 @@ module tt_um_conboy_vernier (
       wire [2:0]  tx_cnt, rx_cnt;
       wire        tx_feed, rx_peer;
       // three things may fill the TX queue, one at a time: the host, `feed`, the other engine
-      vn_fifo u_tx (.clk(clk), .rst_n(rstn), .clr(fclrp),
-                    .push(tx_feed | peer_push[PEER] | (h_wr & sel_reg & h_addr[3:0] == 4'd3)),
-                    .din(tx_feed ? m_q : peer_push[PEER] ? e_push[32*PEER+:32] : h_wdata),
-                    .pop(tx_pop), .dout(tx_q), .empty(tx_empty), .full(tx_full), .count(tx_cnt));
+      wire        tx_push = tx_feed | peer_push[PEER] | (h_wr & sel_reg & h_addr[3:0] == 4'd3);
+      wire [31:0] tx_d    = tx_feed ? m_q : peer_push[PEER] ? e_push[32*PEER+:32] : h_wdata;
+      wire        rx_mine = rx_push & ~rx_peer;
+      wire        rx_pop  = h_ack & sel_reg & h_addr[3:0] == 4'd3;
+      vn_fifo u_tx (.clk(clk), .rst_n(rstn), .clr(fclrp), .push(tx_push), .din(tx_d), .pop(tx_pop),
+                    .dout(tx_q), .empty(tx_empty), .full(tx_full), .count(tx_cnt));
+      vn_fifo u_rx (.clk(clk), .rst_n(rstn), .clr(fclrp), .push(rx_mine), .din(rx_d), .pop(rx_pop),
+                    .dout(rx_q), .empty(rx_empty), .full(rx_full), .count(rx_cnt));
       assign e_push[32*e+:32] = rx_d;
       assign peer_push[e]     = rx_push & rx_peer;
+      // no room for one more, counting a word that is on its way in
+      wire        rx_nofit    = rx_cnt[2] | (rx_cnt == 3'd3 & rx_mine);
       assign tx_nofit[e]      = tx_cnt[2] | (tx_cnt == 3'd3 & peer_push[PEER]);
-      vn_fifo u_rx (.clk(clk), .rst_n(rstn), .clr(fclrp), .push(rx_push & ~rx_peer), .din(rx_d),
-                    .pop(h_ack & sel_reg & h_addr[3:0] == 4'd3), .dout(rx_q), .empty(rx_empty),
-                    .full(rx_full), .count(rx_cnt));
       assign rx_ne[e] = ~rx_empty;
 
       // program and data memory; the host gets any cycle the engine leaves free
@@ -143,9 +146,12 @@ module tt_um_conboy_vernier (
           if (h_wr & sel_mem) begin hm_wr <= 1'b1; hm_addr <= h_addr[8:0]; hm_d <= h_wdata; end
           if (h_rd & sel_mem) begin hm_rd <= 1'b1; hm_addr <= h_addr[8:0]; end
         end
-      vn_mem u_mem (.clk(clk), .en(c_en | hm_go), .we(c_en ? c_we : hm_wr),
-                    .addr(c_en ? c_addr : hm_addr), .bm(c_en ? c_bm : 4'hf),
-                    .din(c_en ? c_din : hm_d), .dout(m_q));
+      wire        m_en   = c_en | hm_go;
+      wire        m_we   = c_en ? c_we : hm_wr;
+      wire [8:0]  m_addr = c_en ? c_addr : hm_addr;
+      wire [3:0]  m_bm   = c_en ? c_bm : 4'hf;
+      wire [31:0] m_d    = c_en ? c_din : hm_d;
+      vn_mem u_mem (.clk(clk), .en(m_en), .we(m_we), .addr(m_addr), .bm(m_bm), .din(m_d), .dout(m_q));
 
       // logical inputs
       wire [3:0] i_now, i_prev;
@@ -173,7 +179,7 @@ module tt_um_conboy_vernier (
           .tx_data(tx_q), .tx_empty(tx_empty), .tx_pop(tx_pop),
           .tx_full(tx_full), .tx_feed(tx_feed),
           .rx_data(rx_d), .rx_push(rx_push), .rx_peer(rx_peer),
-          .rx_full(rx_cnt[2] | (rx_cnt == 3'd3 & rx_push)), .px_full(tx_nofit[PEER]),
+          .rx_full(rx_nofit), .px_full(tx_nofit[PEER]),
           .o_lvl(o_lvl), .o_frac(ofrac), .o_oe(o_oe), .b_lvl(b_lvl), .b_oe(b_oe), .fine_out(fine_out),
           .i_now(i_now), .i_prev(i_prev), .fine_bit(fbit), .fine_frac(ffrac), .fine_zero(fzero),
           .fine_ev(fev), .fine_pol(fpol), .fine_t(ft),
@@ -276,4 +282,7 @@ module tt_um_conboy_vernier (
     for (g = 0; g < NE; g = g + 1) h_rdata = h_rdata | e_rdata[32*g+:32];
   end
   wire _unused = &{1'b0, ena, e_edge, h_addr[14], h_addr[12:11]};
+`ifdef VN_PROPS
+`include "chip_props.vh"
+`endif
 endmodule

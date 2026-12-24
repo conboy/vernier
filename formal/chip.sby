@@ -1,0 +1,26 @@
+[tasks]
+prove
+cover
+[options]
+prove: mode prove
+prove: depth 6
+cover: mode cover
+cover: depth 20
+[engines]
+smtbmc boolector
+[script]
+logger -werror "implicitly declared"
+read_verilog -lib vn_engine.v vn_lines.v vn_spi.v
+read_verilog -formal -DFORMAL vn_fifo.v vn_mem.v
+read_verilog -formal -DFORMAL -DVN_PROPS project.v
+hierarchy -top tt_um_conboy_vernier
+cutpoint -blackbox
+prep -top tt_um_conboy_vernier
+[files]
+../src/project.v
+../src/vn_engine.v
+../src/vn_lines.v
+../src/vn_spi.v
+../src/vn_fifo.v
+../src/vn_mem.v
+chip_props.vh
