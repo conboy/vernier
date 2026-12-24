@@ -157,7 +157,8 @@ async def ir_rc6(b):
         a, c = b.bytes(2)
         await b.send(0, a << 8 | c, 2)
         head = ["Synchronisation", "Startbit", "Field: 0", f"Toggle: {toggle}"]
-        want += (head * 2 + [f"Address: {a:02X}", f"Data: {c:02X}"]) * 2        # the decoder reports the header twice
+        # the decoder reports the header once more if there is an edge right behind the toggle bit
+        want += (head * (1 + (a >> 7 == toggle)) + [f"Address: {a:02X}", f"Data: {c:02X}"]) * 2
     await b.wait(4 * 0.107 + 0.01)
     await b.reads("ir_rc6:ir=uio0", show="ir_rc6=sync:startbit:field:togglebit:address:command", want=want, unit=1000)
 
