@@ -73,7 +73,9 @@ both directions. If the loop goes through a pad and back (`VIA=1`), the differen
 
 The *trim* moves all rising or all falling edges by up to 3.75 taps in quarter steps. It evens out what comes
 after the line: the way through the crossbar to the pad is not equally fast for both kinds of edges. (In our
-first layout, that was the largest error left.)
+first layout, that was the largest error left.) A fraction of a tap works on average, because deadlines fall
+anywhere between two taps. At the fast corner they do not: a clock is almost exactly 64 taps there, so every
+64th of it falls on a tap, and the trim moves edges by whole taps only.
 
 Calibration in the simulated layout, with all its wire delays, gives 43.1 and 41.9 taps per clock for the
 output line, where the layout has 43.5 and 42.0 ([verification.md](verification.md#the-final-netlist)).

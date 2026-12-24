@@ -121,7 +121,7 @@
   "//": "Metal4 obstruction show up as illegal overlaps (there is no metal there in the GDS).",
   "ERROR_ON_ILLEGAL_OVERLAPS": 0,
 
-  "//": "OpenROAD in LibreLane 3.1.0rc1 reports the stripes crossing that same LEF obstruction as shorts (PSM-0069)",
+  "//": "OpenROAD in LibreLane 3.1.0 reports the stripes crossing that same LEF obstruction as shorts (PSM-0069)",
   "//": "and stops, also on the unmodified Tiny Tapeout SRAM example. scripts/check_sram_power.py checks the GDS instead.",
   "RUN_IRDROP_REPORT": 0,
 
@@ -149,21 +149,21 @@
 
   "GRT_ALLOW_CONGESTION": 1,
 
-  "FP_IO_HLENGTH": 2,
-  "FP_IO_VLENGTH": 2,
+  "IO_PIN_H_LENGTH": 2,
+  "IO_PIN_V_LENGTH": 2,
 
   "//": "PDN stripes matched to the SRAM's Metal4 power columns: 44.96 = 4 x 11.24 um column pitch,",
   "//": "2.1 + 3.52 = 5.62 um from VPWR to VGND as in the macro, first VPWR stripe centred at 9.03 um.",
-  "FP_PDN_VPITCH": 44.96,
-  "FP_PDN_VWIDTH": 2.1,
-  "FP_PDN_VSPACING": 3.52,
-  "FP_PDN_VOFFSET": 6.15,
+  "PDN_VPITCH": 44.96,
+  "PDN_VWIDTH": 2.1,
+  "PDN_VSPACING": 3.52,
+  "PDN_VOFFSET": 6.15,
 
   "//": "Clock",
   "RUN_CTS": 1,
 
   "//": "Don't generate power rings",
-  "FP_PDN_MULTILAYER": 0,
+  "PDN_MULTILAYER": 0,
 
   "//": "MAGIC_DEF_LABELS may cause issues with LVS",
   "MAGIC_DEF_LABELS": 0,

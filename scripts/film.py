@@ -46,6 +46,8 @@ class Frame:
     def __init__(self, base=None):
         self.im = base.copy() if base else Image.new("RGB", (W * Z, H * Z), WHITE)
         self.d = ImageDraw.Draw(self.im)
+        if not base:
+            self.box(.5, .5, W - .5, H - .5, WHITE, GRID, 6)        # the same frame as the other figures
 
     def text(self, x, y, s, size=15, color=INK, anchor="ls", **f):
         self.d.text((x * Z, y * Z), s, fill=color, font=font(size, **f), anchor=anchor)
@@ -54,7 +56,7 @@ class Frame:
         self.d.line([(x * Z, y * Z) for x, y in pts], fill=color, width=round(width * Z), joint="curve")
 
     def box(self, x0, y0, x1, y1, fill, outline=None, r=4):
-        self.d.rounded_rectangle((x0 * Z, y0 * Z, x1 * Z, y1 * Z), r * Z, fill=fill, outline=outline, width=Z)
+        self.d.rounded_rectangle((x0 * Z, y0 * Z, x1 * Z - 1, y1 * Z - 1), r * Z, fill=fill, outline=outline, width=Z)
 
     def done(self):
         return self.im.resize((W, H), Image.LANCZOS)

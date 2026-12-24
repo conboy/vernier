@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the SRAM supply connections on the finished layout.
 
-OpenROAD in LibreLane 3.1.0rc1 reports false shorts where the power stripes
+OpenROAD in LibreLane 3.1.0 reports false shorts where the power stripes
 cross the SRAM's LEF obstruction (PSM-0069), so RUN_IRDROP_REPORT is off and
 nothing in the flow looks at these connections any more.  This does, on the
 GDS: every Metal4 supply pin of every SRAM must touch a stripe of the right
