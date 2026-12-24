@@ -881,3 +881,48 @@ async def ieee488(b):
     await b.reads("ieee488:dio1=uio0:clk=uio1:atn=uio2:iec_periph=yes", show="ieee488=raw", want=raw(c, name) + ["/3f"])
     await b.reads("ieee488:dio1=uio0:clk=uio1:atn=uio2:iec_periph=yes", show="ieee488=cmd:laddr:text:eoi:periph:warn", want=
                   ["Listen 8", "Disk 0", f"Open {ch}", "EOI", "".join(map(chr, name)), "Unlisten"])
+
+
+@protocol
+async def dsi(b):
+    """DSI lighting: ten light levels, a dimmer on the other engine"""
+    k = b.squeeze(10)
+    d = [0, 255] + b.bytes(8)
+    await b.load(0, "heldout/dsi", TE=50000 / k)
+    await b.load(1, "heldout/dsi_dimmer", TE=50000 / k)
+    await b.start(1, 0)
+    await b.record(slow=4)
+    for x in d:
+        await b.send(0, x)
+        assert (got := await b.recv(1, 1, 0.1)) == [x], (got, x)
+    b.note("the dimmer took them all")
+    await b.wait(20e-3)
+    await b.reads("dsi:dsi=uio0:polarity=active-low", show="dsi=raw:level", unit=10_000,
+                  want=[t for x in d for t in ("Startbit: 0", f"Data: {x:02X}", f"Level: {int(x / 2.55)}%")])
+
+
+@protocol
+async def ac97(b):
+    """AC'97 at 12.288 MHz: 20 frames of register accesses and samples each way, the codec on the other engine"""
+    r = b.rng.randrange
+    frames = []
+    for e in range(2):
+        f = [(r(2), 2 * r(64), r(1 << 16), r(1 << 20), r(1 << 20)) for _ in range(20)]
+        if e:
+            f = [(0, *x[1:]) for x in f]                # a codec has no read bit to send
+        frames.append(f)
+        await b.load(e, "heldout/ac97", CODEC=e)
+        await b.v.data(e, 256, *[w for rd, reg, x, left, right in f for w in (rd << 7 | reg, x, left, right)])
+    await b.start(0, 1)
+    await b.record()
+    await b.send(0, 20)
+    await b.send(1, 20)
+    await b.wait(0.6e-3)
+    pins = "ac97:sync=uio0:clk=uio1:out=uio2:in=uio3"
+    for e, (d, a) in enumerate((("out", "cmd"), ("in", "sts"))):
+        want = []
+        for rd, reg, x, left, right in frames[e]:
+            want += ["READY: 1", "VALID: f00", "CODEC: 0"] + ([] if e else [("WRITE", "READ")[rd]])
+            want += [f"ADDR: {reg:2x}"] + (["REQ:   0"] if e else []) + [f"DATA: {x:4x}", f"{left:05x}", f"{right:05x}"]
+        await b.reads(pins, show=f"ac97=slot-{d}-tag:slot-{d}-{a}-addr:slot-{d}-{a}-data:slot-{d}-03:slot-{d}-04", want=want)
+    await b.reads(pins, show="ac97=warning:error", want=[])
