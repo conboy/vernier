@@ -657,9 +657,12 @@ async def em4305(b):
     await b.start(0)
     flip = lambda x: int(f"{x:08b}"[::-1], 2)
     for cmd, addr in [(2, 7), (4, None), (2, 13)]:       # write, log in, write
-        x = 0x1FFF
-        while "1" * 6 in f"{x:032b}":                   # nine 1s on end, parity bits and all, are too much for the decoder
+        while True:
             x = b.rng.getrandbits(32)
+            rows = [f"{cmd:03b}"[::-1]] + [f"{addr or 0:04b}"[::-1] + "00"] * (cmd == 2) + [f"{flip(y):08b}" for y in x.to_bytes(4, "little")]
+            column = "".join(str(sum(int(r[k]) for r in rows[-4:]) & 1) for k in range(8))
+            if "1" * 9 not in "".join(r + str(r.count("1") & 1) for r in rows) + column:
+                break                                   # nine 1s on end, parity bits and all, are too much for the decoder
         await b.record()                                # one for each command: the 125 kHz field never stops
         await b.send(0, cmd | (addr or 0) << 4, x)
         want = ["Write word" if cmd == 2 else "Login", "Row parity OK"]
