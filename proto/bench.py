@@ -22,6 +22,7 @@ BUILD = os.path.join(HERE, "build")
 
 class Bench:
     CLK = 60e6
+    K = 1
 
     def __init__(self, name, seed):
         self.name, self.rng = name, random.Random(f"{name} {seed}")
@@ -33,7 +34,7 @@ class Bench:
         """Assemble fw/<fw>.vs, load it into engine e and count its instructions."""
         with open(os.path.join(HERE, "../fw", fw + ".vs")) as f:
             prog = assemble(f.read(), pins, **defs)
-        self.words[fw] = len(prog.words)
+        self.words[os.path.basename(fw)] = len(prog.words)
         await self.v.load(e, prog)
         return prog
 
@@ -80,23 +81,24 @@ class Bench:
         self.said.append(s)
 
     # --- the judge
-    async def sigrok(self, *stack, show, trigger=None):
+    async def sigrok(self, *stack, show, trigger=None, unit=None):
         """What a stack of sigrok decoders reads on the pads since record(): the texts of `show`.
-        With `trigger` the capture begins at the first change of that pad."""
+        With `trigger` the capture begins at the first change of that pad.  `unit` is the time step
+        it sees, in ns: some decoders look at every sample and take for ever at 1 ns."""
         ev = await self.events()
         if trigger:
             k = PADS.index(trigger)
             i = next(i for i in range(1, len(ev)) if (ev[i][1] ^ ev[i - 1][1]) >> k & 1)
             ev = [(ev[i][0] - 20, ev[i - 1][1])] + ev[i:]
         span = ev[-1][0] - ev[0][0]
-        unit = next(u for u in (1, 10, 100, 1000, 10000) if span / u < 5e7)          # ns per step
+        unit = int(unit) if unit else next(u for u in (1, 10, 100, 1000, 10000, 100000) if span / u < 5e7)
         path = os.path.join(BUILD, f"{self.name}-{self.kind}.vcd")
         write_vcd(path, [(round((t - ev[0][0]) / unit), s) for t, s in ev], unit=f"{unit} ns" if unit < 1000 else f"{unit // 1000} us")
         return [text for _, text in sigrok(path, *stack, show=show)]
 
-    async def reads(self, *stack, show, want, trigger=None):
+    async def reads(self, *stack, show, want, **options):
         """sigrok must read exactly `want`."""
-        got = await self.sigrok(*stack, show=show, trigger=trigger)
+        got = await self.sigrok(*stack, show=show, **options)
         assert got == list(want), f"sigrok ({' '.join(stack)}) reads {got}, not {list(want)}"
 
 
@@ -113,11 +115,17 @@ class SimBench(Bench):
         self.t0 = 0
         return self
 
+    def squeeze(self, k):
+        """For protocols that take seconds: here (and only here) time runs k times faster.  The script
+        divides the time constants of its firmware by what this returns; everything else stays in real units."""
+        self.K = k
+        return k
+
     def now(self):
-        return int(self.link.cmd("l")) * 1e-12
+        return int(self.link.cmd("l")) * 1e-12 * self.K
 
     async def wait(self, seconds):
-        await self.link.wait(seconds * 1e9)
+        await self.link.wait(seconds * 1e9 / self.K)
 
     def wires(self, down, loop):
         self.link.drive(down=down, loop=loop)
@@ -126,7 +134,7 @@ class SimBench(Bench):
         self.t0 = self.now() * 1e9
 
     async def events(self):
-        ev = [(t / 1000, s) for t, s in self.link.events()]
+        ev = [(t / 1000 * self.K, s) for t, s in self.link.events()]
         k = max(i for i, (t, _) in enumerate(ev) if t <= self.t0 or i == 0)
         return [(self.t0, ev[k][1])] + ev[k + 1:]
 
@@ -146,6 +154,9 @@ class BoardBench(Bench):
         self.v = await hw_test.reset(self.link)      # calibrates once, then loads what it found
         self.la = hw_test.Analyser(self.link)
         return self
+
+    def squeeze(self, k):
+        return 1
 
     def now(self):
         return time.time()

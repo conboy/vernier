@@ -50,7 +50,7 @@ def sigrok(path, *stack, show=None, samples=False):
         cmd += ["-A", show]
     if samples:
         cmd.append("--protocol-decoder-samplenum")
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     if r.returncode or "rror" in r.stderr:
         raise RuntimeError(f"{' '.join(cmd)}\n{r.stderr}")
     out = []

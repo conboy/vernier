@@ -18,6 +18,7 @@ import traceback
 
 import bench
 from protocols import PROTOCOLS
+import heldout
 
 
 def frozen():
@@ -57,7 +58,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="*")
     ap.add_argument("--board", metavar="BITSTREAM")
-    ap.add_argument("--seed", default="1", help="random payloads depend on it")
+    with open(os.path.join(bench.HERE, "FREEZE")) as f:
+        ap.add_argument("--seed", default=f.read().strip(), help="random payloads depend on it; default: the freeze commit")
     ap.add_argument("-j", type=int, default=os.cpu_count() // 2)
     ap.add_argument("--json", help="write the results there")
     a = ap.parse_args()
