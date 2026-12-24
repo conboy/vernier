@@ -35,8 +35,8 @@ are the best evidence that the checks work.
   missed" in the tests was checked against a bit that was always 0.
 * It gave the UART receiver a limit of 15 clocks per bit, measured on the FPGA. The test had seen a single phase of
   the start edge. The limit is 16.
-* It wrote four wrong or missing statements into the manual, and did not find them by reading. Writing firmware
-  against the manual did.
+* It wrote five wrong or missing statements into the manual, and did not find them by reading. Writing firmware
+  against the manual did, and in one case only running that firmware with other data.
 * It believed the capacitance that the technology file gives for wires, until sign-off disagreed by 2.8 ns.
 
 ## How long it took

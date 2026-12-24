@@ -149,7 +149,7 @@ Pad numbers: 0-7 are `uio0-7`, 8-13 `uo0-5` (as inputs, 8-12 are `ui0-4`), 16-19
 
 ## The layout
 
-8x4 tiles, 1,724 x 711 µm, hardened with LibreLane and Tiny Tapeout's configuration for IHP SG13CMOS5L.
+8x4 tiles, 1,724 x 711 µm, hardened with LibreLane 3.1.0 and Tiny Tapeout's configuration for IHP SG13CMOS5L.
 
 ![Map of the layout: the memories in the bottom corners, the delay lines at the top](img/layout.png)
 

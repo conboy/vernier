@@ -7,7 +7,7 @@ only through `at`, and `at` fires on a deadline.
 This page is the specification. [`sw/vernier/model.py`](../sw/vernier/model.py) says the same as a
 short Python program, and the engine is proven to do what that program does, for every instruction
 in every state ([verification.md](verification.md)). Where this text leaves a doubt, read the model.
-Four passages were corrected after the design was frozen; [results.md](results.md#errors-in-the-frozen-manual)
+Five passages were corrected after the design was frozen; [results.md](results.md#errors-in-the-frozen-manual)
 lists them, and [`proto/frozen/isa.md`](../proto/frozen/isa.md) is the text before.
 
 ## Time
@@ -107,6 +107,9 @@ All parts happen together at the deadline.
   counted as a pass: while one is due, `loop` jumps without counting. **After a frame that ended with
   a stuff bit still due, a delay loop would therefore never end.** Switch stuffing off first (the
   assembler warns about a `loop` without `out` or `in` while `stuff` is on).
+* **`out loop` and `in loop` end with the last data bit, even if a stuff bit is due after it.** Where the
+  protocol wants that bit, as USB and CAN do, the program has to look: `jmp !due done`, then one more
+  `at +p0 out` (or `in`), then `done:`.
 
 This is what makes the two-cycle instruction enough for fast protocols. An SPI clock period is two
 instructions, and the second one drops the clock, shifts out, samples and loops:

@@ -72,7 +72,7 @@ This is where it ended, not how it began:
   the firmware. Later runs with a slow host and with other random data found two more errors in firmware: a
   race in `pwm`, and a stuff bit missing at the end of some USB packets. Nothing that was frozen has changed.
 * **Six of the twelve random-protocol programs** worked at the first try, the others after debugging.
-* **Writing the firmware exposed four errors in the frozen manual.**
+* **Writing and testing the firmware exposed five errors in the frozen manual.**
 * Three of the 45 were not quite unknown. LPC and parallel buses were in mind when the four-bit mode was added,
   and a DALI transmitter had run on an earlier revision.
 * A decoder that reads random messages is not a conformance test.
@@ -88,9 +88,10 @@ not show. The records are in the repository, so anyone can put them before sigro
   rate is right and does not drift. S/PDIF at 44.1 kHz has 0.8 to 1.2 ns of jitter in simulation, where AES3
   allows 4.1 ns. On the clock grid the same period has 14.6 ns.
 * **The chip is an instrument.** On the FPGA board it talks to a part that nobody here designed, an LSM9DS1
-  motion sensor, and times it: data follows the clock by 18.8 ns (rising) and 21.9 ns (falling). The data
-  sheet promises 5 to 50 ns. The two engines can also move a flip-flop's clock against its data in steps of
-  1/64 clock and find the instant from which it takes the new value.
+  motion sensor, over I2C and over SPI at up to 10 MHz. It also times it: data follows the clock by 18.8 ns
+  (rising) and 21.9 ns (falling), where the data sheet promises 5 to 50 ns. The two engines can also move a
+  flip-flop's clock against its data in steps of 1/64 clock and find the instant from which it takes the new
+  value.
 * **Clock recovery on timestamps.** Every input edge can nudge the deadlines by a part of its phase error.
   That is how a full-speed USB device runs in 126 instructions, at 5 clocks per bit.
 * **The chip measures itself**: its delay lines, its pads, and its own output edges.

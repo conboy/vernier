@@ -221,7 +221,7 @@ The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as de
 | Bug | Found by |
 |---|---|
 | A deadline exactly 2^17 cycles ahead: the model took it for past, the engine waits for it | instruction-set proof |
-| Four passages of the frozen manual ([list](results.md#errors-in-the-frozen-manual)) | writing the firmware of the held-out protocols |
+| Five passages of the frozen manual ([list](results.md#errors-in-the-frozen-manual)) | writing the firmware of the held-out protocols; the fifth, other random data |
 
 ### In firmware and host software
 

@@ -61,8 +61,8 @@ What ran:
 * **It also found six more errors in the scripts**: values that the decoder or the protocol does not allow
   (`em4305`, `swim`, `can`), a decoder's habit described wrongly (`ir_rc6`), a full analyser once more
   (`avr_pdi`), and seven ones in the place of a CRC, which are the right CRC once in 128 (`sdcard_sd`).
-* **The frozen manual has four errors** ([below](#errors-in-the-frozen-manual)). We found them while
-  writing the firmware. No bug of the design or the assembler came up.
+* **The frozen manual has five errors** ([below](#errors-in-the-frozen-manual)). We found four of them while
+  writing the firmware, the fifth with that USB packet. No bug of the design or the assembler came up.
 
 Nothing that is frozen was changed.
 
@@ -242,9 +242,9 @@ known them while designing.
 | `c00425979cdf-2` | [level toggles for 0, stuffing after 4, CRC-10](../fpga/blind/spec5.txt) | 78 | 93 | transmitter |
 | `c00425979cdf-3` | [biphase code, no stuffing, CRC-15](../fpga/blind/spec6.txt) | 60 | 45 | receiver |
 
-Each of the last three transmitters then sent 1,040 frames without an error, and each receiver got 2,000
-frames: all 4,003 good ones were taken and all 1,997 damaged ones refused.
-[`log.txt`](../fpga/blind/log.txt) has every run, failures included. The two failures of the last three
+After that, each of the six transmitters sent 1,000 more frames on the final chip without an error, and each
+receiver got 2,000: all 7,979 good ones were taken and all 4,020 damaged ones refused. (One frame was damaged so
+that its CRC was right again.) [`log.txt`](../fpga/blind/log.txt) has every run, failures included. The two failures of the last three
 were bugs in the firmware: one program read its own pin too soon after driving it, one receiver missed a
 good frame that came right after a broken one.
 
@@ -276,6 +276,8 @@ frozen, so `diff` shows the changes.
    that edge.
 3. It does not say that reading `crc` returns only as many bits as the word length in `ctl`.
 4. It does not say how soon after an edge a deadline can be met: four cycles after the stamp.
+5. It says that `out` inserts stuff bits by itself. It does not say that a loop of `out` ends with the last data
+   bit, so a stuff bit that is due after that one needs an `out` of its own. This is what was wrong in `usb`.
 
 ## What sigrok was asked
 
