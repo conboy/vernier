@@ -423,3 +423,134 @@ async def tlc5620(b):
     await b.wait(20e-6)
     await b.reads("tlc5620:clk=uio0:data=uio1:load=uio2:ldac=uio3", want=want,
                   show="tlc5620=dac-select:gain:value:reg-write:voltage-update:voltage-update-all:invalid-cmd")
+
+
+@protocol
+async def qi(b):
+    """Qi wireless charging: what the phone tells the charger"""
+    k = b.squeeze(20)
+    await b.load(0, "heldout/qi", HALF=15000 / k)
+    await b.start(0)
+    await b.record()
+    r = b.bytes(20)
+    want, raw = [], []
+    for p, text in [
+            ([0x01, r[0]], f"Signal Strength: {r[0]}"),
+            ([0x71, 0x12, *r[1:3], r[3] & 127, *r[4:7]], "Identification: Version = 1.2, Manufacturer = %02x%02x, Device = %02x%02x%02x%02x" % (r[1], r[2], r[3] & 127, *r[4:7])),
+            ([0x51, 10, 0, 3, 5 << 3 | 2, 0], "Configuration: Power Class = 0, Maximum Power = 10, Prop = 0,Count = 3, Window Size = 5, Window Offset = 2"),
+            ([0x03, 5], "Control Error: 5"), ([0x04, r[7]], f"Received Power: {r[7]}"), ([0x02, 1], "End Power Transfer: Charge Complete")]:
+        await b.v.data(0, 256, *pack(p))
+        await b.send(0, 1024 + len(p))
+        await b.wait((14 + 11 * (len(p) + 1) + 6) * 500e-6)
+        ck = 0
+        for x in p:
+            ck ^= x
+        raw += [f"{x:02x}" for x in [*p, ck]]
+        want += [text, "Checksum OK"]
+    await b.reads("qi:qi=uio0", show="qi=packets-data:packets-checksum-ok:packets-checksum-err", want=want, unit=1000)
+    await b.reads("qi:qi=uio0", show="qi=bytes-data:bytes-errors", want=raw, unit=1000)
+
+
+@protocol
+async def wiegand(b):
+    """Wiegand: a card reader and the panel"""
+    k = b.squeeze(20)
+    await b.load(0, "heldout/wiegand", PULSE=3000 / k, GAP=57000 / k)
+    await b.load(1, "heldout/wiegand_rx")
+    await b.start(1, 0)
+    await b.record()
+    want = []
+    for _ in range(4):
+        x = b.rng.getrandbits(24)
+        w = (f"{x:024b}"[:12].count("1") & 1) << 25 | x << 1 | (f"{x:024b}"[12:].count("1") + 1) & 1
+        await b.send(0, x << 8)
+        assert await b.recv(1, 1, 0.1) == [w]
+        want.append(f"26 bits {w:026b}")
+        await b.wait(5e-3)
+    await b.reads("wiegand:d0=uio0:d1=uio1", show="wiegand=state", want=want, unit=10_000)
+
+
+@protocol
+async def stepper_motor(b):
+    """Stepper motor: step and direction with speed ramps"""
+    await b.load(0, "heldout/stepper_motor")
+    await b.start(0)
+    await b.record()
+    pos, moves, want, us = 0, [(150, 1), (40, -1)], [], 60 / b.HZ                # `us` as this clock makes them
+    for n, way in moves:                             # the intervals in microseconds, by the rule in the firmware's head
+        p, up, to_go = 1000, 0, n
+        for i in range(n):
+            if i:
+                want += [f"{1 / (p * us):.0f} steps/s", f"{pos} steps"]
+            pos, to_go = pos + way, to_go - 1
+            if to_go <= up:
+                p, up = p + 25 * (up > 0), max(up - 1, 0)
+            elif up < 36:
+                p, up = p - 25, up + 1
+        await b.send(0, n * way & 0xFFFFFF)
+        await b.idle(0, 0.2)
+        await b.wait(sum(1e6 / float(x.split()[0]) for x in want[-2 * (n - 1)::2]) * 1e-6 + 3e-3)
+        want += ["pause", f"{pos} steps"]
+    got = await b.sigrok("stepper_motor:step=uio0:dir=uio1", show="stepper_motor", unit=10)
+    i = want.index("pause")                          # the time from one move to the next is the host's
+    assert got[:i] + got[i + 1:] == want[:i] + want[i + 1:-2], (got, want)      # the last step has no end
+
+
+@protocol
+async def graycode(b):
+    """Gray code: a rotary encoder with four tracks, and its reader"""
+    await b.load(0, "heldout/graycode")
+    await b.load(1, "heldout/graycode_rx")
+    await b.start(0, 1)
+    await b.record()
+    pos, seen = 0, [0]
+    for n in (b.rng.randrange(20, 50), -b.rng.randrange(60, 90), b.rng.randrange(5, 20)):
+        await b.send(0, n & 0xFFFFFF)
+        await b.idle(0)
+        await b.wait((abs(n) + 2) * 100e-6)
+        for _ in range(abs(n)):
+            pos += 1 if n > 0 else -1
+            seen.append(pos)
+        assert await mem(b, 1, 1) == [pos & 0xFFFFFF]
+    await b.reads("graycode:d0=uio0:d1=uio1:d2=uio2:d3=uio3", show="graycode=count", want=[str(x) for x in seen[:-1]])
+
+
+SEGMENTS = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F, 0x77, 0x7C, 0x39, 0x5E, 0x79, 0x71]
+
+
+@protocol
+async def seven_segment(b):
+    """Seven-segment display: eight lines from two engines, changing in the same cycle"""
+    font = [s | dp for dp in (0, 128) for s in SEGMENTS]
+    await b.load(0, "heldout/seven_segment")
+    await b.load(1, "heldout/seven_segment", FIRST=0)
+    await b.v.data(0, 256, *[s & 15 for s in font])
+    await b.v.data(1, 256, *[s >> 4 for s in font])
+    await b.start(1, 0)
+    await b.record()
+    text = [b.rng.randrange(32) for _ in range(40)]
+    await b.send(0, *pack(text))
+    await b.idle(0)
+    await b.wait(900e-6)
+    want = [" "] + [f"{x & 15:X}" + "." * (x >> 4) for x in text]
+    await b.reads("seven_segment:" + ":".join(f"{s}=uio{i}" for i, s in enumerate("a b c d e f g dp".split())), show="seven_segment",
+                  want=[x for i, x in enumerate(want[:-1]) if x != want[i + 1]])
+
+
+@protocol
+async def signature(b):
+    """Signature analysis: a circuit under test, and the analyser"""
+    await b.load(0, "heldout/signature")
+    await b.load(1, "heldout/signature_rx")
+    await b.start(1, 0)
+    await b.record()
+    got = []
+    for n in (1, 7, 24):
+        await b.v.data(0, 256, *[b.rng.getrandbits(32) for _ in range(n)])
+        await b.send(0, n)
+        got += await b.recv(1, 1, 0.1)
+    await b.wait(20e-6)
+    hp = "084F2A6P195H3C7U"                             # the analyser's own digits, first stage in bit 3
+    text = ["".join(hp[x >> i & 15] for i in (0, 4, 8, 12)) for x in got]
+    await b.reads("signature:start=uio0:stop=uio1:clk=uio2:data=uio3", show="signature=sig", want=text)
+

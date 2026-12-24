@@ -21,7 +21,8 @@ BUILD = os.path.join(HERE, "build")
 
 
 class Bench:
-    CLK = 60e6
+    CLK = 60e6                                    # what firmware is written for ...
+    HZ = 60e6                                     # ... and what the clock really does
     K = 1
 
     def __init__(self, name, seed):
@@ -104,6 +105,7 @@ class Bench:
 
 class SimBench(Bench):
     kind = "sim"
+    HZ = 1e9 / 16.666
     CAL = (40.0, 38.91, 40.0, 39.0)               # what calibrate() finds in this simulation
 
     async def open(self):
