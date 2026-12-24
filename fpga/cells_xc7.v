@@ -19,8 +19,8 @@ module sg13cmos5l_buf_2 (input wire A, output wire X);
   assign X = A;
 endmodule
 
-module sg13cmos5l_buf_4 (input wire A, output wire X);
-  assign X = A;
+module sg13cmos5l_inv_4 (input wire A, output wire Y);
+  assign Y = ~A;
 endmodule
 `endif
 

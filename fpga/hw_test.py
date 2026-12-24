@@ -152,7 +152,7 @@ async def host_port(link):
     await asyncio.sleep(2)
     _, locked, b = link.status(); u = time.monotonic()
     f = (b - a) / (u - t) / 1e6
-    note(f"4 x 8 KB written and read back; clock {f:.3f} MHz, PLL locked {locked}")
+    note(f"4 x {2 * WORDS * 4 // 1024} KB written and read back; clock {f:.3f} MHz, PLL locked {locked}")
     assert locked and abs(f - 60) < .1
 
 
@@ -571,13 +571,13 @@ async def lockstep(link):
         if m.halted:
             assert s.late == m.late, (seed, s, m.late)
             halted += 1
-        mem = await v.peek(e, 256, 384) + await v.peek(e, 640, 384)
+        mem = await v.peek(e, 256, WORDS - 256)
         bad = [(k + 256, hex(a), hex(b)) for k, (a, b) in enumerate(zip(m.mem[256:], mem)) if a != b]
         assert not bad, f"seed {seed}: memory (word, model, chip) {bad[:5]}\n{src}"
         n_ins += len(prog.words)
         await v.stop(e, 1 - e)
     note(f"{COUNT} programs ({halted} ran to a halt), {n_ins} instructions, {n_push} pushed words, "
-         f"{COUNT * 3} KB of memory: identical")
+         f"{COUNT * (WORDS - 256) * 4 // 1024} KB of memory: identical")
 
 
 async def main():

@@ -1,1 +1,8 @@
 # Changes to the RTL that cannot matter: column ||| change ||| source line ||| why
+59 ||| 24'd0 -> 24'd1 ||| wire [31:0] crc_al  = !c_msb ? crc_e : (c_w == 2'd0) ? {24'd0, crc_e[31:24]} ||| bit 8 of a byte: `& wmask` in the next line but one removes it
+59 ||| 16'd0 -> 16'd1 ||| : (c_w == 2'd1) ? {16'd0, crc_e[31:16]} : crc_e; ||| bit 16 of a halfword: `& wmask` in the next line removes it
+13 ||| condition dropped ||| else if (!is_at) ||| done_nt is only used for instructions without a deadline, and `at` always has one
+74 ||| [23] -> [22] ||| wire [23:0] pd_adj = (c_gain == 2'd0) ? pd_c : (c_gain == 2'd1) ? {pd_c[23], pd_c[23:1]} ||| the error is less than half a period, 2^21: bits 21 to 23 are all its sign
+51 ||| [23] -> [22] ||| : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]}; ||| the error is less than half a period, 2^21: bits 21 to 23 are all its sign
+81 ||| [23] -> [22] ||| : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]}; ||| the error is less than half a period, 2^21: bits 21 to 23 are all its sign
+10 ||| condition dropped ||| if (is_ld) ldsel <= x[1:0]; ||| only the cycle right after an `ld` uses ldsel

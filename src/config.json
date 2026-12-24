@@ -45,8 +45,9 @@
   "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 30,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
+  "//": "The SRAM macros need their address 0.5 ns after the clock, and their clock pins sit at the end of long wires: 0.05 ns of margin on the estimate can become -0.15 ns after routing.",
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.25,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
@@ -55,7 +56,7 @@
   "//": "If you need a custom clock configuration, read the following documentation first:",
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
-  "PNR_SDC_FILE": "dir::vernier.sdc",
+  "PNR_SDC_FILE": "dir::vernier_pnr.sdc",
   "SIGNOFF_SDC_FILE": "dir::vernier.sdc",
 
   "//": "Delay taps and tap selectors are placed as written: no resizing, no buffering.",
