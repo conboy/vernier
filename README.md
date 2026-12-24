@@ -183,7 +183,7 @@ Nothing here depends on this chip:
 | [`docs/`](docs) | [results](docs/results.md), [manual](docs/isa.md), [architecture](docs/architecture.md), [verification](docs/verification.md), [use of AI](docs/ai.md), [datasheet page](docs/info.md) |
 | [`src/`](src) | Verilog, constraints, flow configuration |
 | [`fw/`](fw) | firmware; [`fw/heldout/`](fw/heldout) was written after the freeze |
-| [`sw/vernier/`](sw/vernier) | assembler, host library, model of the instruction set |
+| [`sw/vernier/`](sw/vernier) | assembler, host library, model of the instruction set; [`sw/demoboard/`](sw/demoboard) for the microcontroller on Tiny Tapeout's board |
 | [`proto/`](proto) | the held-out test: rules, scripts, records |
 | [`test/`](test) | cocotb tests and models of the other side |
 | [`formal/`](formal) | proofs, and the tool that plants faults |

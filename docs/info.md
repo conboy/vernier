@@ -40,6 +40,9 @@ microcontroller.
 A transfer is one bit for write (1) or read (0), 15 bits of address, for a read 16 clocks to wait, then 32-bit
 words, most significant bit first.
 
+**On the demo board**, `sw/demoboard/vernier_board.py` does all of the following in MicroPython. What it does, step by
+step:
+
 **Is it alive?** Read address 0. It returns `0x56524E32`, "VRN2" in ASCII.
 
 **First protocol, no wires needed.** Let engine 0 send with 115,200 baud on `uio[0]`, and engine 1 receive from
