@@ -17,10 +17,9 @@ module vn_mem (
   always @(posedge clk) if (en && !we) q <= free;
   assign dout = q;
 `else
-  // Every input of the macro gets a strong inverter of its own, and the logic in front absorbs the
-  // inversion.  The macro wants edges faster than 0.48 ns on pins that are spread over 417 um;
-  // left to itself, the flow drives some of them with a minimum-size gate from a millimetre away.
-  // (Not buffers: timing-driven placement begins by deleting every buffer it finds.)
+  // Every input of the macro gets a driver of its own.  The macro wants edges faster than 0.48 ns on
+  // pins that are spread over 417 um; left to itself, the flow drives some of them with a
+  // minimum-size gate from a millimetre away.
   wire [47:0] in = {en, we, ~we, addr, bm, din};
   wire [47:0] in_d;
   vn_drv u_drv [47:0] (.a(in), .x(in_d));
@@ -36,14 +35,5 @@ module vn_mem (
       .A_BM({{8{bm_d[3]}}, {8{bm_d[2]}}, {8{bm_d[1]}}, {8{bm_d[0]}}}),
       .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
       .A_BIST_ADDR(9'd0), .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0));
-`endif
-endmodule
-
-// One driver: x = a.
-module vn_drv (input wire a, output wire x);
-`ifdef SIM_RTL
-  assign x = a;
-`else
-  (* keep *) sg13cmos5l_inv_4 u_inv (.A(~a), .Y(x));
 `endif
 endmodule

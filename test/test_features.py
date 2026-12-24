@@ -232,3 +232,26 @@ async def edge_trim(dut):
         got = width(m) - width(a)
         dut._log.info(f"RESULT trim rise {trim[0]}, fall {trim[1]} taps: the pulse is {got * 1000:+.0f} ps wide of the untrimmed one, expected {want * 1000:+.0f}")
         assert abs(got - want) < 0.08, (trim, got, want)
+
+
+@cocotb.test(skip=GL)
+async def uart_rx_phases(dut):
+    """uart_rx at its shortest bit: on time wherever in a clock cycle the start edge falls (found on the FPGA)"""
+    v = await setup(dut)
+    line = Pad(dut, 0)
+    line.drive(1)
+    for bit, late in ((15, True), (16, False)):         # and half a clock per half bit less is too little
+        await v.load(1, fw("uart_rx", BIT=bit, pins={"uio1": "uio0"}))
+        await v.write(v._e(1, 2), 0)
+        await v.start(1)
+        await Timer(1, "us")
+        for ph in range(16):
+            await RisingEdge(dut.clk)
+            await Timer(ph * CLK_PS // 16 + 1, "ps")
+            for b in (0, 1, 0, 1, 0, 0, 1, 0, 1, 1):
+                line.drive(b)
+                await Timer(round(bit * CLK_PS), "ps")
+            await Timer(300, "ns")
+            assert await v.recv(1) == [0xA5], (bit, ph)
+        assert (await v.status(1)).late == late, bit
+        await v.stop(1)

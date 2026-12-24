@@ -46,6 +46,18 @@ module vn_sbuf (input wire a, output wire x);
 `endif
 endmodule
 
+// Driver for a net that needs sharp edges.  An inverter, and the logic in front absorbs the inversion:
+// timing-driven placement begins by deleting every buffer it finds.
+module vn_drv (input wire a, output wire x);
+`ifdef SIM_RTL
+  assign x = a;
+`elsif FORMAL
+  assign x = a;
+`else
+  (* keep *) sg13cmos5l_inv_4 u_inv (.A(~a), .Y(x));
+`endif
+endmodule
+
 // Balanced 64:1 selector, same number of cells on every path.
 module vn_mux64 (input wire [63:0] d, input wire [5:0] s, output wire x);
   wire [15:0] a;
@@ -149,7 +161,7 @@ module vn_inline (
 );
   localparam NS = 72;
   wire [NS-1:0] t;
-  assign t[0] = a;
+  vn_drv u_a (.a(a), .x(t[0]));
   genvar i;
   generate
     for (i = 0; i < NS - 1; i = i + 1) begin : g_t

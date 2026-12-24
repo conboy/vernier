@@ -25,7 +25,7 @@ SEED, COUNT = int(os.environ.get("SEED", 1)), int(os.environ.get("COUNT", 200))
 FW = lambda n: open(os.path.join(HERE, "../fw", n + ".vs")).read()
 fw = lambda n, **k: assemble(FW(n), **k)
 TESTS, CAL = [], {}
-UART_MIN = 15.0                                 # clocks per bit, measured by uart_limit
+UART_MIN = 16.0                                 # clocks per bit, measured by uart_limit
 
 # Engine as logic analyser: stamps every edge of uio0 into data memory, 9 cycles per edge.
 CAPTURE = """
@@ -191,7 +191,7 @@ async def slow_host(link):
 
 @test
 async def uart(link):
-    """TX to RX at odd bit rates up to 4 Mbit/s, 2 % off, both ways round"""
+    """TX to RX at odd bit rates up to 3.75 Mbit/s, 2 % off, both ways round"""
     v = await reset(link)
     r = random.Random(2)
     for bit, off in ((520.8333, 1), (62.24, 1.02), (43.21, .98), (17.37, 1), (UART_MIN, 1)):
@@ -212,24 +212,28 @@ async def uart(link):
 
 @test
 async def uart_limit(link):
-    """The shortest bit at which uart_rx still meets every deadline"""
+    """The shortest bit at which uart_rx still meets every deadline, wherever in a clock cycle the start edge falls"""
     v = await reset(link)
     r, ok = random.Random(8), {}
+    src = open(os.path.join(HERE, "../fw/uart_tx.vs")).read()
+    assert src.count("at +6 o0=0") == 1
     for q in range(8 * 4, 20 * 4 + 1):
-        await v.load(0, fw("uart_tx", BIT=q / 4))
+        ok[q / 4] = True, True, True
         await v.load(1, fw("uart_rx", BIT=q / 4, pins={"uio1": "uio0"}))
-        await v.start(0)
-        await v.start(1)
-        d, got = [r.randrange(256) for _ in range(40)], []
-        for i in range(0, 40, 4):
-            await v.send(0, *d[i:i + 4])
-            try:
-                got += await v.recv(1, 4, tries=30)
-            except TimeoutError:
-                break
-        st = [await v.status(e) for e in range(2)]
-        ok[q / 4] = got == d, not st[0].late, not st[1].late
-        await v.stop(0, 1)
+        for phase in range(8):
+            await v.load(0, assemble(src.replace("at +6 o0=0", f"at +{6 + phase / 8} o0=0"), BIT=q / 4))
+            await v.start(0)
+            await v.start(1)
+            d, got = [r.randrange(256) for _ in range(12)], []
+            for i in range(0, 12, 4):
+                await v.send(0, *d[i:i + 4])
+                try:
+                    got += await v.recv(1, 4, tries=30)
+                except TimeoutError:
+                    break
+            st = [await v.status(e) for e in range(2)]
+            ok[q / 4] = tuple(a and b for a, b in zip(ok[q / 4], (got == d, not st[0].late, not st[1].late)))
+            await v.stop(0, 1)
     clean = min(b for b in ok if all(all(ok[c]) for c in ok if c >= b))
     data = min(b for b in ok if all(ok[c][0] for c in ok if c >= b))
     note(f"no deadline missed from {clean} clocks per bit ({60 / clean:.2f} Mbit/s); data right from {data} ({60 / data:.2f} Mbit/s)")
