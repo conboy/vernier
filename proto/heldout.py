@@ -27,7 +27,8 @@ async def dmx512(b):
     want = ["Break"]
     for i, x in enumerate(d):
         want += [f"Channel {i}" if i else "Start code", f"{x} / 0x{x:x}"]
-    await b.reads("dmx512:dmx=uio0", show="dmx512=break:startcode:channel:data:error", want=want, unit=100)
+    # the decoder takes whatever comes before the first edge for a break, even if the line is high: start there
+    await b.reads("dmx512:dmx=uio0", show="dmx512=break:startcode:channel:data:error", want=want, unit=100, trigger="uio0")
 
 
 MONTH = "January February March April May June July August September October November December".split()
@@ -637,15 +638,14 @@ async def t55xx(b):
     k = b.squeeze(10)
     await b.load(0, "heldout/t55xx", HALF=240 / k)
     await b.start(0)
-    await b.record()
-    want = []
     for op, lock, block, password in [(2, 0, 3, None), (3, 1, 5, None), (2, 0, 6, b.rng.getrandbits(32))]:
         x = b.rng.getrandbits(32)
+        await b.record()                                # one for each command: the 125 kHz field never stops
         await b.send(0, op << 30 | lock << 29 | block << 26 | (password is not None), *[password] * (password is not None), x)
-        want += [f"Opcode: {op:02b}"] + ([f"Password: {password:X}"] if password else []) + [f"Lock: {lock}", f"Data: {x:X}", f"Addr: {block}"]
         await b.idle(0, 0.2)
         await b.wait(60e-3)
-    await b.reads("t55xx:data=uio0", show="t55xx=opcode:lock:data:password:address", want=want, unit=1000)
+        want = [f"Opcode: {op:02b}"] + ([f"Password: {password:X}"] if password else []) + [f"Lock: {lock}", f"Data: {x:X}", f"Addr: {block}"]
+        await b.reads("t55xx:data=uio0", show="t55xx=opcode:lock:data:password:address", want=want, unit=1000)
 
 
 @protocol
@@ -654,22 +654,21 @@ async def em4305(b):
     k = b.squeeze(5)
     await b.load(0, "heldout/em4305", HALF=240 / k)
     await b.start(0)
-    await b.record()
-    want, flip = [], lambda x: int(f"{x:08b}"[::-1], 2)
+    flip = lambda x: int(f"{x:08b}"[::-1], 2)
     for cmd, addr in [(2, 7), (4, None), (2, 13)]:       # write, log in, write
         x = 0x1FFF
         while "1" * 6 in f"{x:032b}":                   # nine 1s on end, parity bits and all, are too much for the decoder
             x = b.rng.getrandbits(32)
+        await b.record()                                # one for each command: the 125 kHz field never stops
         await b.send(0, cmd | (addr or 0) << 4, x)
-        want += ["Write word" if cmd == 2 else "Login", "Row parity OK"]
+        want = ["Write word" if cmd == 2 else "Login", "Row parity OK"]
         want += [f"Addr: {addr}", "Zero bits", "Row parity OK"] * (cmd == 2)
         for y in x.to_bytes(4, "little"):
             want += [f"Data: {flip(y):X}", "Row parity OK"]
         want += ["Column parity OK", "Stop bit"]
         await b.idle(0, 0.2)
         await b.wait(60e-3)
-    await b.reads("em4305:data=uio0", show="em4305=opcode:address", want=want, unit=1000)
-
+        await b.reads("em4305:data=uio0", show="em4305=opcode:address", want=want, unit=1000)
 
 
 BUS8 = ":".join(f"d{i}=uio{i}" for i in range(8))
@@ -700,11 +699,11 @@ async def aud(b):
         addr.append(a)
     await b.load(0, "heldout/aud")
     await b.load(1, "heldout/aud_trace")
+    await b.v.data(1, 256, *addr)
     await b.start(0, 1)
     await b.record()
-    await b.send(1, *addr)
-    await b.idle(1)
-    await b.wait(20e-6)
+    await b.send(1, 1024 + 4 * len(addr))
+    await b.wait(200e-6)
     await b.v.stop(0)
     await b.reads("aud:audck=uo0:naudsync=uo1:" + ":".join(f"audata{i}=uio{i}" for i in range(4)),
                   show="aud", want=[f"0x{a:08X}" for a in addr])
@@ -1016,19 +1015,19 @@ async def avr_pdi(b):
     await b.v.data(1, 240, *pack(bytes(28) + bytes(4) + nvm + bytes([128, 64, 32, 16, 8, 4, 2, 0])))
     await b.v.data(1, 256, *pack(ram))
     await b.start(1, 0)
-    await b.record()
-    want = []
     le = lambda x: f"0x{int.from_bytes(x, 'little'):0{2 * len(x)}x}"
 
     async def do(says, send, back=0, answer=b""):
         """One or more instructions, the answer of the last one, and what sigrok should make of them."""
         await b.v.data(0, 256, *pack(send))
+        await b.record()                                # one for each message: the clock never stops
         await b.send(0, back, len(send))
         assert await b.recv(0, 1) == [0], (says, "part of the answer is missing")
         if back:
             got = b"".join(x.to_bytes(4, "little") for x in await mem(b, 0, (len(send) + back + 3) // 4))
             assert got[len(send):len(send) + back] == bytes(answer), (says, got[len(send):], answer)
-        want.extend(says)
+        await b.wait(5e-6)
+        await b.reads("avr_pdi:reset=uio1:data=uio0", show="avr_pdi=cmd-data:parity-err:stop-err:break", want=says, unit=10)
 
     def name(reg):
         return {0: "status", 1: "reset", 2: "ctrl"}.get(reg, f"r{reg}")
@@ -1057,10 +1056,8 @@ async def avr_pdi(b):
         await do([f"LD ptr {le(end)}"], b"\x2b", 4, end)
         await do([*head, " ".join(["LD *(ptr++)", *each])], code + bytes([0x24 | (n - 1)]), len(d), d)
         await do([f"LD *(ptr) 0x{ram[end[0]]:02x}"], b"\x20", 1, [ram[end[0]]])
-    await b.wait(20e-6)
     whole = b"".join(x.to_bytes(4, "little") for x in await mem(b, 1, 64))
     assert whole == bytes(ram), "the device's memory"
-    await b.reads("avr_pdi:reset=uio1:data=uio0", show="avr_pdi=cmd-data:parity-err:stop-err:break", want=want, unit=10)
 
 
 @protocol

@@ -21,6 +21,7 @@ BUILD = os.path.join(HERE, "build")
 
 
 class Bench:
+    full = False                                        # the record was cut short
     CLK = 60e6
     K = 1
 
@@ -109,7 +110,8 @@ class Bench:
     async def reads(self, *stack, show, want, **options):
         """sigrok must read exactly `want`."""
         got = await self.sigrok(*stack, show=show, **options)
-        assert got == list(want), f"sigrok ({' '.join(stack)}) reads {got}, not {list(want)}"
+        short = " (the analyser was full: the record ends early)" * self.full
+        assert got == list(want), f"sigrok ({' '.join(stack)}) reads {got}, not {list(want)}{short}"
 
 
 class SimBench(Bench):
@@ -180,12 +182,18 @@ class BoardBench(Bench):
 
     async def record(self, slow=0):
         await self.la.start(slow)
+        self.seen = None
 
     async def events(self):
+        """What the analyser has.  It goes on recording: when nothing has changed on the wires since the
+        last look, the record is the same as then, without the silence that has been added."""
         time.sleep(1.2 * 65536 * self.la.step / self.CLK)    # the wires stay quiet until the record says so itself
         ev = [(t * 1e9 / self.CLK, s) for t, s in await self.la.events()]
-        assert len(ev) < 16384, "the logic analyser is full"
-        return ev
+        self.full = len(ev) >= 16384                    # what is missing then, sigrok cannot report
+        n = max((i for i in range(1, len(ev)) if ev[i][1] != ev[i - 1][1]), default=0)
+        if not self.seen or self.seen[:n + 1] != ev[:n + 1]:
+            self.seen = ev
+        return self.seen
 
     def close(self):
         self.link.control(0)
