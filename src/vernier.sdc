@@ -30,7 +30,8 @@ if { [info exists ::env(OPENLANE_SDC_IDEAL_CLOCKS)] && $::env(OPENLANE_SDC_IDEAL
 # Every pad input goes into a two-flop synchroniser or a delay line.
 set_false_path -from $ins
 # A signal inside a delay line is sampled at all phases of the clock; the
-# launch side is covered by the guard taps (docs/verification.md).
-set taps [get_pins -quiet "*u_dly/X"]
+# launch side is covered by the guard taps (docs/verification.md).  The input line
+# begins at its driver: without it, hold repair puts a buffer in front of the first sampler.
+set taps [get_pins -quiet {*u_dly/X *u_in.u_a.u_inv/Y}]
 if { [llength $taps] > 0 } { set_false_path -through $taps }
 puts "\[INFO\] vernier.sdc: [llength $taps] delay taps excluded from timing"

@@ -61,13 +61,18 @@
 
   "//": "Delay taps and tap selectors are placed as written: no resizing, no buffering.",
   "RSZ_DONT_TOUCH_RX": "u_dly|u_mux|u_in\\.t\\[|u_out\\.t\\[",
+  "//": "Each input line, with the flip-flops that sample it, is placed as one block of 36 rows (librelane_plugin_input_lines.py): left to the placer, one of them was stretched over half the die.",
+  "INPUT_LINE_BLOCKS": { "g_e[0].u_in": [478.08, 555.66], "g_e[1].u_in": [1400.16, 555.66] },
 
   "//": "======== two IHP SRAM macros (512x32), one per engine ========",
 
   "//": "Insert the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) after the PDN generator.",
   "meta": {
     "flow": "Classic",
-    "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "-OpenROAD.GlobalPlacementSkipIO": "Project.PlaceInputLines"
+    }
   },
 
   "//": "Macro views straight from the PDK (sg13cmos5l_sram is a link to sg13g2_sram).",

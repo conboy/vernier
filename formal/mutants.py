@@ -5,9 +5,10 @@
 Makes one small change at a time to the RTL source (swaps an operator, moves a bit index,
 negates or drops a condition, deletes an assignment), and asks the proofs about each.  A
 change that no proof objects to is either harmless or shows something nobody checks: the
-script lists those.  harmless.txt holds the ones that were looked at and cannot matter, each
-with the reason.  What a solver could not decide counts as not caught, and the source must
-pass unchanged under the same limits.  Declarations, `for` headers and resets stay as they are.
+script lists those.  harmless.txt holds the ones that were looked at, each with the reason why
+it cannot matter, or that only a simulation can see it.  What a solver could not decide counts
+as not caught, and the source must pass unchanged under the same limits.  Declarations, `for`
+headers and resets stay as they are.
 With --log, a run that was interrupted goes on where it stopped.
 Needs yosys, yosys-smtbmc, boolector and yices (oss-cad-suite has them)."""
 import argparse
@@ -215,16 +216,16 @@ def main():
             unused.discard((col, m[3], src))
             why = known.get((col, m[3], src))
             assert not (why and r.startswith("caught")), f"{key} is in harmless.txt, but the proofs object to it"
-            k = "caught" if r.startswith("caught") else "harmless" if why else r.split(":")[0]
+            k = "caught" if r.startswith("caught") else "simulation" if why and why.startswith("simulation:") else "harmless" if why else r.split(":")[0]
             n[k] = n.get(k, 0) + 1
-            print(f"{file}:{key}: {r}" + (f"    {src}" if k != "caught" else "") + (f"    harmless: {why}" if why else ""), flush=True)
+            print(f"{file}:{key}: {r}" + (f"    {src}" if k != "caught" else "") + (f"    {'' if k == 'simulation' else 'harmless: '}{why}" if why else ""), flush=True)
     if not a.sample and not a.only:
         for x in sorted(x for x in unused if x[2] in s):
             print("harmless.txt has an entry that matches nothing:", x)
     ok = len(todo) - n.get("invalid", 0) - n.get("harmless", 0)
     print(f"{a.module}: {len(todo)} of {total} changes tried; {n.get('invalid', 0)} are not valid Verilog, {n.get('harmless', 0)} cannot matter; "
           f"of the other {ok}, {n.get('caught', 0)} caught ({100 * n.get('caught', 0) / max(ok, 1):.1f} %), "
-          f"{n.get('NOT CAUGHT', 0)} not caught, {n.get('undecided', 0)} undecided")
+          f"{n.get('simulation', 0)} only visible in simulation, {n.get('NOT CAUGHT', 0)} not caught, {n.get('undecided', 0)} undecided")
 
 
 if __name__ == "__main__":

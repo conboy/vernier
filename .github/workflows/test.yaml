@@ -8,6 +8,7 @@ jobs:
       matrix:
         include:
           - { name: protocols, modules: "test,test_protocols,test_starved" }
+          - { name: features, modules: test_features }
           - { name: subclock-typ, modules: test_subclock }
           - { name: subclock-slow, modules: test_subclock, corner: slow }
           - { name: subclock-fast, modules: test_subclock, corner: fast }
@@ -42,4 +43,6 @@ jobs:
       - uses: actions/checkout@v6
       - uses: YosysHQ/setup-oss-cad-suite@v3
       - run: sh formal/run.sh
-      - run: sh formal/mutate.sh
+      # plant faults in the RTL and see whether the proofs notice (the engine: a sample; all of them take hours)
+      - run: for m in fifo spi outline inline chip; do python3 formal/mutants.py --module $m; done
+      - run: python3 formal/mutants.py --module engine --sample 40

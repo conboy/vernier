@@ -1,59 +1,111 @@
 #!/usr/bin/env python3
-"""Delay-line linearity from the layout's SDF:  line_linearity.py file.sdf [clock_ns]
+# SPDX-License-Identifier: Apache-2.0
+"""How even are the delay lines of a finished layout?  Static timing, wires included.
 
-For every tapped line (u_out, u_in of each engine) it adds up cell and wire delays
-along the chain, rising and falling, and reports: the mean tap delay, how many
-clocks the whole line spans, and the worst differential (DNL) and integral (INL)
-nonlinearity in taps, against the straight line through the first and last tap.
-The arrival time at a tap is taken where its signal leaves the chain: the wire to
-its other loads (the output multiplexer or the snapshot flip-flop) is added.
-"""
+    line_linearity.py <run dir, e.g. runs/wokwi> <pdk root> <corner: typ|slow|fast> [--pad N] [--json FILE]
+
+Output lines: for each of the 64 codes, the time from the launch flip-flop through that code's
+tap and the selector tree to pad uio_out[N].  Input lines: for each of the 72 samplers, the
+arrival of the signal at the flip-flop minus the arrival of its clock, which is the instant
+in the past that this sample shows.  Both edges are looked at on their own.
+
+Prints per line and edge: the mean step (one tap), the span in clocks, the worst differential
+(DNL) and integral (INL) nonlinearity against the best straight line, in taps and in ps.  The
+chip calibrates the slope of that line for each edge, so what is left is its real error.
+Also the skew: how much later rising edges reach the pad than falling ones, over all codes.
+
+Needs OpenSTA (`sta`; LibreLane's container has it)."""
+import argparse
+import glob
+import json
+import os
 import re
-import sys
-from collections import defaultdict
+import subprocess
+import tempfile
 
-sdf, clk = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 16.666
-unesc = lambda s: s.replace("\\", "")
-cell = {}                                     # instance -> (rise, fall) of A->X
-wire = defaultdict(dict)                      # driver pin -> {load pin: (rise, fall)}
-inst = None
-num = r"\(([\d.]+):([\d.]+):([\d.]+)\)"
-for line in open(sdf):
-    s = line.strip()
-    if s.startswith("(INTERCONNECT"):
-        a, b = s.split()[1:3]
-        d = re.findall(num, s)
-        d = d if len(d) > 1 else d * 2           # one triple: the same for rise and fall
-        wire[unesc(a)][unesc(b)] = (float(d[0][1]), float(d[1][1]))
-    elif s.startswith("(INSTANCE"):
-        inst = unesc(s[len("(INSTANCE"):-1].strip())
-    elif s.startswith("(IOPATH A X") and inst and inst.endswith("u_dly"):
-        d = re.findall(num, s)
-        cell[inst] = (float(d[0][1]), float(d[1][1]))
+ap = argparse.ArgumentParser()
+ap.add_argument("run"), ap.add_argument("pdk"), ap.add_argument("corner", choices=["typ", "slow", "fast"])
+ap.add_argument("--pad", type=int, default=0), ap.add_argument("--json"), ap.add_argument("--clock", type=float, default=1e3 / 60)
+a = ap.parse_args()
+one = lambda pat: glob.glob(pat)[0]
+lib = one(f"{a.pdk}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_{a.corner}_*.lib")
+sram = one(f"{a.pdk}/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_512x32_c2_bm_bist_{a.corner}_*.lib")
+nl, spef = one(f"{a.run}/final/nl/*.nl.v"), one(f"{a.run}/final/spef/nom/*.spef")
+netlist = open(nl).read()
 
-lines = defaultdict(dict)
-for i in cell:
-    m = re.match(r"(.*)\.g_t\[(\d+)\]\.d\.u_dly$", i)
-    if m:
-        lines[m.group(1)][int(m.group(2))] = i
-print(f"{'line':16} taps  tap ns (r/f)   span clocks (r/f)   DNL taps  INL taps")
-for name in sorted(lines):
-    taps = [lines[name][k] for k in sorted(lines[name])]
-    res = []
-    for e in (0, 1):                          # 0 rising, 1 falling
-        t, arr = 0.0, []
-        for k, i in enumerate(taps):
-            if k:
-                t += wire[taps[k - 1] + ".X"].get(i + ".A", (0, 0))[e]
-            t += cell[i][e]
-            nxt = taps[k + 1] + ".A" if k + 1 < len(taps) else None
-            side = [v[e] for p, v in wire[i + ".X"].items() if p != nxt]
-            arr.append(t + (max(side) if side else 0.0))
-        n = len(arr) - 1
-        step = (arr[-1] - arr[0]) / n
-        inl = max(abs(a - (arr[0] + k * step)) for k, a in enumerate(arr)) / step
-        dnl = max(abs((arr[k + 1] - arr[k]) / step - 1) for k in range(n))
-        res.append((step, t / clk, dnl, inl))
-    (sr, cr, dr, ir), (sf, cf, df, if_) = res
-    print(f"{name:16} {len(taps):4}  {sr:.3f}/{sf:.3f}    {cr:.2f}/{cf:.2f}"
-          f"           {max(dr, df):5.2f}     {max(ir, if_):5.2f}")
+# the first rank of samplers: the flip-flops that drive s1
+flop = {}
+for m in re.finditer(r"sg13cmos5l_dfrbpq?_\d+ (\S+)\s*\(([^;]*?)\);", netlist):
+    q = re.search(r"\.Q\(\\g_e\[(\d)\]\.u_in\.s1\[(\d+)\]\s*\)", m[2])
+    if q:
+        flop[int(q[1]), int(q[2])] = m[1]
+assert len(flop) == 144, len(flop)
+
+esc = lambda s: s.replace("[", "\\[").replace("]", "\\]")
+tcl = [f"read_liberty {lib}", f"read_liberty {sram}", f"read_verilog {nl}", "link_design tt_um_conboy_vernier", f"read_spef {spef}",
+       "create_clock -name clk -period 1000 [get_ports clk]", "set_propagated_clock [get_clocks clk]"]
+report = "-unconstrained -format full_clock_expanded -digits 4"
+for e in (0, 1):
+    for edge in ("rise", "fall"):
+        for k in range(64):
+            pin = esc(f"g_e[{e}].u_out.u_sel.g_a[{k // 4}].m.u_mux/A{k % 4}")
+            tcl += [f'puts "BEGIN out {e} {edge} {k}"',
+                    f"report_checks {report} -{edge}_through [get_pins {{{pin}}}] -{edge}_to [get_ports {{uio_out[{a.pad}]}}]"]
+        for k in range(72):
+            tcl += [f'puts "BEGIN in {e} {edge} {k}"',
+                    f"report_checks {report} -{edge}_through [get_pins {{{esc(f'g_e[{e}].u_in.u_a.u_inv')}/Y}}] -{edge}_to [get_pins {flop[e, k]}/D]"]
+    for k in range(72):                         # the clock at each sampler: where its own launch path starts
+        tcl += [f'puts "BEGIN clk {e} rise {k}"', f"report_checks {report} -from [get_pins {flop[e, k]}/CLK]"]
+with tempfile.NamedTemporaryFile("w", suffix=".tcl", delete=False) as f:
+    f.write("\n".join(tcl) + "\n")
+r = subprocess.run(["sta", "-exit", f.name], capture_output=True, text=True)
+os.unlink(f.name)
+if "Error" in r.stdout + r.stderr:
+    raise SystemExit("\n".join(l for l in (r.stdout + r.stderr).splitlines() if "Error" in l or "Warning" in l) + "\nafter " + [l for l in r.stdout.splitlines() if l.startswith("BEGIN")][-1])
+
+# every line of a path: delay, time, edge, pin
+at, path = {}, None
+for line in r.stdout.splitlines():
+    if line.startswith("BEGIN"):
+        kind, e, edge, k = line.split()[1:]
+        path = at[kind, int(e), edge, int(k)] = []
+    m = re.match(r"\s+-?[\d.]+\s+(-?[\d.]+) [\^v] (\S+)", line)
+    if m and path is not None:
+        path.append((m[2], float(m[1])))
+
+
+def time(path, pin):
+    return next(t for p, t in path if p.endswith(pin))
+
+
+def straight(y):
+    """Best straight line through y[0], y[1], ...: offset, slope, distances from it"""
+    n = len(y)
+    mx, my = (n - 1) / 2, sum(y) / n
+    s = sum((i - mx) * (v - my) for i, v in enumerate(y)) / sum((i - mx) ** 2 for i in range(n))
+    return my - s * mx, s, [v - (my + s * (i - mx)) for i, v in enumerate(y)]
+
+
+res = {}
+print(f"{a.corner:12} {'edge':5} tap ps  span clocks   DNL taps  INL taps   INL ps")
+for e in (0, 1):
+    for kind in ("in", "out"):
+        for edge in ("rise", "fall"):
+            if kind == "out":
+                y = [at[kind, e, edge, k][-1][1] - at[kind, e, edge, k][0][1] for k in range(64)]
+            else:
+                y = []
+                for k in range(72):
+                    p = at[kind, e, edge, k]
+                    y.append(time(p, f"/D") - time(p, "u_a.u_inv/Y") - time(at["clk", e, "rise", k], flop[e, k] + "/CLK"))
+            _, s, d = straight(y)
+            dnl = max(abs((v - u) / s - 1) for u, v in zip(y, y[1:]))
+            inl = max(map(abs, d))
+            res[f"{kind}{e}_{edge}"] = y
+            print(f"engine {e} {kind:4} {edge:5} {1e3 * s:6.1f}  {(y[-1] - y[0]) / a.clock:8.2f}     {dnl:7.2f}   {inl / s:7.2f}   {1e3 * inl:6.0f}")
+    skew = [u - v for u, v in zip(res[f"out{e}_rise"], res[f"out{e}_fall"])]
+    first = sum(skew[:8]) / 8
+    tap = (straight(res[f"out{e}_fall"])[1])
+    print(f"engine {e}: at code 0-7 a rising edge reaches uio_out[{a.pad}] {1e3 * first:+.0f} ps after a falling one: trim the falling edge by {first / tap:.2f} taps")
+if a.json:
+    json.dump(res, open(a.json, "w"))

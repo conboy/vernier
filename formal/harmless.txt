@@ -1,4 +1,5 @@
-# Changes to the RTL that cannot matter: column ||| change ||| source line ||| why
+# Changes to the RTL that no proof objects to, and why that is all right: column ||| change ||| source line ||| why
+# "simulation:" marks the ones that do matter, but where only a simulation can see it (they were tried)
 59 ||| 24'd0 -> 24'd1 ||| wire [31:0] crc_al  = !c_msb ? crc_e : (c_w == 2'd0) ? {24'd0, crc_e[31:24]} ||| bit 8 of a byte: `& wmask` in the next line but one removes it
 59 ||| 16'd0 -> 16'd1 ||| : (c_w == 2'd1) ? {16'd0, crc_e[31:16]} : crc_e; ||| bit 16 of a halfword: `& wmask` in the next line removes it
 13 ||| condition dropped ||| else if (!is_at) ||| done_nt is only used for instructions without a deadline, and `at` always has one
@@ -6,3 +7,12 @@
 51 ||| [23] -> [22] ||| : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]}; ||| the error is less than half a period, 2^21: bits 21 to 23 are all its sign
 81 ||| [23] -> [22] ||| : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]}; ||| the error is less than half a period, 2^21: bits 21 to 23 are all its sign
 10 ||| condition dropped ||| if (is_ld) ldsel <= x[1:0]; ||| only the cycle right after an `ld` uses ldsel
+39 ||| 6'd0 -> 6'd1 ||| wire [15:0] sprod0 = {1'b0, n_rise, 6'd0} + 16'd128; ||| only bits 15:8 are used, and 128 + 1 does not carry into them
+47 ||| 16'd128 -> 16'd129 ||| wire [15:0] sprod0 = {1'b0, n_rise, 6'd0} + 16'd128; ||| only bits 15:8 are used; the product is a multiple of 64, so one more does not carry
+10 ||| condition dropped ||| if (e2) ev_t <= {now - 18'd3, 6'd0} - {17'd0, q_q}; ||| the engine takes ev_t only together with ev, and ev is e2 of the same cycle
+52 ||| [5] -> [4] ||| vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]), ||| simulation: the proof cuts the host port out and does not see its pins; no register can be read
+69 ||| [6] -> [5] ||| vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]), ||| simulation: the proof cuts the host port out and does not see its pins; no register can be read
+86 ||| [7] -> [6] ||| vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]), ||| simulation: the proof cuts the host port out and does not see its pins; no register can be read
+60 ||| [0] -> [1] ||| vn_outline u_out (.clk(clk), .rst_n(rstn), .lvl(o_lvl[0]), .frac(ofrac), .fine(fine_out), ||| simulation: the proof cuts the output line out and does not see its pins; o0 never moves
+34 ||| - -> + ||| 4'd1: run <= h_wdata[NE-1:0]; ||| a wider value for a register of NE bits: cut off again
+25 ||| - -> + ||| 4'd1: grd = {{(32 - NE){1'b0}}, run}; ||| more leading zeros than fit: cut off again
