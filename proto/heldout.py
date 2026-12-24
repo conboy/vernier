@@ -1143,3 +1143,57 @@ async def flexray(b):
     await b.reads("flexray:channel=uio0", want=want, show="flexray=" + ":".join(
         "tss fss reserved-bit ppi null-frame sync-frame startup-frame id length header-crc cycle data-byte frame-crc "
         "cid-delimiter warnings cid dts cas".split()))
+
+
+PD5 = [0x1e, 0x09, 0x14, 0x15, 0x0a, 0x0b, 0x0e, 0x0f, 0x12, 0x13, 0x16, 0x17, 0x1a, 0x1b, 0x1c, 0x1d]        # 4b5b
+
+
+@protocol
+async def usb_power_delivery(b):
+    """USB PD: a source and a sink negotiate a contract; every message is answered with GoodCRC by the other engine"""
+    import zlib
+    r = b.rng.getrandbits
+    enc = [sum((~s >> i & 1) << 2 * i + 1 for i in range(5)) for s in PD5]
+    dec = [PD5.index(s) if s in PD5 else 0x16 if s == 0x0d else 0x10 for s in range(32)]
+    role = (0x160, 0x040)
+    for e in range(2):
+        await b.load(e, "heldout/usb_pd", ROLE=role[e])
+        await b.v.data(e, 320, *enc, *pack(dec), 0xDEBB20E3)
+    await b.start(0, 1)
+    await b.record()
+    want, ident = [], [0, 0]
+    names = {(0, 1): "GOOD CRC", (0, 3): "ACCEPT", (0, 6): "PS RDY", (0, 8): "GET SINK CAP", (1, 1): "SOURCE CAP",
+             (1, 2): "REQUEST", (1, 4): "SINK CAP", (1, 15): "VDM"}
+
+    def seen(head, objects):
+        raw = head.to_bytes(2, "little") + b"".join(x.to_bytes(4, "little") for x in objects)
+        n, kind = head >> 12 & 7, head & 15
+        want.extend(["SOP", f"H:{head:04x}", f"(r2) {'SRC' if head >> 8 & 1 else 'SNK'}[{head >> 9 & 7}]: {names[n > 0, kind]}",
+                     *[f"[{i}]{x:08x}" for i, x in enumerate(objects)], f"CRC:{zlib.crc32(raw):08x}", "EOP"])
+        return raw + zlib.crc32(raw).to_bytes(4, "little")
+
+    async def message(e, kind, *objects):
+        """Engine e sends; the other one's host gets the message, e's host the GoodCRC."""
+        head = len(objects) << 12 | ident[e] << 9 | role[e] | kind
+        good = ident[e] << 9 | role[1 - e] | 1
+        ident[e] = ident[e] + 1 & 7
+        await b.v.data(e, 256, head << 16, *objects)
+        await b.send(e, 1028 + 4 * len(objects))
+        assert await b.recv(1 - e, 1) == [head]
+        raw = seen(head, objects)
+        got = b"".join(x.to_bytes(4, "little") for x in await mem(b, 1 - e, (len(raw) + 3) // 4, at=288))
+        assert got[:len(raw)] == raw, (got.hex(), raw.hex())
+        assert await b.recv(e, 1) == [good]
+        seen(good, [])
+
+    await message(0, 1, *[r(32) for _ in range(5)])     # what the source can do
+    await message(1, 2, r(32))                          # what the sink wants
+    await message(0, 3)
+    await message(0, 6)
+    await message(0, 15, 0xff008001)                    # discover identity
+    await message(1, 15, 0xff008041, r(32), r(32), r(32))
+    await message(0, 8)
+    await message(1, 4, *[r(32) for _ in range(7)])     # the longest message there is
+    await b.wait(1.5e-3)
+    await b.reads("usb_power_delivery:cc1=uio0", want=want, unit=100,
+                  show="usb_power_delivery=sop:header:src:snk:data:crc:eop:warnings")
