@@ -5,6 +5,8 @@ The chip is either the RTL in Verilator (simlink.py) or the same RTL in the FPGA
 protocol in protocols.py cannot tell which.  `sigrok` hands the record to a protocol decoder
 that nobody here wrote and returns what it read."""
 import asyncio
+import gzip
+import hashlib
 import os
 import random
 import subprocess
@@ -28,7 +30,7 @@ class Bench:
     def __init__(self, name, seed):
         self.name, self.rng = name, random.Random(f"{name} {seed}")
         self.pause = random.Random(seed)
-        self.words, self.said = {}, []
+        self.words, self.said, self.checks = {}, [], []
         os.makedirs(BUILD, exist_ok=True)
 
     # --- the chip
@@ -89,6 +91,8 @@ class Bench:
     def note(self, s):
         self.said.append(s)
 
+    keep = None                                         # a directory for the records and what sigrok read in them
+
     # --- the judge
     async def sigrok(self, *stack, show, trigger=None, unit=None, session=False):
         """What a stack of sigrok decoders reads on the pads since record(): the texts of `show`.
@@ -103,7 +107,15 @@ class Bench:
         unit = int(unit) if unit else next(u for u in (1, 10, 100, 1000, 10000, 100000) if span / u < 5e7)
         path = os.path.join(BUILD, f"{self.name}-{self.kind}.vcd")
         write_vcd(path, [(round((t - ev[0][0]) / unit), s) for t, s in ev], unit=f"{unit} ns" if unit < 1000 else f"{unit // 1000} us")
-        return [text for _, text in sigrok(path, *stack, show=show, session=session)]
+        got = [text for _, text in sigrok(path, *stack, show=show, session=session)]
+        if self.keep:
+            with open(path, "rb") as f:
+                vcd = f.read()
+            name = f"{self.name}-{hashlib.sha256(vcd).hexdigest()[:6]}.vcd.gz"
+            with open(os.path.join(self.keep, name), "wb") as f:
+                f.write(gzip.compress(vcd, mtime=0))
+            self.checks.append(dict(record=name, decoders=stack, show=show, session=session, trigger=trigger, reads=got))
+        return got
 
     async def dump(self):
         """After a failure: everything the pads did since record(), for a wave viewer (1 ns steps)."""

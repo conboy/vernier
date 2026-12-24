@@ -16,7 +16,7 @@ if os.environ.get("VN_SDF_TAP"):    # gate level with the layout's delays: its d
 # shorter than falling ones.  It is a constant per engine and pad, not a limit of the resolution, and
 # `trim` in host.py can even it out.  These are the worst of the 28 engine-pad pairs in ns, from static
 # timing of the final layout (scripts/line_linearity.py); the RTL model has none.
-SKEW = {"typ": 0.34, "slow": 0.53, "fast": 0.25}[CORNER] if os.environ.get("VN_SDF_TAP") else 0.0
+SKEW = {"typ": 0.33, "slow": 0.52, "fast": 0.24}[CORNER] if os.environ.get("VN_SDF_TAP") else 0.0
 CLK_PS = 16666
 CLK = CLK_PS / 1000
 NE = 2                              # engines

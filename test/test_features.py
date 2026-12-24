@@ -3,6 +3,7 @@ import random
 import warnings
 import cocotb
 from cocotb.triggers import ClockCycles, Timer
+import os
 from bench import *
 from models import *
 
@@ -214,7 +215,7 @@ async def engine_to_engine(dut):
         assert await v.recv(1, s1.tx) == [17 + i for i in range(s1.tx)]
 
 
-@cocotb.test(skip=GL)
+@cocotb.test(skip=GL and not os.environ.get("VN_SDF_TAP"))      # a netlist without the layout's delays has nothing to trim
 async def edge_trim(dut):
     """Extra taps per edge direction move that edge, and only that one, by quarters of a tap (on average)."""
     v = await setup(dut)

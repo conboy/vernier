@@ -202,8 +202,8 @@ async def can(b):
     await b.start(0, 1)
     await b.record()
     want = []
-    for _ in range(4):
-        ident, d = b.rng.randrange(2048), bytes(b.bytes(b.rng.randrange(1, 9)))
+    for _ in range(4):                                  # identifiers from 7F0 on are forbidden
+        ident, d = b.rng.randrange(0x7F0), bytes(b.bytes(b.rng.randrange(1, 9)))
         n, words = frame(ident, d)
         await b.v.data(0, 128, *words)
         await b.send(0, 512 << 8 | n)

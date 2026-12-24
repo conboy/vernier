@@ -12,8 +12,8 @@ in the past that this sample shows.  Both edges are looked at on their own.
 Prints per line and edge: the mean step (one tap), the span in clocks, the worst differential
 (DNL) and integral (INL) nonlinearity against the best straight line, in taps and in ps.  The
 chip calibrates the slope of that line for each edge, so what is left is its real error.
-Also the skew: how much later rising edges reach the pad than falling ones, over all codes
-for pad N, and at one code for every pad.
+Also the skew, a constant for each engine and pad: how much later rising edges get there than
+falling ones.
 
 Needs OpenSTA (`sta`; LibreLane's container has it)."""
 import argparse
@@ -108,14 +108,14 @@ for e in (0, 1):
             inl = max(map(abs, d))
             res[f"{kind}{e}_{edge}"] = y
             print(f"engine {e} {kind:4} {edge:5} {1e3 * s:6.1f}  {(y[-1] - y[0]) / a.clock:8.2f}     {dnl:7.2f}   {inl / s:7.2f}   {1e3 * inl:6.0f}")
-    skew = [u - v for u, v in zip(res[f"out{e}_rise"], res[f"out{e}_fall"])]
-    first = sum(skew[:8]) / 8
-    tap = (straight(res[f"out{e}_fall"])[1])
-    print(f"engine {e}: at code 0-7 a rising edge reaches uio_out[{a.pad}] {1e3 * first:+.0f} ps after a falling one: trim the falling edge by {first / tap:.2f} taps")
-print("rising after falling edges at code 0, ps, for each pad: " + ", ".join(PORTS))
+# One number per engine and pad: the best straight lines of both edges, at code 0.  The lines are fitted for pad N;
+# another pad differs from it only in the last stretch, which code 0 shows as well as any other.
+print("rising edges after falling ones, ps, pads " + " ".join(PORTS))
 for e in (0, 1):
-    late = [at["pad", e, "rise", i][-1][1] - at["pad", e, "fall", i][-1][1] for i in range(len(PORTS))]
-    res[f"skew{e}"] = late
-    print(f"engine {e}: " + " ".join(f"{1e3 * x:+5.0f}" for x in late) + f"   mean {1e3 * sum(late) / len(late):+.0f}")
+    fit = straight(res[f"out{e}_rise"])[0] - straight(res[f"out{e}_fall"])[0]
+    last = [at["pad", e, "rise", i][-1][1] - at["pad", e, "fall", i][-1][1] for i in range(len(PORTS))]
+    skew = res[f"skew{e}"] = [fit + x - last[a.pad] for x in last]
+    tap = straight(res[f"out{e}_rise"])[1]
+    print(f"engine {e}: " + " ".join(f"{1e3 * x:+5.0f}" for x in skew) + f"   mean {1e3 * sum(skew) / len(skew):+.0f} ({sum(skew) / len(skew) / tap:+.2f} taps)")
 if a.json:
     json.dump(res, open(a.json, "w"))

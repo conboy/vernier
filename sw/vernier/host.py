@@ -97,9 +97,10 @@ class Vernier:
         """Read data memory."""
         return await self.read(MEM + WORDS * e + word, n)
 
-    # The way from an output line to a pad takes rising and falling edges a slightly different time: in
-    # the final layout up to 0.3 ns, a constant for each engine and pad (docs/verification.md).  These extra
-    # taps for the (rising, falling) edges even it out; a dictionary {engine: (rising, falling)} works too.
+    # The way from an output line to a pad takes rising and falling edges a slightly different time: a constant
+    # for each engine and pad, in the final layout 0.33 ns at most (typical corner, docs/verification.md).  These
+    # extra taps for (rising, falling) edges even it out; {engine: (rising, falling)} works too.  For the average
+    # pad of that layout {0: (0.5, 0)} is right.
     trim = (0, 0)
 
     async def set_cal(self, e, out_rise, out_fall, in_rise, in_fall):
