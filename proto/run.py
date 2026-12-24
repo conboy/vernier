@@ -34,9 +34,10 @@ def frozen():
     return changed
 
 
-def run(name, seed, board):
+def run(name, seed, board, lazy=0):
     f = PROTOCOLS[name]
     b = (bench.BoardBench if board else bench.SimBench)(name, seed)
+    b.lazy = lazy
     t = time.time()
 
     async def go():
@@ -66,6 +67,7 @@ def main():
         ap.add_argument("--seed", default=f.read().strip(), help="random payloads depend on it; default: the freeze commit")
     ap.add_argument("-j", type=int, default=os.cpu_count() // 2)
     ap.add_argument("--json", help="write the results there")
+    ap.add_argument("--lazy", type=float, default=0, metavar="US", help="a slow host: pauses of up to US microseconds between words")
     a = ap.parse_args()
     names = a.names or list(PROTOCOLS)
     if frozen():
@@ -73,14 +75,14 @@ def main():
     if a.board:
         board = bench.Board(a.board)
         try:
-            res = [show(run(n, a.seed, True)) for n in names]
+            res = [show(run(n, a.seed, True, a.lazy * 1e-6)) for n in names]
         finally:
             board.close()
     else:
         import simlink
         simlink.build()
         with cf.ProcessPoolExecutor(a.j) as ex:
-            res = [show(r) for r in ex.map(run, names, [a.seed] * len(names), [False] * len(names))]
+            res = [show(r) for r in ex.map(run, names, *zip(*[(a.seed, False, a.lazy * 1e-6)] * len(names)))]
     if a.json:
         json.dump(res, open(a.json, "w"), indent=1)
     bad = [r["name"] for r in res if not r["ok"]]

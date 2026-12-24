@@ -27,6 +27,7 @@ class Bench:
 
     def __init__(self, name, seed):
         self.name, self.rng = name, random.Random(f"{name} {seed}")
+        self.pause = random.Random(seed)
         self.words, self.said = {}, []
         os.makedirs(BUILD, exist_ok=True)
 
@@ -47,8 +48,14 @@ class Bench:
     async def start(self, *engines):
         await self.v.start(*engines)
 
+    lazy = 0                                            # the longest pause between two words from the host, s
+
     async def send(self, e, *words):
-        await self.v.send(e, *words)
+        if not self.lazy:
+            return await self.v.send(e, *words)
+        for w in words:
+            await self.wait(self.pause.uniform(0, self.lazy))
+            await self.v.send(e, w)
 
     async def recv(self, e, n=1, seconds=0.02):
         """n words that engine e pushed; waits up to `seconds` for each."""
