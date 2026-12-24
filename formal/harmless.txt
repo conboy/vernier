@@ -16,3 +16,4 @@
 60 ||| [0] -> [1] ||| vn_outline u_out (.clk(clk), .rst_n(rstn), .lvl(o_lvl[0]), .frac(ofrac), .fine(fine_out), ||| simulation: the proof cuts the output line out and does not see its pins; o0 never moves
 34 ||| - -> + ||| 4'd1: run <= h_wdata[NE-1:0]; ||| a wider value for a register of NE bits: cut off again
 25 ||| - -> + ||| 4'd1: grd = {{(32 - NE){1'b0}}, run}; ||| more leading zeros than fit: cut off again
+17 ||| condition dropped ||| else if (pd_v) pd_e <= pd_e[23] ? pd_e + pd_p : pd_e - pd_p; ||| pd_e is only read while pd_v is set, and whatever sets pd_v writes pd_e in the same cycle

@@ -70,3 +70,21 @@
     c_late: cover (st_late);
     c_starved: cover (exec && is_at && shifts_out && o_starved && !dn[17] && feed);
   end
+  // 11. a time stamp is forgotten before it could be read as one from the future: an edge that nobody
+  //     takes stays for 2^15 to 2^16 cycles.  `epoch` comes every 2^15 cycles (proven in chip_props.vh)
+  reg  [14:0] ph;                                // cycles since the last epoch
+  always @(posedge clk) ph <= epoch ? 15'd0 : ph + 15'd1;
+  always @* assume (epoch == (ph == 15'h7fff));
+  genvar gn;
+  generate for (gn = 0; gn < 4; gn = gn + 1) begin : g_age
+    wire        came = (gn == 0 && c_fine) ? fine_ev : ce[gn];
+    reg  [16:0] age;                             // cycles since the last edge
+    always @(posedge clk) begin
+      age <= came ? 17'd0 : age + 17'd1;
+      if (rst_n && pv) begin
+        if ($past(came) && $past(run)) a_new: assert (ev_v[gn] && !ev_old[gn]);
+        if (ev_v[gn] && !ev_old[gn]) a_young: assert (age <= {2'd0, ph});
+        if (ev_v[gn] && ev_old[gn]) a_old: assert (age > {2'd0, ph} && age <= {2'd1, ph});
+      end
+    end
+  end endgenerate
