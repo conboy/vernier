@@ -59,3 +59,15 @@
 2026-12-24 19:47:17 RX seed 1 r1.vs sha 4f414f32c150 65 words, rate +-1.0% jitter +-0.01 T: 416/416 good frames received, 184/184 bad refused (0 looked valid), 300/300 trials PASS
 2026-12-24 19:47:20 RX seed 2 r2.vs sha b28aae2e7019 112 words, rate +-1.0% jitter +-0.01 T: 402/402 good frames received, 198/198 bad refused (0 looked valid), 300/300 trials PASS
 2026-12-24 19:47:24 RX seed 3 r3.vs sha 3b70ad241433 92 words, rate +-1.0% jitter +-0.01 T: 381/381 good frames received, 219/219 bad refused (0 looked valid), 300/300 trials PASS
+--- three more protocols, drawn after the design was frozen: the seeds are the hash of the freeze commit ---
+2026-12-24 21:32:54 seed c00425979cdf-1 p4.vs sha a15ff7786ac3 75 words: 40/40 frames PASS
+2026-12-24 21:32:55 seed c00425979cdf-2 p5.vs sha ff1cbd639d30 78 words: 40/40 frames PASS
+2026-12-24 21:32:56 seed c00425979cdf-3 p6.vs sha b0927005eb93 58 words: 0/40 frames FAIL
+2026-12-24 21:33:27 seed c00425979cdf-3 p6.vs sha cc6e6521a5ac 60 words: 0/40 frames FAIL
+2026-12-24 21:33:43 seed c00425979cdf-3 p6.vs sha fa0add1f46cc 60 words: 40/40 frames PASS
+2026-12-24 21:37:09 RX seed c00425979cdf-1 r4.vs sha b506f1bcd07b 70 words, rate +-1.0% jitter +-0.01 T: 135/135 good frames received, 65/65 bad refused (0 looked valid), 100/100 trials PASS
+2026-12-24 21:37:10 RX seed c00425979cdf-2 r5.vs sha 4ba629ba27de 88 words, rate +-1.0% jitter +-0.01 T: 143/145 good frames received, 55/55 bad refused (0 looked valid), 98/100 trials FAIL
+2026-12-24 21:37:11 RX seed c00425979cdf-3 r6.vs sha a46719efdd65 45 words, rate +-1.0% jitter +-0.01 T: 141/141 good frames received, 59/59 bad refused (0 looked valid), 100/100 trials PASS
+2026-12-24 21:37:48 RX seed c00425979cdf-2 r5.vs sha 32caf4c65237 93 words, rate +-1.0% jitter +-0.01 T: 401/401 good frames received, 199/199 bad refused (0 looked valid), 300/300 trials PASS
+2026-12-24 21:37:51 RX seed c00425979cdf-1 r4.vs sha b506f1bcd07b 70 words, rate +-1.0% jitter +-0.01 T: 401/401 good frames received, 199/199 bad refused (0 looked valid), 300/300 trials PASS
+2026-12-24 21:37:54 RX seed c00425979cdf-3 r6.vs sha a46719efdd65 45 words, rate +-1.0% jitter +-0.01 T: 390/390 good frames received, 210/210 bad refused (0 looked valid), 300/300 trials PASS

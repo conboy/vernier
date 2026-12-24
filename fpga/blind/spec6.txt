@@ -1,0 +1,21 @@
+T = 13.285 us. The line idles low; 'active' is high.
+
+SYNC
+  Active for 2.75 T, then idle for 3.75 T.
+
+BITS, in this order
+  6-bit address
+  4-bit length (number of payload bytes)
+  payload, 1 to 6 bytes
+  15-bit CRC
+  Address, length and each payload byte go most significant bit first.
+  CRC: polynomial 0x65A5 (x^15 implied), register starts at 0x0, over all bits before it in the
+  order sent, shifting left; the result is XORed with 0x0 and sent most significant bit first.
+
+LINE CODE
+  Each bit takes T. The line toggles at the start of every bit, and again in the middle if the bit is 1.
+
+END
+  The line is idle from the end of the last bit, for at least 26 T before the next frame.
+
+Every interval between two edges must be within 5 ns.
