@@ -45,12 +45,11 @@ async def calibrate(dut):
     """The chip measures its own delay lines against the clock, then its own pads."""
     v = await setup(dut, cal=False)
     (orise, ofall, irise, ifall), lag = await v.calibrate(0, fw("cal"))
-    want = [CLK / t for t in TAP]
+    want = [CLK / t for t in TAPS]
     dut._log.info(f"RESULT {CORNER}: taps/clock out {orise:.2f}/{ofall:.2f} in {irise:.2f}/{ifall:.2f}"
-                  f" (simulated {want[0]:.2f}/{want[1]:.2f})")
-    for got, w in ((orise, want[0]), (ofall, want[1]), (irise, want[0]), (ifall, want[1])):
-        # the layout's reference is a plain mean of its cell delays, so allow 4 %
-        assert abs(got - w) < (0.04 if SKEW else 0.02) * w + 0.3, (got, w)
+                  f" (simulated {want[0]:.2f}/{want[1]:.2f}, {want[2]:.2f}/{want[3]:.2f})")
+    for got, w in zip((orise, ofall, irise, ifall), want):
+        assert abs(got - w) < 0.02 * w + 0.3, (got, w)
     # the same loop, closed outside the chip: the difference is the pad round trip
     _, lag2 = await v.calibrate(0, fw("cal", VIA=1))
     rtt = [(b - a) * CLK for a, b in zip(lag, lag2)]

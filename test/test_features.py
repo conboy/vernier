@@ -234,7 +234,7 @@ async def edge_trim(dut):
     for trim in ((0, 0), (1.75, 0), (0, 1.25), (0.5, 0.5)):
         v.trim = trim
         for e in range(NE):
-            await v.set_cal(e, *(CLK / t for t in TAP * 2))
+            await v.set_cal(e, *(CLK / t for t in TAPS))
         await v.load(0, assemble(src))
         rise, fall, pin = [], [], Pad(dut, 0)
         await v.start(0)
@@ -250,7 +250,7 @@ async def edge_trim(dut):
     a = mean[(0, 0)]
     width = lambda m: m[1] - m[0]
     for trim, m in mean.items():
-        want = trim[1] * TAP[1] - trim[0] * TAP[0]
+        want = trim[1] * TAPS[1] - trim[0] * TAPS[0]
         got = width(m) - width(a)
         dut._log.info(f"RESULT trim rise {trim[0]}, fall {trim[1]} taps: the pulse is {got * 1000:+.0f} ps wide of the untrimmed one, expected {want * 1000:+.0f}")
         assert abs(got - want) < 0.08, (trim, got, want)

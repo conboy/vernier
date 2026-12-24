@@ -10,8 +10,10 @@ from vernier.host import Vernier
 GL = os.environ.get("GATES") == "yes"
 CORNER = os.environ.get("CORNER") or "typ"
 TAP = {"typ": (0.415, 0.430), "slow": (0.63, 0.66), "fast": (0.30, 0.31)}[CORNER]
-if os.environ.get("VN_SDF_TAP"):    # gate level with the layout's delays: its delay-line cell
-    TAP = tuple(map(float, os.environ["VN_SDF_TAP"].split()))
+TAPS = TAP * 2                      # output lines, rising and falling edge; input lines
+if os.environ.get("VN_SDF_TAP"):    # gate level with the layout's delays: what its lines have
+    TAPS = tuple(map(float, os.environ["VN_SDF_TAP"].split()))
+    TAP = max(TAPS[::2]), max(TAPS[1::2])
 # With the layout's delays, the way from the output line to a pad takes rising edges a little longer or
 # shorter than falling ones.  It is a constant per engine and pad, not a limit of the resolution, and
 # `trim` in host.py can even it out.  These are the worst of the 28 engine-pad pairs in ns, from static
@@ -94,9 +96,8 @@ async def setup(dut, spi_half=50, cal=True, phase=0):
     v = Vernier(SimLink(dut, spi_half))
     if cal:
         # what calibrate() would find; test_subclock checks the real procedure
-        r, f = (CLK / t for t in TAP)
         for e in range(NE):
-            await v.set_cal(e, r, f, r, f)
+            await v.set_cal(e, *(CLK / t for t in TAPS))
     return v
 
 
