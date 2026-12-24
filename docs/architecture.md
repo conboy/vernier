@@ -155,7 +155,7 @@ Pad numbers: 0-7 are `uio0-7`, 8-13 `uo0-5` (as inputs, 8-12 are `ui0-4`), 16-19
 
 | | Slow: 1.08 V, 125 °C | Typical: 1.20 V, 25 °C | Fast: 1.32 V, -40 °C |
 |---|---|---|---|
-| Setup slack at 60 MHz | +1.53 ns | +7.01 ns | +10.24 ns |
+| Setup slack at 60 MHz | +1.52 ns | +7.01 ns | +10.24 ns |
 | Hold slack | +0.74 ns | +0.42 ns | +0.24 ns |
 
 No violation of slew, load, antenna or design rules, and the netlist matches the layout (LVS). Two nets have

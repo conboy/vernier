@@ -98,7 +98,7 @@ class Vernier:
         return await self.read(MEM + WORDS * e + word, n)
 
     # The way from an output line to a pad takes rising and falling edges a slightly different time: a constant
-    # for each engine and pad, in the final layout 0.33 ns at most (typical corner, docs/verification.md).  These
+    # for each engine and pad, in the final layout 0.34 ns at most (typical corner, docs/verification.md).  These
     # extra taps for (rising, falling) edges even it out; {engine: (rising, falling)} works too.  For the average
     # pad of that layout {0: (0.5, 0)} is right.
     trim = (0, 0)

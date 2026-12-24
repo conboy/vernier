@@ -163,14 +163,14 @@ paths of the cell that it leads to, 70,334 wires in all. For logic that is exact
 wire into its data pin is lost, 1 to 4 ps at the samplers of the input lines.
 
 These tests allow for one thing that the RTL does not have: on its way through the crossbar to a pad, a rising
-edge takes up to 0.33 ns longer or shorter than a falling one (typical corner; it depends on the engine and the
+edge takes up to 0.34 ns longer or shorter than a falling one (typical corner; it depends on the engine and the
 pad). `trim` can even it out for one pad per engine. Test `edge_trim` checks that a trim of 1.75 taps moves the
 edges by 671 ps where 670 are expected.
 
 ## The layout
 
 * **Tiny Tapeout's precheck** passes, all ten checks, with the KLayout design rules of SG13CMOS5L.
-* **Timing** is met at 60 MHz in all corners, for setup (+1.53 ns in the worst) and hold (+0.24 ns). No violation of
+* **Timing** is met at 60 MHz in all corners, for setup (+1.52 ns in the worst) and hold (+0.24 ns). No violation of
   slew or load. The delay lines are left out of this analysis on purpose, and checked tap by tap instead
   ([architecture.md](architecture.md#the-delay-lines-in-the-layout)).
 * **LVS** finds no difference; no antenna or routing violations.
