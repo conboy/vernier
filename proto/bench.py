@@ -99,6 +99,8 @@ class Bench:
 
     async def dump(self):
         """After a failure: everything the pads did since record(), for a wave viewer (1 ns steps)."""
+        for e in range(2):
+            self.note(f"engine {e}: {await self.v.status(e)}")
         try:
             write_vcd(os.path.join(BUILD, f"{self.name}-{self.kind}-failed.vcd"), [(round(t), s) for t, s in await self.events()])
         except Exception as e:

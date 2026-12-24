@@ -926,3 +926,80 @@ async def ac97(b):
             want += [f"ADDR: {reg:2x}"] + (["REQ:   0"] if e else []) + [f"DATA: {x:4x}", f"{left:05x}", f"{right:05x}"]
         await b.reads(pins, show=f"ac97=slot-{d}-tag:slot-{d}-{a}-addr:slot-{d}-{a}-data:slot-{d}-03:slot-{d}-04", want=want)
     await b.reads(pins, show="ac97=warning:error", want=[])
+
+
+def crc7(data):
+    c = 0
+    for x in data:
+        for i in range(7, -1, -1):
+            c = (c << 1 ^ (0x09 if (c >> 6 ^ x >> i) & 1 else 0)) & 0x7f
+    return c
+
+
+@protocol
+async def sdcard_sd(b):
+    """SD card, command line: identification at 400 kHz, then 5 MHz, with a card on the other engine"""
+    r = b.rng.getrandbits
+    regs = {200: bytes(r(8) for _ in range(15)), 204: bytes(r(8) for _ in range(15))}
+    for at, x in regs.items():
+        x += bytes([crc7(x) << 1 | 1])
+        regs[at] = x
+    CID, CSD, rca, ocr = 200, 204, r(16) << 16, r(24)
+    session = [(0, r(32), None), (8, 0x1aa, "R7"), (55, 0, "R1"), (-41, 0x40ff8000, "R3", ocr),
+               (55, 0, "R1"), (-41, 0x40ff8000, "R3", 0xc0000000 | ocr), (2, r(32), "R2", CID), (3, r(32), "R6"),
+               (9, rca, "R2", CSD), (10, rca, "R2", CID), (13, rca, "R1"), (7, rca, "R6"), (55, rca, "R1"), (-6, 2, "R1"),
+               (55, rca, "R1"), (-51, r(32), "R1"), (16, 512, "R1"), (17, r(32), "R1"), (24, r(32), "R1"), (12, r(32), "R1")]
+    name = {0: "GO_IDLE_STATE", 8: "SEND_IF_COND", 55: "APP_CMD", -41: "SD_SEND_OP_COND", 2: "ALL_SEND_CID",
+            3: "SEND_RELATIVE_ADDR", 9: "SEND_CSD", 10: "SEND_CID", 13: "SEND_STATUS", 7: "SELECT/DESELECT_CARD",
+            -6: "SET_BUS_WIDTH", -51: "SEND_SCR", 16: "SET_BLOCKLEN", 17: "READ_SINGLE_BLOCK", 24: "WRITE_BLOCK",
+            12: "STOP_TRANSMISSION", 6: "SWITCH_FUNC"}
+    says = {0: "Reset all SD cards", 8: "Send interface condition to card", 2: "Ask card for CID number",
+            55: "Next command is an application-specific command", -41: "Send HCS info and activate the card init process",
+            3: "Ask card for new relative card address (RCA)", 9: "Send card-specific data (CSD)", 17: "CMD17", 24: "CMD24",
+            10: "Send card identification data (CID)", 13: "Send card status register", 7: "Select / deselect card",
+            -6: "Read SD config register (SCR)", -51: "Read SD config register (SCR)", 12: "CMD12",
+            16: "CMD16"}                              # (the decoder has a better text for it, but never uses it)
+    await b.load(0, "heldout/sdcard")
+    await b.load(1, "heldout/sd_card")
+    for at, x in regs.items():
+        await b.v.data(1, at, *[int.from_bytes(x[i:i + 4], "big") for i in range(0, 16, 4)])
+    await b.start(1, 0)
+    await b.record()
+    want, bits = [], []
+    line = lambda *x: bits.extend(f"{int.from_bytes(bytes(x), 'big'):0{8 * len(x)}b}")
+    for n, (cmd, arg, reply, *value) in enumerate(session):
+        app, i = cmd < 0, abs(cmd)
+        back = value[0] if value else arg if reply == "R7" else r(32)
+        what = {None: 1, "R7": 2, "R2": 4, "R3": 8}.get(reply, 0)
+        first = 0x3f if reply in ("R2", "R3") else i
+        await b.v.data(1, 256 + 2 * (i + 64 * app), first << 24 | what, r(32) if reply == "R7" else
+                       4 * back if reply == "R2" else back)
+        half = 75 if n < 9 else 6
+        await b.send(0, arg, (0x40 | i) << 24 | half << 6 | (0 if reply is None else 2 if reply == "R2" else 1))
+        head = bytes([0x40 | i]) + arg.to_bytes(4, "big")
+        line(*head, crc7(head) << 1 | 1)
+        want += ["Transmission: host", f"Command: {name[cmd]} ({i})", f"Argument: 0x{arg:08x}", f"CRC: 0x{crc7(head):x}",
+                 f"{'A' * app}CMD{i} ({name[cmd]}): {says[cmd]}"]
+        if reply == "R2":
+            x = regs[back]
+            assert await b.recv(0, 5) == [int.from_bytes(x[k:k + 4], "big") for k in range(0, 16, 4)] + [1]
+            line(0x3f, *x)
+            want += ["Transmission: card", "Reserved", "Argument", "R2"]
+        elif reply == "R3":
+            assert await b.recv(0, 3) == [0x3f, back, 0]
+            line(0x3f, *back.to_bytes(4, "big"), 0xff)
+            want += ["Reply: R3", "Transmission: card", "Reserved", "Argument", "Reserved"]
+        elif reply:
+            assert await b.recv(0, 3) == [i, back, 1]
+            head = bytes([i]) + back.to_bytes(4, "big")
+            line(*head, crc7(head) << 1 | 1)
+            # the decoder looks the name in a reply up in the other list after CMD55 and after an application command
+            also = "Non-existant" if i == 55 else {6: "SWITCH_FUNC", 51: "Unknown"}[i] if app else name[cmd]
+            want += ["Transmission: card", f"Command: {also} ({i})", f"Argument: 0x{back:08x}", f"CRC: 0x{crc7(head):x}",
+                     f"Reply: {reply}"]
+    await b.wait(20e-6)
+    pins = "sdcard_sd:cmd=uio0:clk=uio1"
+    show = [f"field-{k}" for k in ("transmission", "cmd", "arg", "crc")]
+    show += [f"{a}cmd{i}" for a in ("", "a") for i in range(64)]
+    await b.reads(pins, show="sdcard_sd=" + ":".join(show), want=want, unit=10)
+    await b.reads(pins, show="sdcard_sd=bits", want=bits, unit=10)
