@@ -1061,3 +1061,44 @@ async def avr_pdi(b):
     whole = b"".join(x.to_bytes(4, "little") for x in await mem(b, 1, 64))
     assert whole == bytes(ram), "the device's memory"
     await b.reads("avr_pdi:reset=uio1:data=uio0", show="avr_pdi=cmd-data:parity-err:stop-err:break", want=want, unit=10)
+
+
+@protocol
+async def maple_bus(b):
+    """Maple Bus (Dreamcast), 2 Mbit/s: a console port asks, a controller on the other engine answers"""
+    info = bytes([28, 0x20, 0x00, 5, *b.bytes(112)])                                # "device information"
+    state = lambda: bytes([3, 0x20, 0x00, 8, 0, 0, 0, 1, *b.bytes(8)])              # buttons, triggers, sticks
+    await b.load(0, "heldout/maple")
+    await b.load(1, "heldout/maple", DEVICE=1)
+    s = state()
+    await b.v.data(1, 384, *pack(info))
+    await b.v.data(1, 448, *pack(s))
+    await b.v.data(1, 382, 1536 + len(info), 1792 + len(s))
+    await b.start(1, 0)
+    await b.record()
+    want = []
+
+    def frame(f):
+        x = 0
+        for v in f:
+            x ^= v
+        names = ["Size", "SrcAP", "DstAP", "Cmd"] + ["Data"] * (len(f) - 4)
+        want.extend(["Start pattern", *[f"{n}: {v:02X}" for n, v in zip(names, f)], f"Cksum: {x:02X}", "End pattern"])
+
+    for ask, answer in ((1, info), (9, s), (9, None), (9, None), (0x0e, b""), (9, None)):
+        q = bytes([0, 0x00, 0x20, 1]) if ask == 1 else bytes([1, 0x00, 0x20, 9, 0, 0, 0, 1]) if ask == 9 else \
+            bytes([5, 0x00, 0x20, 0x0e, *b.bytes(20)])                              # the vibration pack's: not for a controller
+        if answer is None:
+            answer = state()
+            await b.v.data(1, 448, *pack(answer))
+        await b.v.data(0, 256, *pack(q))
+        await b.send(0, 1024 + len(q))
+        end = (await b.recv(0, 1))[0]
+        assert end == (1536 + len(answer) + 1 if answer else 0), (ask, end)
+        got = b"".join(x.to_bytes(4, "little") for x in await mem(b, 0, (len(answer) + 3) // 4, at=384))
+        assert got[:len(answer)] == answer, (ask, got)
+        frame(q)
+        if answer:
+            frame(answer)
+    await b.reads("maple_bus:sdcka=uio0:sdckb=uio1", want=want, unit=10, show="maple_bus=start:end:start-with-crc:occupancy:"
+                  "reset:size:source:dest:command:data:checksum:frame-error:checksum-error:size-error")
