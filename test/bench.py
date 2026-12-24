@@ -12,12 +12,11 @@ CORNER = os.environ.get("CORNER") or "typ"
 TAP = {"typ": (0.415, 0.430), "slow": (0.63, 0.66), "fast": (0.30, 0.31)}[CORNER]
 if os.environ.get("VN_SDF_TAP"):    # gate level with the layout's delays: its delay-line cell
     TAP = tuple(map(float, os.environ["VN_SDF_TAP"].split()))
-# With the layout's delays, the fixed path between the line and the pad (and from
-# the pad to the line) is slower for one edge direction than for the other.  The
-# skew is the same for every tap, so it is a constant duty-cycle error, not a
-# resolution limit.  Static timing of the final layout measures it (worst engine
-# and pad; docs/verification.md, section 5); the uniform RTL model has none.
-SKEW = {"typ": 0.72, "slow": 1.14, "fast": 0.45}[CORNER] if os.environ.get("VN_SDF_TAP") else 0.0
+# With the layout's delays, the way from the output line to a pad takes rising edges a little longer or
+# shorter than falling ones.  It is a constant per engine and pad, not a limit of the resolution, and
+# `trim` in host.py can even it out.  These are the worst of the 28 engine-pad pairs in ns, from static
+# timing of the final layout (scripts/line_linearity.py); the RTL model has none.
+SKEW = {"typ": 0.34, "slow": 0.53, "fast": 0.25}[CORNER] if os.environ.get("VN_SDF_TAP") else 0.0
 CLK_PS = 16666
 CLK = CLK_PS / 1000
 NE = 2                              # engines

@@ -12,7 +12,8 @@ in the past that this sample shows.  Both edges are looked at on their own.
 Prints per line and edge: the mean step (one tap), the span in clocks, the worst differential
 (DNL) and integral (INL) nonlinearity against the best straight line, in taps and in ps.  The
 chip calibrates the slope of that line for each edge, so what is left is its real error.
-Also the skew: how much later rising edges reach the pad than falling ones, over all codes.
+Also the skew: how much later rising edges reach the pad than falling ones, over all codes
+for pad N, and at one code for every pad.
 
 Needs OpenSTA (`sta`; LibreLane's container has it)."""
 import argparse
@@ -44,6 +45,7 @@ assert len(flop) == 144, len(flop)
 esc = lambda s: s.replace("[", "\\[").replace("]", "\\]")
 tcl = [f"read_liberty {lib}", f"read_liberty {sram}", f"read_verilog {nl}", "link_design tt_um_conboy_vernier", f"read_spef {spef}",
        "create_clock -name clk -period 1000 [get_ports clk]", "set_propagated_clock [get_clocks clk]"]
+PORTS = [f"uio_out[{i}]" for i in range(8)] + [f"uo_out[{i}]" for i in range(6)]
 report = "-unconstrained -format full_clock_expanded -digits 4"
 for e in (0, 1):
     for edge in ("rise", "fall"):
@@ -54,6 +56,9 @@ for e in (0, 1):
         for k in range(72):
             tcl += [f'puts "BEGIN in {e} {edge} {k}"',
                     f"report_checks {report} -{edge}_through [get_pins {{{esc(f'g_e[{e}].u_in.u_a.u_inv')}/Y}}] -{edge}_to [get_pins {flop[e, k]}/D]"]
+        for port in PORTS:
+            tcl += [f'puts "BEGIN pad {e} {edge} {PORTS.index(port)}"',
+                    f"report_checks {report} -{edge}_through [get_pins {{{esc(f'g_e[{e}].u_out.u_sel.g_a[0].m.u_mux/A0')}}}] -{edge}_to [get_ports {{{port}}}]"]
     for k in range(72):                         # the clock at each sampler: where its own launch path starts
         tcl += [f'puts "BEGIN clk {e} rise {k}"', f"report_checks {report} -from [get_pins {flop[e, k]}/CLK]"]
 with tempfile.NamedTemporaryFile("w", suffix=".tcl", delete=False) as f:
@@ -107,5 +112,10 @@ for e in (0, 1):
     first = sum(skew[:8]) / 8
     tap = (straight(res[f"out{e}_fall"])[1])
     print(f"engine {e}: at code 0-7 a rising edge reaches uio_out[{a.pad}] {1e3 * first:+.0f} ps after a falling one: trim the falling edge by {first / tap:.2f} taps")
+print("rising after falling edges at code 0, ps, for each pad: " + ", ".join(PORTS))
+for e in (0, 1):
+    late = [at["pad", e, "rise", i][-1][1] - at["pad", e, "fall", i][-1][1] for i in range(len(PORTS))]
+    res[f"skew{e}"] = late
+    print(f"engine {e}: " + " ".join(f"{1e3 * x:+5.0f}" for x in late) + f"   mean {1e3 * sum(late) / len(late):+.0f}")
 if a.json:
     json.dump(res, open(a.json, "w"))

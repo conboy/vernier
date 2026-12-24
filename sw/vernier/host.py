@@ -97,15 +97,15 @@ class Vernier:
         """Read data memory."""
         return await self.read(MEM + WORDS * e + word, n)
 
-    # Falling edges leave the pads a little earlier than rising ones, by the same number
-    # of taps at every corner, because the pad path is made of the same kind of gates as
-    # the line (docs/verification.md).  These extra taps, (rise, fall), even it out.
+    # The way from an output line to a pad takes rising and falling edges a slightly different time: in
+    # the final layout up to 0.3 ns, a constant for each engine and pad (docs/verification.md).  These extra
+    # taps for the (rising, falling) edges even it out; a dictionary {engine: (rising, falling)} works too.
     trim = (0, 0)
 
     async def set_cal(self, e, out_rise, out_fall, in_rise, in_fall):
         """Taps per clock period, for each line and edge direction."""
         q = lambda v: min(511, round(v * 4))
-        t = [round(4 * x) for x in self.trim]
+        t = [round(4 * x) for x in (self.trim.get(e, (0, 0)) if isinstance(self.trim, dict) else self.trim)]
         await self.write(self._e(e, OCAL), t[1] << 28 | q(out_fall) << 16 | t[0] << 12 | q(out_rise))
         await self.write(self._e(e, ICAL), q(in_fall) << 16 | q(in_rise))
 
