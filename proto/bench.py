@@ -60,6 +60,15 @@ class Bench:
             await self.wait(self.pause.uniform(0, self.lazy))
             await self.v.send(e, w)
 
+    async def record_send(self, e, *words):
+        """record(), and in the same breath the words (four at most) that set things off.  Next to a clock
+        that never stops, the analyser is full after a few milliseconds."""
+        await self.record()
+        if self.lazy:
+            await self.send(e, *words)
+        else:
+            await self.v.write(self.v._e(e, 3), *words)
+
     async def recv(self, e, n=1, seconds=0.02):
         """n words that engine e pushed; waits up to `seconds` for each."""
         out = []

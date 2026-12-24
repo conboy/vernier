@@ -1023,14 +1023,18 @@ async def avr_pdi(b):
 
     async def do(says, send, back=0, answer=b""):
         """One or more instructions, the answer of the last one, and what sigrok should make of them."""
-        await b.v.data(0, 256, *pack(send))
-        await b.record()                                # one for each message: the clock never stops
-        await b.send(0, back, len(send))
-        assert await b.recv(0, 1) == [0], (says, "part of the answer is missing")
-        if back:
-            got = b"".join(x.to_bytes(4, "little") for x in await mem(b, 0, (len(send) + back + 3) // 4))
-            assert got[len(send):len(send) + back] == bytes(answer), (says, got[len(send):], answer)
-        await b.wait(5e-6)
+        for attempt in range(3):
+            await b.v.data(0, 256, *pack(send))
+            await b.record_send(0, back, len(send))     # a record for each message: the clock never stops
+            assert await b.recv(0, 1) == [0], (says, "part of the answer is missing")
+            if back:
+                got = b"".join(x.to_bytes(4, "little") for x in await mem(b, 0, (len(send) + back + 3) // 4))
+                assert got[len(send):len(send) + back] == bytes(answer), (says, got[len(send):], answer)
+            await b.wait(5e-6)
+            await b.events()
+            if not b.full:
+                break
+            b.note("a busy host: the analyser was full before the message was over; the same message again")
         await b.reads("avr_pdi:reset=uio1:data=uio0", show="avr_pdi=cmd-data:parity-err:stop-err:break", want=says, unit=10)
 
     def name(reg):
