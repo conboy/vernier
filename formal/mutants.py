@@ -6,7 +6,9 @@ Makes one small change at a time to the RTL source (swaps an operator, moves a b
 negates or drops a condition, deletes an assignment), and asks the proofs about each.  A
 change that no proof objects to is either harmless or shows something nobody checks: the
 script lists those.  harmless.txt holds the ones that were looked at and cannot matter, each
-with the reason.  With --log, a run that was interrupted goes on where it stopped.
+with the reason.  What a solver could not decide counts as not caught, and the source must
+pass unchanged under the same limits.  Declarations, `for` headers and resets stay as they are.
+With --log, a run that was interrupted goes on where it stopped.
 Needs yosys, yosys-smtbmc, boolector and yices (oss-cad-suite has them)."""
 import argparse
 import concurrent.futures as cf
@@ -69,8 +71,7 @@ def mutants(s, names):
         t = s[a:b]
         for m in re.finditer(r"&&|\|\||==|!=|<<|>>|[&|+^~!-]", t):
             op, i = m[0], a + m.start()
-            line = s[s.rfind("\n", 0, i) + 1:s.index("\n", i)]
-            if re.match(r"\s*(localparam|integer|genvar|input|output)", line) or "_unused" in line or "+:" in s[i:i + 2]:
+            if s[i:i + 2] == "+:":
                 continue
             out.append((i, i + len(op), swap[op], f"{op} -> {swap[op] or 'nothing'}"))
         for m in re.finditer(r"(?<=[ (])<(?= )", t):
@@ -80,33 +81,36 @@ def mutants(s, names):
             out.append((a + m.start(), a + m.end(), f"{w}'d{v ^ 1}", f"{m[0]} -> {w}'d{v ^ 1}"))
         for m in re.finditer(r"(?<=[a-z0-9_])\[(\d+)\]", t):    # the neighbouring bit
             k = int(m[1])
-            line = s[s.rfind("\n", 0, a + m.start()) + 1:a + m.start()]
-            if re.match(r"\s*(wire|reg)\s*\S*$", line):
-                continue
             out.append((a + m.start(), a + m.end(), f"[{k - 1 if k else 1}]", f"[{k}] -> [{k - 1 if k else 1}]"))
         for m in re.finditer(r"\bif \(", t):
             i = a + m.end() - 1
             j = closing(s, i) + 1
             c = s[i:j]
-            if "rst_n" in c or re.search(r"\bn == 0", c):
-                continue
             out += [(i, j, f"(!{c})", "condition negated"), (i, j, "(1'b1)", "condition dropped")]
         for m in re.finditer(r"(?<=[ ;])([a-z_]\w*(?:\[[^\]]*\])?) <= ([^;]*);", t):
-            line = s[s.rfind("\n", 0, a + m.start()) + 1:a + m.start()]
-            if "for (" in line and line.count("(") > line.count(")"):
-                continue
             out.append((a + m.start(), a + m.end(), ";", f"no {m[1]} <= ..."))
-    # a reset value is not looked at: every proof starts from a free state or from reset itself
-    keep = []
-    for x in out:
-        ln = s[s.rfind("\n", 0, x[0]) + 1:s.index("\n", x[0])]
-        keep += [x] if "rst_n" not in ln and not in_reset(s, x[0]) else []
-    return sorted(set(keep))
+    no = fixed(s)
+    return sorted({x for x in out if not any(a <= x[0] < b for a, b in no)})
 
 
-def in_reset(s, i):
-    a = s.rfind("if (!rst_n) begin", 0, i)
-    return a >= 0 and s.find("end else begin", a) > i
+def fixed(s):
+    """What stays as it is, as (start, end) pairs."""
+    no = [m.span() for m in re.finditer(r"^\s*(localparam|integer|genvar|input|output|wire _unused)\b[^\n]*", s, re.M)]
+    no += [m.span() for m in re.finditer(r"\b(wire|reg)\s+(signed\s+)?\[[^\]]*\]", s)]        # its width
+    no += [m.span(1) for m in re.finditer(r"\b(?:wire|reg)\b[^;=]*?\w\s+(\[\d+:\d+\]);", s)]     # its depth
+    no += [(m.start(), closing(s, m.end() - 1) + 1) for m in re.finditer(r"\bfor \(", s)]
+    # Reset: every proof starts from a free state or from reset itself
+    for m in re.finditer(r"if \(!rst_?n\) (begin\b)?", s):
+        if not m[1]:
+            no.append((m.start(), s.index(";", m.end())))
+            continue
+        depth = 0
+        for w in re.finditer(r"\b(begin|case|end|endcase)\b", s[m.start(1):]):
+            depth += 1 if w[1] in ("begin", "case") else -1
+            if depth == 0:
+                no.append((m.start(), m.start(1) + w.end()))
+                break
+    return no
 
 
 def cap():
@@ -121,7 +125,7 @@ def run(cmd, cwd, limit):
 
 
 def judge(module, text, limit=600):
-    """'caught by ...', 'invalid', 'timeout' or 'NOT CAUGHT'"""
+    """'caught by ...', 'invalid: ...' (yosys rejects the source), 'undecided: ...' or 'NOT CAUGHT'"""
     file, (top, *_), checks = CHECKS[module]
     d = tempfile.mkdtemp(prefix="mut")
     try:
@@ -132,8 +136,11 @@ def judge(module, text, limit=600):
             script = (f"{read}; prep -top {top} -flatten; async2sync; "
                       f"formalff -clk2ff -ff2anyinit; chformal -lower; dffunmap; opt_clean; write_smt2 -wires d.smt2")
             r = run(["yosys", "-q", "-p", script], d, limit)
-            if r is None or r.returncode:
-                return "invalid"
+            if r is None:
+                return "undecided: yosys, time"
+            if r.returncode:
+                m = re.search(r"ERROR: (.*)", r.stdout)
+                return f"invalid: {m[1][:100]}" if m else f"undecided: yosys, exit code {r.returncode}"
             for args in ([["-t", str(depth)]] + ([["-i", "-t", str(depth)]] if induction else [])):
                 for solver, t in (("boolector", limit / 4), ("yices", limit)):      # what stalls one is easy for the other
                     r = run(["yosys-smtbmc", "-s", solver, "--presat", "--noprogress", *args, "d.smt2"], d, t)
@@ -141,7 +148,7 @@ def judge(module, text, limit=600):
                         break
                     r = None
                 if r is None:
-                    return "timeout"
+                    return "undecided: solvers, time or memory"
                 if r.returncode:
                     m = re.search(r"Assert failed in \S+: (\S+)", r.stdout)
                     if not m and "unsat" in r.stdout.lower() and "assum" in r.stdout.lower():
@@ -187,6 +194,7 @@ def main():
         head, *rows = open(a.log).read().splitlines() or [""]
         assert head == digest, "the log belongs to another version of the source or of the proofs"
         done = dict(x.split("\t") for x in rows)
+        done = {k: r for k, r in done.items() if r.startswith(("caught", "NOT", "invalid"))}
     elif a.log:
         open(a.log, "w").write(digest + "\n")
     lock = threading.Lock()
@@ -207,7 +215,7 @@ def main():
             unused.discard((col, m[3], src))
             why = known.get((col, m[3], src))
             assert not (why and r.startswith("caught")), f"{key} is in harmless.txt, but the proofs object to it"
-            k = "caught" if r.startswith("caught") else "harmless" if why else r
+            k = "caught" if r.startswith("caught") else "harmless" if why else r.split(":")[0]
             n[k] = n.get(k, 0) + 1
             print(f"{file}:{key}: {r}" + (f"    {src}" if k != "caught" else "") + (f"    harmless: {why}" if why else ""), flush=True)
     if not a.sample and not a.only:
@@ -215,7 +223,8 @@ def main():
             print("harmless.txt has an entry that matches nothing:", x)
     ok = len(todo) - n.get("invalid", 0) - n.get("harmless", 0)
     print(f"{a.module}: {len(todo)} of {total} changes tried; {n.get('invalid', 0)} are not valid Verilog, {n.get('harmless', 0)} cannot matter; "
-          f"of the other {ok}, {n.get('caught', 0)} caught ({100 * n.get('caught', 0) / max(ok, 1):.1f} %)")
+          f"of the other {ok}, {n.get('caught', 0)} caught ({100 * n.get('caught', 0) / max(ok, 1):.1f} %), "
+          f"{n.get('NOT CAUGHT', 0)} not caught, {n.get('undecided', 0)} undecided")
 
 
 if __name__ == "__main__":

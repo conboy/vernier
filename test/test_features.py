@@ -176,6 +176,27 @@ async def engine_to_engine(dut):
         await on_time(v)
         assert (await v.status(0)).rx == 0, "nothing for the host"
         await v.stop(0, 1)
+    # a word on its way to the other engine takes no place in one's own queue: the fourth `push x` fits
+    await v.load(0, assemble("""
+        .pin i0 = uio1
+        ldi x, 77
+        push x
+        push x
+        push x
+        ctl w8 lsb autopush peer
+        ldi c, 7
+        sync +4
+    b:  at +4 in loop b
+        push x
+        halt
+    """))
+    await v.write(v._e(0, 2), 0)
+    await v.start(0)
+    await Timer(3, "us")
+    s = await v.status(0)
+    assert s.halted and s.rx == 4 and not s.overflow and (await v.status(1)).tx == 1, s
+    assert await v.recv(0, 4) == [77] * 4
+    await v.stop(0)
     # nobody reads: four words fit, the fifth is lost and noticed; the host's own queue is not touched
     await v.write(v._e(1, 2), 0)
     await v.load(1, assemble("halt"))

@@ -10,6 +10,15 @@
   reg [2:0] age = 3'd0;
   always @(posedge clk) if (rst_n && age != 3'd7) age <= age + 3'd1;
 
+  // the line starts at the pin, right way up, and s2 is the picture of two clocks ago
+  reg [71:0] t1, t2;
+  always @(posedge clk) begin t1 <= t; t2 <= t1; end
+  always @* a_pin: assert (t[0] == a);
+  always @(posedge clk) begin
+    if (age >= 3'd1) a_s1: assert (s1 == t1);
+    if (age >= 3'd2) a_s2: assert (s2 == t2);
+  end
+
   // (a) `at` is in 1/256 taps, counted back from the newest sample
   wire [15:0] at = (szero ? 16'd64 : 16'd64 - {10'd0, sfrac}) * {7'd0, n_rise};
   always @(posedge clk) if (age >= 3'd2) begin
