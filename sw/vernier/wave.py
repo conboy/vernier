@@ -39,13 +39,19 @@ def available():
     return shutil.which(command()[0]) is not None
 
 
-def sigrok(path, *stack, show=None, samples=False):
+def sigrok(path, *stack, show=None, samples=False, session=False):
     """Annotations from a stack of decoders: sigrok("a.vcd", "uart:rx=uio0:baudrate=9600", show="uart=rx-data").
 
-    Returns a list of (annotation source, text), or (first sample, last sample, source, text) with `samples`."""
+    Returns a list of (annotation source, text), or (first sample, last sample, source, text) with `samples`.
+    With `session` the file is first turned into one of sigrok's own, from which it knows the sample rate
+    before it starts; a few decoders want that."""
     path = os.path.abspath(path)
     cmd = [c.replace("{dir}", os.path.dirname(path)) for c in command()]
-    cmd += ["-I", "vcd", "-i", path, "-P", ",".join(stack)]
+    source = ["-I", "vcd", "-i", path]
+    if session:
+        subprocess.run([*cmd, *source, "-o", path + ".sr"], check=True, capture_output=True, timeout=300)
+        source = ["-i", path + ".sr"]
+    cmd += [*source, "-P", ",".join(stack)]
     if show:
         cmd += ["-A", show]
     if samples:

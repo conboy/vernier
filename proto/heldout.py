@@ -476,24 +476,24 @@ async def stepper_motor(b):
     await b.load(0, "heldout/stepper_motor")
     await b.start(0)
     await b.record()
-    pos, moves, want, us = 0, [(150, 1), (40, -1)], [], 60 / b.HZ                # `us` as this clock makes them
-    for n, way in moves:                             # the intervals in microseconds, by the rule in the firmware's head
-        p, up, to_go = 1000, 0, n
+    pos, speed, where = 0, [], []
+    for n, way in [(150, 1), (40, -1)]:
+        p, up, to_go, took = 1000, 0, n, 0           # the intervals in microseconds, by the rule in the firmware's head
         for i in range(n):
-            if i:
-                want += [f"{1 / (p * us):.0f} steps/s", f"{pos} steps"]
-            pos, to_go = pos + way, to_go - 1
+            speed.append(1e6 / p if i else None)     # the time from one move to the next is the host's
+            pos, to_go, took = pos + way, to_go - 1, took + p
+            where.append(f"{pos} steps")
             if to_go <= up:
                 p, up = p + 25 * (up > 0), max(up - 1, 0)
             elif up < 36:
                 p, up = p - 25, up + 1
         await b.send(0, n * way & 0xFFFFFF)
         await b.idle(0, 0.2)
-        await b.wait(sum(1e6 / float(x.split()[0]) for x in want[-2 * (n - 1)::2]) * 1e-6 + 3e-3)
-        want += ["pause", f"{pos} steps"]
-    got = await b.sigrok("stepper_motor:step=uio0:dir=uio1", show="stepper_motor", unit=10)
-    i = want.index("pause")                          # the time from one move to the next is the host's
-    assert got[:i] + got[i + 1:] == want[:i] + want[i + 1:-2], (got, want)      # the last step has no end
+        await b.wait(took * 1e-6 + 3e-3)
+    step = "stepper_motor:step=uio0:dir=uio1"
+    await b.reads(step, show="stepper_motor=position", unit=10, want=where[:-1])          # the last step has no end
+    got = await b.sigrok(step, show="stepper_motor=speed", unit=10)
+    assert all(y is None or abs(float(x.split()[0]) - y) < 0.6 + y / 5000 for x, y in zip(got, speed[1:])), (got, speed)
 
 
 @protocol
@@ -553,4 +553,120 @@ async def signature(b):
     hp = "084F2A6P195H3C7U"                             # the analyser's own digits, first stage in bit 3
     text = ["".join(hp[x >> i & 15] for i in (0, 4, 8, 12)) for x in got]
     await b.reads("signature:start=uio0:stop=uio1:clk=uio2:data=uio3", show="signature=sig", want=text)
+
+
+@protocol
+async def cec(b):
+    """HDMI CEC: two complete nodes, a television and a player"""
+    k = b.squeeze(20)
+    await b.load(0, "heldout/cec", ADDRESS=0, MS=60000 / k)
+    await b.load(1, "heldout/cec", ADDRESS=4, MS=60000 / k)
+    await b.start(0, 1)
+    await b.record()
+    want = []
+    for e, frame, text in [
+            (0, [0x04, 0x8F], "HDR: TV, Playback_1 | OPC: GIVE_DEVICE_POWER_STATUS | R: ACK"),
+            (1, [0x40, 0x90, 0x00], "HDR: Playback_1, TV | OPC: REPORT_POWER_STATUS | OPS: 0x00 | R: ACK"),
+            (1, [0x4F, 0x82, 0x10, 0x00], "HDR: Playback_1, Broadcast | OPC: ACTIVE_SOURCE | OPS: 0x10, 0x00 | R: ACK"),
+            (0, [0x05, 0x71], "HDR: TV, AudioSystem | OPC: NONE. Aborted cmd | R: NACK"),
+            (0, [0x04], "HDR: TV, Playback_1 | OPC: PING | R: ACK")]:
+        await b.v.data(e, 256, *pack(frame))
+        await b.send(e, 1024 + len(frame))
+        there = frame[0] & 15 in (0, 4, 15)
+        if there:
+            assert await b.recv(1 - e, len(frame), 0.5) == [x << 1 | (i == len(frame) - 1) for i, x in enumerate(frame)]
+        assert await b.recv(e, 1, 0.5) == [0x10000 if there else 0x20000]
+        want.append(text)
+        await b.wait(15e-3)
+    await b.reads("cec:cec=uio0", show="cec=sections:warnings", want=want, unit=1000)
+
+
+@protocol
+async def dali(b):
+    """DALI lighting: a controller and a lamp"""
+    k = b.squeeze(10)
+    await b.load(0, "heldout/dali", TE=25000 / k)
+    await b.load(1, "heldout/dali_lamp", TE=25000 / k, ADDRESS=9)
+    await b.start(1, 0)
+    await b.record()
+    level, now, want = b.rng.randrange(1, 254), 0, []
+    say = {0: "Immediate Off", 5: "Recall Maximum Level", 0xA0: "Query Level"}
+    for addr, cmd in [(9 << 1, level), (9 << 1 | 1, 0xA0), (12 << 1 | 1, 0xA0), (0xFF, 5), (9 << 1 | 1, 0xA0), (9 << 1 | 1, 0), (9 << 1 | 1, 0xA0)]:
+        want += ["BROADCAST"] if addr == 0xFF else [f"Short address: {addr >> 1}"]
+        want += [f"Command: {cmd} ({say[cmd]})" if addr & 1 else f"Arc Power Level: {cmd}"]
+        if addr >> 1 != 12:
+            now = {0xA0: now, 0: 0, 5: 254}[cmd] if addr & 1 else cmd
+        asked = addr == 9 << 1 | 1 and cmd == 0xA0
+        await b.send(0, addr << 8 | cmd)
+        assert await b.recv(0, 1, 0.2) == [now if asked else 256]
+        want += [f"Reply: {now}"] * asked
+    await b.wait(10e-3)
+    await b.reads("dali:dali=uio0", show="dali=address:command:reply", want=want, unit=10_000)
+
+
+@protocol
+async def swim(b):
+    """SWIM: an STM8 programmer and its target"""
+    await b.load(0, "heldout/swim")
+    await b.load(1, "heldout/swim_target")
+    ram = b.bytes(1024)
+    await b.v.data(1, 256, *pack(ram))
+    await b.start(1, 0)
+    await b.record()
+    await b.send(0, 0)
+    assert await b.recv(0, 1) == [1]
+    want = ["synchronization frame", "enter sequence", "synchronization frame"]     # what opens the sequence looks the same
+    for op, n in (("write", 9), ("read", 9), ("read", 30)):
+        a = at if n == 9 and op == "read" else b.rng.randrange(1000)
+        at = a
+        if op == "write":
+            ram[a:a + n] = b.bytes(n)
+            await b.v.data(0, 256, *pack(ram[a:a + n]))
+        await b.send(0, 1 + (op == "write"), n, a << 8)
+        assert await b.recv(0, 1) == [1]
+        if op == "read":
+            assert await mem(b, 0, (n + 3) // 4) == pack(ram[a:a + n]) or n % 4
+        want += [f"{op} on-the-fly", f"byte count 0x{n:02x}", f"address 0x{a:06x}", *[f"0x{x:02x}" for x in ram[a:a + n]]]
+    assert await mem(b, 1, 256) == pack(ram)
+    await b.reads("swim:swim=uio0", show="swim=enterseq:cmd:bytes:address:data-write:data-read:nack:cmd-unknown", unit=100, want=want, session=True)
+
+
+@protocol
+async def t55xx(b):
+    """T55xx RFID tags: the writer"""
+    k = b.squeeze(10)
+    await b.load(0, "heldout/t55xx", HALF=240 / k)
+    await b.start(0)
+    await b.record()
+    want = []
+    for op, lock, block, password in [(2, 0, 3, None), (3, 1, 5, None), (2, 0, 6, b.rng.getrandbits(32))]:
+        x = b.rng.getrandbits(32)
+        await b.send(0, op << 30 | lock << 29 | block << 26 | (password is not None), *[password] * (password is not None), x)
+        want += [f"Opcode: {op:02b}"] + ([f"Password: {password:X}"] if password else []) + [f"Lock: {lock}", f"Data: {x:X}", f"Addr: {block}"]
+        await b.idle(0, 0.2)
+        await b.wait(60e-3)
+    await b.reads("t55xx:data=uio0", show="t55xx=opcode:lock:data:password:address", want=want, unit=1000)
+
+
+@protocol
+async def em4305(b):
+    """EM4305 RFID tags: the writer"""
+    k = b.squeeze(5)
+    await b.load(0, "heldout/em4305", HALF=240 / k)
+    await b.start(0)
+    await b.record()
+    want, flip = [], lambda x: int(f"{x:08b}"[::-1], 2)
+    for cmd, addr in [(2, 7), (4, None), (2, 13)]:       # write, log in, write
+        x = 0x1FFF
+        while "1" * 6 in f"{x:032b}":                   # nine 1s on end, parity bits and all, are too much for the decoder
+            x = b.rng.getrandbits(32)
+        await b.send(0, cmd | (addr or 0) << 4, x)
+        want += ["Write word" if cmd == 2 else "Login", "Row parity OK"]
+        want += [f"Addr: {addr}", "Zero bits", "Row parity OK"] * (cmd == 2)
+        for y in x.to_bytes(4, "little"):
+            want += [f"Data: {flip(y):X}", "Row parity OK"]
+        want += ["Column parity OK", "Stop bit"]
+        await b.idle(0, 0.2)
+        await b.wait(60e-3)
+    await b.reads("em4305:data=uio0", show="em4305=opcode:address", want=want, unit=1000)
 

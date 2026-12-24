@@ -21,8 +21,7 @@ BUILD = os.path.join(HERE, "build")
 
 
 class Bench:
-    CLK = 60e6                                    # what firmware is written for ...
-    HZ = 60e6                                     # ... and what the clock really does
+    CLK = 60e6
     K = 1
 
     def __init__(self, name, seed):
@@ -82,7 +81,7 @@ class Bench:
         self.said.append(s)
 
     # --- the judge
-    async def sigrok(self, *stack, show, trigger=None, unit=None):
+    async def sigrok(self, *stack, show, trigger=None, unit=None, session=False):
         """What a stack of sigrok decoders reads on the pads since record(): the texts of `show`.
         With `trigger` the capture begins at the first change of that pad.  `unit` is the time step
         it sees, in ns: some decoders look at every sample and take for ever at 1 ns."""
@@ -95,7 +94,7 @@ class Bench:
         unit = int(unit) if unit else next(u for u in (1, 10, 100, 1000, 10000, 100000) if span / u < 5e7)
         path = os.path.join(BUILD, f"{self.name}-{self.kind}.vcd")
         write_vcd(path, [(round((t - ev[0][0]) / unit), s) for t, s in ev], unit=f"{unit} ns" if unit < 1000 else f"{unit // 1000} us")
-        return [text for _, text in sigrok(path, *stack, show=show)]
+        return [text for _, text in sigrok(path, *stack, show=show, session=session)]
 
     async def reads(self, *stack, show, want, **options):
         """sigrok must read exactly `want`."""
@@ -105,7 +104,6 @@ class Bench:
 
 class SimBench(Bench):
     kind = "sim"
-    HZ = 1e9 / 16.666
     CAL = (40.0, 38.91, 40.0, 39.0)               # what calibrate() finds in this simulation
 
     async def open(self):
