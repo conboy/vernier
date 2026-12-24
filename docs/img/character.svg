@@ -32,13 +32,13 @@
 <text x="787.73" y="86.00" font-size="12" fill="#191919" text-anchor="middle" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">at +p0 o0=1</text>
 <text x="20.00" y="154.00" font-size="13" fill="#191919" text-anchor="start" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Delay line on</text>
 <text x="20.00" y="171.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ctl w8 lsb fineout</text>
-<path d="M176.00 141.00L208.10 141.00L208.10 175.00L330.12 175.00L330.12 141.00L451.82 141.00L451.82 175.00L512.83 175.00L512.83 141.00L574.18 141.00L574.18 175.00L635.03 175.00L635.03 141.00L696.04 141.00L696.04 175.00L757.39 175.00L757.39 141.00L850.00 141.00" stroke="#257de0" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M176.00 141.00L208.10 141.00L208.10 175.00L330.12 175.00L330.12 141.00L451.82 141.00L451.82 175.00L512.83 175.00L512.83 141.00L574.18 141.00L574.18 175.00L635.36 175.00L635.36 141.00L695.71 141.00L695.71 175.00L757.39 175.00L757.39 141.00L850.00 141.00" stroke="#257de0" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="334.12" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">0.0</text>
 <text x="456.15" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">−0.5</text>
 <text x="517.17" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">−0.5</text>
 <text x="578.18" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">0.0</text>
-<text x="639.20" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">−0.3</text>
-<text x="700.21" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">−0.3</text>
+<text x="639.20" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">+0.3</text>
+<text x="700.21" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">−0.8</text>
 <text x="761.22" y="189.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">+0.3</text>
 <text x="20.00" y="222.00" font-size="13" fill="#191919" text-anchor="start" font-weight="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">Delay line off</text>
 <text x="20.00" y="239.00" font-size="11" fill="#666666" text-anchor="start" font-weight="400" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ctl w8 lsb</text>
