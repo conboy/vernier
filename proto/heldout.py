@@ -105,3 +105,158 @@ async def pwm(b):
         assert any(ok), (i, duty, period)
         i += ok[-1] if i + 1 < len(c) else 0
     assert i == len(c) - 1, f"only {i + 1} of {len(c)} different cycles"
+
+
+def plain(texts):
+    """sigrok's texts without the names it knows for some codes: 'Address: 5 (SAT1)' -> 'Address: 5'."""
+    return [t.split(" (")[0] for t in texts]
+
+
+@protocol
+async def ir_nec(b):
+    """NEC infrared remote with its 38 kHz carrier, and repeat codes"""
+    k = b.squeeze(20)
+    a, c, n = *b.bytes(2), 2
+    await b.load(0, "heldout/ir_nec", US=60 / k)
+    await b.start(0)
+    await b.record()
+    await b.send(0, n << 16 | c << 8 | a)
+    await b.wait(68e-3 + n * 110.25e-3 + 5e-3)
+    await b.reads(f"ir_nec:ir=uio0:polarity=active-high:cd_freq=38000", show="ir_nec=leader-code:addr:addr-inv:cmd:cmd-inv:repeat-code:warnings", want=[
+        "Leader code", f"Address: 0x{a:02X}", f"Address#: 0x{a ^ 255:02X}", f"Command: 0x{c:02X}", f"Command#: 0x{c ^ 255:02X}"] + ["Repeat code"] * n)
+
+
+@protocol
+async def ir_rc5(b):
+    """RC-5 infrared remote: two keys, extended commands"""
+    k = b.squeeze(100)
+    await b.load(0, "heldout/ir_rc5", US=60 / k)
+    await b.start(0)
+    await b.record(slow=2)
+    want = []
+    for toggle in (0, 1):
+        a, c = b.rng.randrange(32), b.rng.randrange(128)
+        await b.send(0, (~c >> 6 & 1) << 12 | a << 6 | c & 63, 2)
+        want += ["Startbit1: 1", f"CMD[6]#: {~c >> 6 & 1}", f"Togglebit: {toggle}", f"Address: {a}", f"Command: {c}"] * 2
+    await b.wait(4 * 0.114 + 0.01)
+    got = plain(await b.sigrok("ir_rc5:ir=uio0:protocol=extended", unit=1000,
+                               show="ir_rc5=startbit1:startbit2:togglebit-0:togglebit-1:address:command"))
+    assert got == want, (got, want)
+
+
+@protocol
+async def ir_rc6(b):
+    """RC-6 infrared remote, mode 0: two keys"""
+    k = b.squeeze(100)
+    await b.load(0, "heldout/ir_rc6", US=60 / k)
+    await b.start(0)
+    await b.record(slow=2)
+    want = []
+    for toggle in (1, 0):
+        a, c = b.bytes(2)
+        await b.send(0, a << 8 | c, 2)
+        head = ["Synchronisation", "Startbit", "Field: 0", f"Toggle: {toggle}"]
+        want += (head * 2 + [f"Address: {a:02X}", f"Data: {c:02X}"]) * 2        # the decoder reports the header twice
+    await b.wait(4 * 0.107 + 0.01)
+    await b.reads("ir_rc6:ir=uio0", show="ir_rc6=sync:startbit:field:togglebit:address:command", want=want, unit=1000)
+
+
+def lsb(data, parity=False):
+    """Bytes as a string of bits, bit 0 first, with an odd parity bit after each if wanted."""
+    return "".join(f"{x:08b}"[::-1] + (str(odd(x)) if parity else "") for x in data)
+
+
+@protocol
+async def miller(b):
+    """ISO 14443 A, reader to card: modified Miller code at 106 kbit/s"""
+    await b.load(0, "heldout/miller")
+    await b.start(0)
+    want = []
+    await b.record()
+    for n in (2, 5, 9):
+        d = b.bytes(n)
+        await b.v.data(0, 256, *pack(d))
+        await b.send(0, n)
+        await b.idle(0)
+        await b.wait((9 * n + 24) * 9.44e-6)
+        c = 0x6363
+        for x in d:
+            for i in range(8):
+                c = c >> 1 ^ (0x8408 if (c ^ x >> i) & 1 else 0)
+        want.append("0" + lsb(d + [c & 255, c >> 8], parity=True) + "0")
+    got = [x.replace(" ", "") for x in await b.sigrok("miller:data=uio0:baudrate=105938", show="miller=bitstring")]
+    assert got == want, (got, want)
+
+
+@protocol
+async def rc_encode(b):
+    """PT2262 remote control encoder: twelve random trits, three frames"""
+    k = b.squeeze(8)
+    await b.load(0, "heldout/rc_encode", UNIT=350 * 60 / k)
+    await b.start(0)
+    await b.record()
+    want = []
+    for _ in range(2):
+        t = [b.rng.choice("01f") for _ in range(12)]
+        await b.send(0, 3 << 24 | int("".join({"0": "00", "1": "11", "f": "01"}[x] for x in t), 2))
+        want += (t + ["Sync"]) * 3
+    await b.wait(6 * 128 * 350e-6 + 1e-3)
+    await b.reads("rc_encode:data=uio0", show="rc_encode=bit-0:bit-1:bit-f:bit-U:bit-sync", want=want, unit=1000)
+
+
+@protocol
+async def am230x(b):
+    """AM2302/DHT22 humidity sensor, both ends of the wire"""
+    await b.load(0, "heldout/am230x_sensor")
+    await b.load(1, "heldout/am230x_host")
+    await b.start(0, 1)
+    await b.record()
+    want = []
+    for _ in range(2):
+        h, t = b.rng.randrange(1000), b.rng.randrange(800) | b.rng.randrange(2) << 15
+        await b.send(0, h << 16 | t)
+        await b.send(1, 0)
+        assert await b.recv(1, 2) == [h << 16 | t, 1]
+        raw = [h >> 8, h & 255, t >> 8, t & 255]
+        raw.append(sum(raw) & 255)
+        hx = [f"Byte: {x:#04x}" for x in raw]
+        want += ["Start", "Response", *hx[:2], f"Humidity: {h / 10:.1f} %", *hx[2:4],
+                 f"Temperature: {(t & 0x7FFF) / 10 * (-1 if t >> 15 else 1):.1f} °C", hx[4], "Checksum: OK", "End"]
+        await b.wait(2e-3)
+    await b.reads("am230x:sda=uio0", show="am230x=start:response:byte:humidity:temperature:checksum:end", want=want)
+
+
+@protocol
+async def em4100(b):
+    """EM4100 RFID tag, 125 kHz, Manchester"""
+    k = b.squeeze(20)
+    tag = b.bytes(5)
+    await b.load(0, "heldout/em4100", BIT=60 * 512 / k)
+    await b.start(0)
+    await b.record()
+    await b.send(0, *pack(tag))
+    await b.wait(4.2 * 64 * 512e-6)
+    await b.reads("em4100:data=uio0", unit=1000, show="em4100=header:tag:rowparity-err:colparity-err",
+                  want=["Header", f"Tag: {bytes(tag).hex().upper()}"] * 3 + ["Header"])
+
+
+@protocol
+async def ook(b):
+    """On-off keying: an Oregon Scientific v3 weather sensor"""
+    k = b.squeeze(20)
+    await b.load(0, "heldout/ook", BIT=60e6 / 1024 / k)
+    await b.start(0)
+    await b.record()
+    t, neg, hum, ch, roll = b.rng.randrange(500), b.rng.randrange(2), b.rng.randrange(20, 99), b.rng.randrange(1, 4), b.rng.randrange(256)
+    nib = [0xF, 8, 2, 4, ch, roll & 15, roll >> 4, 0, t % 10, t // 10 % 10, t // 100, 8 * neg, hum % 10, hum // 10, b.rng.randrange(16)]
+    w = sum(n << 4 * i for i, n in enumerate(nib))
+    await b.send(0, w & 0xFFFFFFFF, w >> 32)
+    await b.wait(120e-3)
+    ck = f"{sum(nib):02X}"
+    bits = "".join(f"{x:04b}"[::-1] for x in [15] * 6 + [10] + nib + [sum(nib) & 15, sum(nib) >> 4])
+    # After a closing 0 (off, on) the decoder takes the silence for the first half of one more bit
+    await b.reads("ook:data=uio0", unit=1000, show="ook=1111", want=bits + "1" * (bits[-1] == "0"))
+    await b.reads("ook:data=uio0", "ook_oregon", unit=1000, show="ook_oregon", want=[
+        "Oregon v3 Preamble", "Sync", "SensorID: f824", f"Ch: {ch}", f"RollingCode: {roll & 15:x}{roll >> 4:x}", "Flags1: 0",
+        *[f"{x:x}" for x in nib[8:] + [sum(nib) & 15, sum(nib) >> 4]], "THGN800,THGN801,THGR810 - Temp_Hum", f"Ch {ch}", "Batt OK",
+        f"{'-' if neg else '+'}{t / 10:g}℃", f"Hum {hum}%", f"Checksum OK Calc {ck.lstrip('0')} Rx {ck} "])
