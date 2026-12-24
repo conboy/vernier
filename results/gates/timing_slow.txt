@@ -1,0 +1,7 @@
+# The tests below the clock on the netlist with the delays of the final layout, corner slow (make GATES=yes SDF=... CORNER=slow)
+sources: commit 3236f10
+pass  test_features.edge_trim  143s
+   trim rise 0, fall 0 taps: the pulse is +0 ps wide of the untrimmed one, expected +0
+   trim rise 1.75, fall 0 taps: the pulse is -1102 ps wide of the untrimmed one, expected -1062
+   trim rise 0, fall 1.25 taps: the pulse is +797 ps wide of the untrimmed one, expected +794
+   trim rise 0.5, fall 0.5 taps: the pulse is -66 ps wide of the untrimmed one, expected +14

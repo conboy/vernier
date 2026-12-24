@@ -1,0 +1,8 @@
+# nextpnr on the frozen design: use of the XC7Z007S, and the clock it would allow
+SLICE_LUTX: 9460/ 14400 65%
+SLICE_FFX: 2794/ 28800 9%
+CARRY4: 402/ 4400 9%
+RAMB18E1: 2/ 100 2%
+RAMB36E1: 16/ 50 32%
+Max frequency for clock 'tck': 196.16 MHz (PASS at 60.00 MHz)
+Max frequency for clock 'clk': 68.78 MHz (PASS at 60.00 MHz)

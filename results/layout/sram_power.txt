@@ -1,0 +1,8 @@
+# python3 scripts/check_sram_power.py final.gds final.def sram.lef
+g_e[0].u_mem.u_sram          VDD!        19 of  36 pin shapes on VPWR  partly connected
+g_e[0].u_mem.u_sram          VDDARRAY!   17 of  32 pin shapes on VPWR  partly connected
+g_e[0].u_mem.u_sram          VSS!        19 of  36 pin shapes on VGND  partly connected
+g_e[1].u_mem.u_sram          VDD!        18 of  36 pin shapes on VPWR  partly connected
+g_e[1].u_mem.u_sram          VDDARRAY!   16 of  32 pin shapes on VPWR  partly connected
+g_e[1].u_mem.u_sram          VSS!        18 of  36 pin shapes on VGND  partly connected
+PASS

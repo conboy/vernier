@@ -48,12 +48,12 @@ The proof changed the design once and the model once ([below](#bugs-and-what-fou
 
 A proof is only as good as its set-up, so [`test_random.py`](../test/test_random.py) runs random programs on
 both sides: loops, jumps, subroutines, memory accesses, all serial modes. In simulation it compares every pin
-action (cycle, fraction, levels, directions), every word pushed, and all of data memory at the end. On the
-FPGA it compares the first words pushed, the flags and all of data memory.
+action (cycle, fraction, levels, directions), every word pushed, and all of data memory once the program has
+halted. On the FPGA it compares the first words pushed, the flags and all of data memory.
 
 | | Programs | Instructions | Differences |
 |---|---|---|---|
-| RTL simulation | 200 | 9,212 | none |
+| RTL simulation | 200 | 9,098 | none |
 | FPGA | 20,000 | 915,234 | none |
 
 ## Every other module
@@ -174,10 +174,11 @@ edges by 671 ps where 670 are expected.
   slew or load. The delay lines are left out of this analysis on purpose, and checked tap by tap instead
   ([architecture.md](architecture.md#the-delay-lines-in-the-layout)).
 * **LVS** finds no difference; no antenna or routing violations.
-* **Supply.** All shapes of the ground net are connected in the final database. The supply net has no
-  unconnected shape either; OpenROAD reports 33 "shorts" of the supply where its stripes land on the
-  supply pins of the SRAMs, which is what they are there for. Each macro is fed through 16 to 19 of the 32 or 36
-  shapes of each supply pin.
+* **Supply.** In the finished layout every shape of both supply nets is connected. OpenROAD and Magic complain about
+  33 places where a supply stripe crosses a strip of metal that the memory's abstract view marks as blocked; on
+  the real geometry the design rules are clean, and a script finds no metal that joins two nets
+  ([more](../results/README.md#three-entries-in-the-layouts-metrics-that-look-bad)). Each memory is fed through 16 to
+  19 of the 32 or 36 shapes of each supply pin.
 
 ## On the FPGA
 

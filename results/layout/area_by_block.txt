@@ -1,0 +1,16 @@
+# yosys, synthesis for this library without flattening: cells and area of each module, submodules included
+module                        cells     um^2
+vn_add, 24 bits                 109     1220
+vn_spi                          451     9670
+vn_fifo                         331    10500
+vn_mem                          160     1300
+vn_inline                      1405    24300
+vn_outline                      403     5410
+vn_mux64                         33      909
+vn_inv                            1       11
+vn_sbuf                           1        9
+vn_mux4                           1       38
+vn_dly                            1       16
+vn_engine                      6817    94300
+vn_add, 18 bits                  92      974
+tt_um_conboy_vernier          22676   355000

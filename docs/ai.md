@@ -1,25 +1,56 @@
 # Use of AI
 
-This project was designed and written with Claude (Anthropic), working as a coding agent in a
-terminal: it wrote the RTL, firmware, assembler, host library, models, tests, proofs, flow
-configuration and these documents. It ran the simulations, proofs and the hardening flow itself and
-read their results. A second, stronger model was consulted as a reviewer at a few decision points
-(scope, which claims the evidence supports).
+Almost everything here was made by an AI agent: Claude (Anthropic), working in a terminal with Claude Code. It
+wrote the Verilog, the firmware, the assembler, the models, the tests, the proofs, the additions to the layout
+flow and these documents. It also ran the tools itself, from the solver to the FPGA board on the desk, and
+read what they said. A second model was asked for criticism at a few points where a decision was due.
 
-What that means for trusting the results:
+The person behind the entry set the goal, chose among directions (the randomly drawn protocols are one of
+those), provided the board, and decides what is submitted.
 
-* Every number in the documents comes from a run in this repository. They are reproducible with the
-  commands in `docs/verification.md`, and CI repeats them on every push.
-* The protocol tests do not check the firmware against itself. Each protocol has an independent
-  behavioural model in `test/models.py` (a UART, an EEPROM, a JTAG TAP, an SWD target, a CAN node, a
-  USB host, an Ethernet receiver, ...). Several bugs were in the models, not the design, and were fixed
-  against the specifications.
-* The instruction-level model in `sw/vernier/model.py` was written from `docs/isa.md`, not from the
-  RTL. Random programs run on both, and every pin action is compared (`test/test_random.py`).
-* Formal proofs (`formal/`) cover the properties that simulation samples only sparsely: pins are
-  released when an engine stops, the output line's select never moves while an edge is travelling,
-  and the queues never lose or duplicate a word.
-* Nothing has been run on an FPGA or on silicon. The sub-clock results come from simulations with
-  modelled tap delays at three corners, plus static timing of the hardened layout.
+## What stands between the agent's mistakes and the result
 
-Bugs found along the way are listed in `docs/verification.md`, with the check that caught each one.
+An agent that writes a design and also its tests can make the same mistake in both, and it writes convincing
+prose about results that are wrong. So most of the effort went into judges that the agent could not influence,
+or that would catch it:
+
+| Guard | What it caught |
+|---|---|
+| **A judge from outside.** sigrok's decoders were written by other people, from specifications and real captures | firmware that was wrong, and scripts that expected the wrong thing |
+| **A freeze.** Verilog, manual, assembler and bitstream were fixed in one commit before the first held-out protocol was begun. Every run compares the hashes | nothing had to be changed; without the hashes that would be a claim |
+| **Protocols drawn at random**, the last three with the hash of the freeze as seed. The generator and its judge were written in a separate session | six of the twelve programs were wrong at first |
+| **A proof against an executable instruction set** | a bug in the design and one in the model, which the random programs had missed |
+| **Planted faults** | three holes in the agent's own proofs |
+| **Hardware** | a deadlock that the simulation could have shown, but the test did not look there; a limit measured at a single phase of the clock; a host that is not as fast as the simulated one |
+| **A chip from another company** on the same board | nothing: it answered as its data sheet says, and the agent could not have arranged that |
+| **A clean machine** | five protocols that passed only with the version of the simulator that the agent used |
+
+[verification.md](verification.md#bugs-and-what-found-them) lists every bug with the check that found it. They
+are the best evidence that the checks work.
+
+## Things it got wrong
+
+* The first version of the status register had its flags in the wrong bits. For a while, every "no deadline was
+  missed" in the tests was checked against a bit that was always 0.
+* It gave the UART receiver a limit of 15 clocks per bit, measured on the FPGA. The test had seen a single phase of
+  the start edge. The limit is 16.
+* It wrote four wrong or missing statements into the manual, and did not find them by reading. Writing firmware
+  against the manual did.
+* It believed the capacitance that the technology file gives for wires, until sign-off disagreed by 2.8 ns.
+
+## How long it took
+
+The commits have the dates. The first revision, with layout, took two days (14 and 15 December 2026). The FPGA
+port, the second revision with its proofs and the final layout, and the held-out test took two more (23 and 24
+December). Of these, the firmware for the 45 held-out protocols took 90 minutes from the freeze to the last one
+passing in simulation.
+
+That last number says something about the instruction set, but not everything: the agent that wrote the firmware
+had also designed the chip.
+
+## How to check it
+
+Do not take our word for a number. Each one comes from a log or a measurement in [`results/`](../results) or
+[`proto/results/`](../proto/results), and the README and each document give the command that makes it again.
+The CI repeats the simulations, the proofs and a sample of the planted faults with every push, and puts the
+recorded pads of the FPGA before sigrok again.

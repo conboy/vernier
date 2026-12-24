@@ -1,0 +1,9 @@
+# Every cocotb test on the RTL, each in a simulation of its own; sub-clock tests at three corners; 200 random programs
+sources: commit 5ef5d1d
+pass  test.host_port  40s
+pass  test.uart_tx  29s
+pass  test.uart_rx  30s
+pass  test.spi_controller_all_modes  132s
+pass  test.spi_target  37s
+pass  test.i2c_controller  325s
+pass  test.i2c_target  90s

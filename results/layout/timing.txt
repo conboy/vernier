@@ -1,0 +1,5 @@
+# Static timing after extraction, in ns: worst slack at 16.667 ns, and violations (LibreLane, OpenROAD.STAPostPNR)
+corner                   setup    hold  setup vio.  hold vio.  slew vio.  load vio.
+nom_slow_1p08V_125C      1.528   0.740           0          0          0          0
+nom_typ_1p20V_25C        7.012   0.422           0          0          0          0
+nom_fast_1p32V_m40C     10.241   0.237           0          0          0          0

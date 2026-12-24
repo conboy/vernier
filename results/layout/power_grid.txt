@@ -1,0 +1,39 @@
+# ODB=final.odb openroad -exit scripts/check_power_grid.tcl
+== VPWR
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (7.620um, 149.915um) - (10.430um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (30.100um, 149.915um) - (32.910um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (52.580um, 149.915um) - (55.390um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (75.060um, 149.915um) - (77.870um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (97.540um, 149.915um) - (100.350um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (120.020um, 149.915um) - (122.830um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (142.500um, 149.915um) - (145.310um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (164.980um, 149.915um) - (167.790um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (244.330um, 149.915um) - (247.140um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (255.570um, 149.915um) - (258.380um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (278.050um, 149.915um) - (280.860um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (300.530um, 149.915um) - (303.340um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (323.010um, 149.915um) - (325.820um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (345.490um, 149.915um) - (348.300um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (367.970um, 149.915um) - (370.780um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (390.450um, 149.915um) - (393.260um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (412.930um, 149.915um) - (415.740um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1311.460um, 149.915um) - (1314.270um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1333.940um, 149.915um) - (1336.750um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1356.420um, 149.915um) - (1359.230um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1378.900um, 149.915um) - (1381.710um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1401.380um, 149.915um) - (1404.190um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1423.860um, 149.915um) - (1426.670um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1446.340um, 149.915um) - (1449.150um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1468.820um, 149.915um) - (1471.630um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1536.930um, 149.915um) - (1539.740um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1559.410um, 149.915um) - (1562.220um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1581.890um, 149.915um) - (1584.700um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1604.370um, 149.915um) - (1607.180um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1626.850um, 149.915um) - (1629.660um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1649.330um, 149.915um) - (1652.140um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1671.810um, 149.915um) - (1674.620um, 156.035um), layer: Metal4.
+[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1694.290um, 149.915um) - (1697.100um, 156.035um), layer: Metal4.
+[ERROR PSM-0069] Check connectivity failed on VPWR.
+ERR PSM-0069
+== VGND
+[INFO PSM-0040] All shapes on net VGND are connected.

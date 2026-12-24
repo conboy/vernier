@@ -195,6 +195,7 @@ technology LEF. We compared that number with what extraction finds after routing
 |---|---|---|---|
 | Technology LEF | 0.093 | 0.093 | 0.093 |
 | Extracted | 0.150 | 0.194 | 0.142 |
+| Extracted again, from the final layout | 0.150 | 0.195 | 0.150 |
 
 With the LEF's numbers the flow finds nothing to repair at the slow corner, and sign-off then misses setup by
 2.8 ns. With the fitted ones in `LAYERS_RC` it sees what needs repair while there is still room for it. Any

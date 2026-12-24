@@ -1,0 +1,1389 @@
+# python3 formal/mutants.py for each module
+vn_fifo.v:18:25: == -> !=: caught by a_window
+vn_fifo.v:18:28: 3'd0 -> 3'd1: caught by a_window
+vn_fifo.v:19:25: == -> !=: caught by a_count
+vn_fifo.v:19:28: 3'd4 -> 3'd5: caught by a_count
+vn_fifo.v:21:23: & -> |: caught by a_count
+vn_fifo.v:21:25: ~ -> nothing: caught by a_order
+vn_fifo.v:22:22: & -> |: caught by a_window
+vn_fifo.v:22:24: ~ -> nothing: caught by a_window
+vn_fifo.v:23:28: condition negated: caught by a_order
+vn_fifo.v:23:28: condition dropped: caught by a_order
+vn_fifo.v:23:38: no m[w] <= ...: caught by a_order
+vn_fifo.v:26:13: condition negated: caught by a_window
+vn_fifo.v:26:13: condition dropped: caught by a_window
+vn_fifo.v:26:25: no w <= ...: caught by a_count
+vn_fifo.v:26:30: 2'd0 -> 2'd1: caught by a_count
+vn_fifo.v:26:36: no r <= ...: caught by a_count
+vn_fifo.v:26:41: 2'd0 -> 2'd1: caught by a_count
+vn_fifo.v:26:47: no count <= ...: caught by a_count
+vn_fifo.v:26:56: 3'd0 -> 3'd1: caught by a_count
+vn_fifo.v:28:10: condition negated: caught by a_count
+vn_fifo.v:28:10: condition dropped: caught by a_count
+vn_fifo.v:28:20: no w <= ...: caught by a_count
+vn_fifo.v:28:27: + -> -: caught by a_count
+vn_fifo.v:28:29: 2'd1 -> 2'd0: caught by a_count
+vn_fifo.v:29:10: condition negated: caught by a_count
+vn_fifo.v:29:10: condition dropped: caught by a_count
+vn_fifo.v:29:20: no r <= ...: caught by a_count
+vn_fifo.v:29:27: + -> -: caught by a_count
+vn_fifo.v:29:29: 2'd1 -> 2'd0: caught by a_count
+vn_fifo.v:30:7: no count <= ...: caught by a_count
+vn_fifo.v:30:22: + -> -: caught by a_count
+vn_fifo.v:30:25: 2'd0 -> 2'd1: caught by a_count
+vn_fifo.v:30:40: - -> +: caught by a_count
+vn_fifo.v:30:43: 2'd0 -> 2'd1: caught by a_count
+fifo: 34 of 34 changes tried; 0 are not valid Verilog, 0 cannot matter; of the other 34, 34 caught (100.0 %), 0 only visible in simulation, 0 not caught, 0 undecided
+vn_spi.v:26:7: no s_sck <= ...: caught by a_pins
+vn_spi.v:26:35: no s_cs <= ...: caught by a_pins
+vn_spi.v:26:62: no s_mosi <= ...: caught by a_pins
+vn_spi.v:26:79: [0] -> [1]: caught by a_pins
+vn_spi.v:28:20: [1] -> [0]: caught by a_phase
+vn_spi.v:28:24: & -> |: caught by a_phase
+vn_spi.v:28:26: ~ -> nothing: caught by a_phase
+vn_spi.v:28:32: [2] -> [1]: caught by a_phase
+vn_spi.v:29:15: ~ -> nothing: caught by a_phase
+vn_spi.v:29:20: [1] -> [0]: caught by a_phase
+vn_spi.v:35:19: [31] -> [30]: caught by a_miso
+vn_spi.v:36:38: [1] -> [0]: caught by a_sh
+vn_spi.v:42:7: no wr <= ...: caught by a_wr
+vn_spi.v:42:19: no rd_req <= ...: caught by a_req
+vn_spi.v:42:35: no rd_ack <= ...: caught by a_ack
+vn_spi.v:42:51: no step <= ...: caught by a_addr
+vn_spi.v:43:10: condition negated: caught by a_addr
+vn_spi.v:43:10: condition dropped: caught by a_addr
+vn_spi.v:43:14: | -> &: caught by a_addr
+vn_spi.v:44:12: condition negated: caught by a_addr
+vn_spi.v:44:12: condition dropped: caught by a_addr
+vn_spi.v:44:13: ! -> nothing: caught by a_addr
+vn_spi.v:44:25: no addr <= ...: caught by a_addr
+vn_spi.v:44:38: + -> -: caught by a_addr
+vn_spi.v:44:40: 15'd1 -> 15'd0: caught by a_addr
+vn_spi.v:45:12: condition negated: caught by a_req
+vn_spi.v:45:12: condition dropped: caught by a_req
+vn_spi.v:45:19: no rd_req <= ...: caught by a_req
+vn_spi.v:47:10: condition negated: caught by a_phase
+vn_spi.v:47:10: condition dropped: caught by a_phase
+vn_spi.v:47:11: ! -> nothing: caught by a_phase
+vn_spi.v:47:23: no ph <= ...: caught by a_phase
+vn_spi.v:47:29: 2'd0 -> 2'd1: caught by a_phase
+vn_spi.v:47:35: no n <= ...: caught by a_phase
+vn_spi.v:47:40: 5'd0 -> 5'd1: caught by a_phase
+vn_spi.v:47:46: no ack_pend <= ...: caught by a_pins
+vn_spi.v:48:15: condition negated: caught by a_phase
+vn_spi.v:48:15: condition dropped: caught by a_phase
+vn_spi.v:49:9: no sh <= ...: caught by a_sh
+vn_spi.v:52:12: condition negated: caught by a_shift
+vn_spi.v:52:12: condition dropped: caught by a_shift
+vn_spi.v:52:17: == -> !=: caught by a_shift
+vn_spi.v:52:20: 2'd2 -> 2'd3: caught by a_shift
+vn_spi.v:52:25: && -> ||: caught by a_shift
+vn_spi.v:52:30: == -> !=: caught by a_shift
+vn_spi.v:52:33: 5'd15 -> 5'd14: caught by a_shift
+vn_spi.v:52:40: || -> &&: caught by a_shift
+vn_spi.v:52:47: == -> !=: caught by a_shift
+vn_spi.v:52:50: 2'd3 -> 2'd2: caught by a_shift
+vn_spi.v:52:55: && -> ||: caught by a_shift
+vn_spi.v:52:60: == -> !=: caught by a_shift
+vn_spi.v:52:63: 5'd31 -> 5'd30: caught by a_shift
+vn_spi.v:52:71: no so <= ...: caught by a_shift
+vn_spi.v:53:14: no so <= ...: caught by a_shift
+vn_spi.v:54:17: + -> -: caught by a_phase
+vn_spi.v:54:19: 5'd1 -> 5'd0: caught by a_phase
+vn_spi.v:56:11: 2'd0 -> 2'd1: caught by a_step
+vn_spi.v:56:20: condition negated: caught by a_phase
+vn_spi.v:56:20: condition dropped: caught by a_phase
+vn_spi.v:56:23: == -> !=: caught by a_phase
+vn_spi.v:56:26: 5'd15 -> 5'd14: caught by a_phase
+vn_spi.v:57:15: no n <= ...: caught by a_phase
+vn_spi.v:57:20: 5'd0 -> 5'd1: caught by a_phase
+vn_spi.v:57:26: no addr <= ...: caught by a_addr
+vn_spi.v:58:18: condition negated: caught by a_phase
+vn_spi.v:58:18: condition dropped: caught by a_phase
+vn_spi.v:58:22: [15] -> [14]: caught by a_phase
+vn_spi.v:58:28: no ph <= ...: caught by a_phase
+vn_spi.v:58:34: 2'd1 -> 2'd0: caught by a_phase
+vn_spi.v:58:51: no ph <= ...: caught by a_phase
+vn_spi.v:58:57: 2'd2 -> 2'd3: caught by a_phase
+vn_spi.v:58:63: no rd_req <= ...: caught by a_req
+vn_spi.v:60:11: 2'd1 -> 2'd0: caught by a_step
+vn_spi.v:60:20: condition negated: caught by a_wr
+vn_spi.v:60:20: condition dropped: caught by a_wr
+vn_spi.v:60:23: == -> !=: caught by a_wr
+vn_spi.v:60:26: 5'd31 -> 5'd30: caught by a_wr
+vn_spi.v:60:39: no wdata <= ...: caught by a_word
+vn_spi.v:60:53: no wr <= ...: caught by a_wr
+vn_spi.v:61:11: 2'd2 -> 2'd3: caught by a_pins
+vn_spi.v:61:20: condition negated: caught by a_phase
+vn_spi.v:61:20: condition dropped: caught by a_phase
+vn_spi.v:61:23: == -> !=: caught by a_phase
+vn_spi.v:61:26: 5'd15 -> 5'd14: caught by a_phase
+vn_spi.v:61:39: no ph <= ...: caught by a_phase
+vn_spi.v:61:45: 2'd3 -> 2'd2: caught by a_phase
+vn_spi.v:61:51: no n <= ...: caught by a_phase
+vn_spi.v:61:56: 5'd0 -> 5'd1: caught by a_phase
+vn_spi.v:61:62: no ack_pend <= ...: caught by a_pins
+vn_spi.v:64:16: condition negated: caught by a_ack
+vn_spi.v:64:16: condition dropped: caught by a_ack
+vn_spi.v:64:33: no rd_ack <= ...: caught by a_ack
+vn_spi.v:64:49: no ack_pend <= ...: caught by a_pins
+vn_spi.v:65:16: condition negated: caught by a_step
+vn_spi.v:65:16: condition dropped: caught by a_step
+vn_spi.v:65:19: == -> !=: caught by a_step
+vn_spi.v:65:22: 5'd1 -> 5'd0: caught by a_step
+vn_spi.v:65:28: no step <= ...: caught by a_addr
+vn_spi.v:66:16: condition negated: caught by a_pins
+vn_spi.v:66:16: condition dropped: caught by a_pins
+vn_spi.v:66:19: == -> !=: caught by a_pins
+vn_spi.v:66:22: 5'd31 -> 5'd30: caught by a_pins
+vn_spi.v:66:29: no ack_pend <= ...: caught by a_pins
+spi: 103 of 103 changes tried; 0 are not valid Verilog, 0 cannot matter; of the other 103, 103 caught (100.0 %), 0 only visible in simulation, 0 not caught, 0 undecided
+vn_lines.v:76:24: + -> -: caught by a_out
+vn_lines.v:110:31: + -> -: caught by a_tap
+vn_lines.v:110:34: 6'd0 -> 6'd1: caught by a_tap
+vn_lines.v:110:46: 6'd0 -> 6'd1: caught by a_tap
+vn_lines.v:110:52: + -> -: caught by a_tap
+vn_lines.v:110:54: 16'd128 -> 16'd129: caught by a_tap
+vn_lines.v:111:35: != -> ==: caught by a_tap
+vn_lines.v:111:47: 6'd63 -> 6'd62: caught by a_tap
+vn_lines.v:118:7: no busy <= ...: caught by a_launch
+vn_lines.v:119:10: condition negated: caught by a_select
+vn_lines.v:119:10: condition dropped: caught by a_launch
+vn_lines.v:119:15: != -> ==: caught by a_launch
+vn_lines.v:119:25: && -> ||: caught by a_launch
+vn_lines.v:119:28: ! -> nothing: caught by a_launch
+vn_lines.v:120:9: no launch <= ...: caught by a_launch
+vn_lines.v:126:11: [0] -> [1]: invalid: Found multiple drivers for \launch.    assign t[0] = launch;
+vn_lines.v:130:33: + -> -: invalid: Output port vn_outline.g_t[0].d.x (vn_dly) is connected to constants: 1'x    vn_dly d (.a(t[i]), .x(t[i+1]));
+harmless.txt has an entry that matches nothing: (10, 'condition dropped', "if (e2) ev_t <= {now - 18'd3, 6'd0} - {17'd0, q_q};")
+harmless.txt has an entry that matches nothing: (39, "6'd0 -> 6'd1", "wire [15:0] sprod0 = {1'b0, n_rise, 6'd0} + 16'd128;")
+harmless.txt has an entry that matches nothing: (47, "16'd128 -> 16'd129", "wire [15:0] sprod0 = {1'b0, n_rise, 6'd0} + 16'd128;")
+outline: 17 of 17 changes tried; 2 are not valid Verilog, 0 cannot matter; of the other 15, 15 caught (100.0 %), 0 only visible in simulation, 0 not caught, 0 undecided
+vn_lines.v:167:18: ~ -> nothing: caught by a_pin
+vn_lines.v:167:27: [0] -> [1]: caught by a_pin
+vn_lines.v:171:33: + -> -: invalid: Output port vn_inline.g_t[0].d.x (vn_dly) is connected to constants: 1'x    vn_dly d (.a(t[i]), .x(t[i+1]));
+vn_lines.v:178:5: no s1 <= ...: caught by a_s1
+vn_lines.v:179:5: no s2 <= ...: caught by a_s2
+vn_lines.v:185:24: 9'd0 -> 9'd1: caught by a_near
+vn_lines.v:185:30: 7'd64 -> 7'd65: caught by a_near
+vn_lines.v:185:36: - -> +: caught by a_near
+vn_lines.v:185:56: 7'd0 -> 7'd1: caught by a_near
+vn_lines.v:185:70: + -> -: caught by a_near
+vn_lines.v:185:72: 16'd128 -> 16'd129: caught by a_near
+vn_lines.v:186:39: 6'd0 -> 6'd1: NOT CAUGHT    wire [15:0] sprod0 = {1'b0, n_rise, 6'd0} + 16'd128;    harmless: only bits 15:8 are used, and 128 + 1 does not carry into them
+vn_lines.v:186:45: + -> -: caught by a_near
+vn_lines.v:186:47: 16'd128 -> 16'd129: NOT CAUGHT    wire [15:0] sprod0 = {1'b0, n_rise, 6'd0} + 16'd128;    harmless: only bits 15:8 are used; the product is a multiple of 64, so one more does not carry
+vn_lines.v:188:37: [15] -> [14]: caught by a_near
+vn_lines.v:188:49: [15] -> [14]: caught by a_near
+vn_lines.v:192:10: no sidx_q <= ...: caught by a_near
+vn_lines.v:192:26: | -> &: caught by a_sample
+vn_lines.v:192:38: - -> +: caught by a_sample
+vn_lines.v:192:45: 7'd71 -> 7'd70: caught by a_near
+vn_lines.v:199:11: 7'd72 -> 7'd73: caught by a_where
+vn_lines.v:201:10: condition negated: caught by a_where
+vn_lines.v:201:10: condition dropped: caught by a_where
+vn_lines.v:201:17: != -> ==: caught by a_where
+vn_lines.v:201:22: [0] -> [1]: caught by a_where
+vn_lines.v:210:20: [0] -> [1]: caught by a_edge
+vn_lines.v:211:20: [0] -> [1]: caught by a_edge
+vn_lines.v:211:24: != -> ==: caught by a_edge
+vn_lines.v:212:7: no edge_qq <= ...: caught by a_edge
+vn_lines.v:214:10: condition negated: caught by a_rawp
+vn_lines.v:214:10: condition dropped: caught by a_raw
+vn_lines.v:214:25: no cal_a <= ...: caught by a_raw
+vn_lines.v:214:41: no cal_pol <= ...: caught by a_rawp
+vn_lines.v:215:10: condition negated: caught by a_raw
+vn_lines.v:215:10: condition dropped: caught by a_raw
+vn_lines.v:215:20: no cal_b <= ...: caught by a_raw
+vn_lines.v:225:24: 8'd0 -> 8'd1: caught by a_stamp
+vn_lines.v:225:30: - -> +: caught by a_stamp
+vn_lines.v:225:32: 16'd128 -> 16'd129: caught by a_stamp
+vn_lines.v:226:10: 7'd0 -> 7'd1: caught by a_stamp
+vn_lines.v:228:10: condition negated: caught by a_stamp
+vn_lines.v:228:10: condition dropped: caught by a_stamp
+vn_lines.v:228:19: 7'd0 -> 7'd1: caught by a_stamp
+vn_lines.v:228:28: << -> >>: caught by a_stamp
+vn_lines.v:229:17: - -> +: caught by a_stamp
+vn_lines.v:229:21: 7'd0 -> 7'd1: caught by a_stamp
+vn_lines.v:229:30: << -> >>: caught by a_stamp
+vn_lines.v:240:10: condition negated: caught by a_stamp
+vn_lines.v:240:10: condition dropped: caught by a_stamp
+vn_lines.v:240:18: 7'd0 -> 7'd1: caught by a_stamp
+vn_lines.v:240:29: << -> >>: caught by a_stamp
+vn_lines.v:241:15: - -> +: caught by a_stamp
+vn_lines.v:241:19: 7'd0 -> 7'd1: caught by a_stamp
+vn_lines.v:241:30: << -> >>: caught by a_stamp
+vn_lines.v:244:8: condition negated: caught by a_stamp
+vn_lines.v:244:8: condition dropped: caught by a_stamp
+vn_lines.v:244:13: 7'd64 -> 7'd65: caught by a_stamp
+vn_lines.v:244:24: 7'd64 -> 7'd65: caught by a_stamp
+vn_lines.v:253:7: no ra_q <= ...: caught by a_stamp
+vn_lines.v:253:19: no qa_q <= ...: caught by a_stamp
+vn_lines.v:253:31: no n_q <= ...: caught by a_stamp
+vn_lines.v:253:41: no e1 <= ...: caught by a_event
+vn_lines.v:253:55: no p1 <= ...: caught by a_pol
+vn_lines.v:254:7: no q_q <= ...: caught by a_stamp
+vn_lines.v:254:17: no e2 <= ...: caught by a_event
+vn_lines.v:254:27: no p2 <= ...: caught by a_pol
+vn_lines.v:255:18: no ev_pol <= ...: caught by a_pol
+vn_lines.v:259:10: condition negated: caught by a_stamp
+vn_lines.v:259:10: condition dropped: NOT CAUGHT    if (e2) ev_t <= {now - 18'd3, 6'd0} - {17'd0, q_q};    harmless: the engine takes ev_t only together with ev, and ev is e2 of the same cycle
+vn_lines.v:259:15: no ev_t <= ...: caught by a_stamp
+vn_lines.v:259:28: - -> +: caught by a_stamp
+vn_lines.v:259:30: 18'd3 -> 18'd2: caught by a_stamp
+vn_lines.v:259:37: 6'd0 -> 6'd1: caught by a_stamp
+vn_lines.v:259:43: - -> +: caught by a_stamp
+vn_lines.v:259:46: 17'd0 -> 17'd1: caught by a_stamp
+inline: 75 of 75 changes tried; 1 are not valid Verilog, 3 cannot matter; of the other 71, 71 caught (100.0 %), 0 only visible in simulation, 0 not caught, 0 undecided
+project.v:20:72: no rs <= ...: caught by a_reset
+project.v:20:81: [0] -> [1]: caught by a_reset
+project.v:21:17: [1] -> [0]: caught by a_reset
+project.v:27:16: no now <= ...: caught by a_time
+project.v:27:27: + -> -: caught by a_time
+project.v:27:29: 18'd1 -> 18'd0: caught by a_time
+project.v:27:36: no epoch <= ...: caught by a_time
+project.v:27:45: & -> |: caught by a_time
+project.v:35:24: ~ -> nothing: caught by a_hold
+project.v:35:31: [13] -> [12]: caught by a_hold
+project.v:35:36: & -> |: caught by a_hold
+project.v:35:51: == -> !=: caught by a_hold
+project.v:35:54: 4'd3 -> 4'd2: caught by a_hold
+project.v:35:60: & -> |: caught by a_hold
+project.v:35:75: != -> ==: caught by a_hold
+project.v:35:78: 4'd0 -> 4'd1: caught by a_hold
+project.v:36:52: [5] -> [4]: NOT CAUGHT    vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]),    simulation: the proof cuts the host port out and does not see its pins; no register can be read
+project.v:36:69: [6] -> [5]: NOT CAUGHT    vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]),    simulation: the proof cuts the host port out and does not see its pins; no register can be read
+project.v:36:86: [7] -> [6]: NOT CAUGHT    vn_spi u_spi (.clk(clk), .rst_n(rstn), .sck(ui_in[5]), .cs_n(ui_in[6]), .mosi(ui_in[7]),    simulation: the proof cuts the host port out and does not see its pins; no register can be read
+project.v:41:24: [13] -> [12]: caught by a_g0
+project.v:42:18: ~ -> nothing: caught by a_g0
+project.v:42:25: [13] -> [12]: caught by a_g0
+project.v:42:30: & -> |: caught by f_e[1].a_r4
+project.v:42:45: == -> !=: caught by f_e[1].a_r4
+project.v:42:48: 4'd0 -> 4'd1: caught by a_g0
+project.v:56:16: no sy1 <= ...: caught by f_e[0].in[3].a_in
+project.v:56:28: no sy2 <= ...: caught by f_e[0].in[3].a_in
+project.v:56:40: no sy3 <= ...: caught by f_e[0].in[0].a_in
+project.v:76:22: ~ -> nothing: caught by f_e[1].a_recv
+project.v:76:29: [13] -> [12]: caught by f_e[1].a_recv
+project.v:76:34: & -> |: caught by f_e[1].a_recv
+project.v:76:49: == -> !=: caught by f_e[1].a_r9
+project.v:76:54: + -> -: caught by f_e[1].a_recv
+project.v:77:28: [13] -> [12]: caught by f_e[1].a_r9
+project.v:77:33: & -> |: caught by f_e[1].a_r9
+project.v:77:49: == -> !=: caught by f_e[0].a_asked
+project.v:93:11: no fclrp <= ...: caught by f_e[1].a_clear
+project.v:94:14: condition negated: caught by f_e[0].a_maps
+project.v:94:14: condition dropped: caught by f_e[1].a_maps
+project.v:94:20: & -> |: caught by f_e[0].a_maps
+project.v:96:15: 4'd0 -> 4'd1: caught by f_e[0].a_maps
+project.v:97:15: 4'd1 -> 4'd0: caught by f_e[1].a_maps
+project.v:97:21: no im <= ...: caught by f_e[1].a_maps
+project.v:98:15: 4'd2 -> 4'd3: caught by f_e[0].a_clear
+project.v:98:21: no fclrp <= ...: caught by f_e[0].a_clear
+project.v:99:15: 4'd4 -> 4'd5: caught by f_e[0].a_ocal
+project.v:100:15: 4'd7 -> 4'd6: caught by f_e[0].a_ical
+project.v:101:15: 4'd8 -> 4'd9: caught by f_e[0].a_run
+project.v:101:21: no entry <= ...: caught by f_e[0].a_run
+project.v:102:15: 4'd10 -> 4'd11: caught by f_e[0].a_maps
+project.v:102:22: no bm <= ...: caught by f_e[1].a_maps
+project.v:107:41: [0] -> [1]: caught by pad[7].io.a_oe
+project.v:116:37: | -> &: caught by f_e[1].a_push
+project.v:116:55: | -> &: caught by f_e[0].a_push
+project.v:116:63: & -> |: caught by f_e[1].a_push
+project.v:116:73: & -> |: caught by f_e[1].a_push
+project.v:116:87: == -> !=: caught by f_e[1].a_push
+project.v:116:90: 4'd3 -> 4'd2: caught by f_e[0].a_push
+project.v:118:37: & -> |: caught by f_e[1].a_recv
+project.v:118:39: ~ -> nothing: caught by f_e[1].a_recv
+project.v:119:35: & -> |: caught by f_e[1].a_recv
+project.v:119:45: & -> |: caught by f_e[1].a_recv
+project.v:119:59: == -> !=: caught by f_e[1].a_recv
+project.v:119:62: 4'd3 -> 4'd2: caught by f_e[1].a_recv
+project.v:125:41: & -> |: caught by f_e[1].a_send
+project.v:127:39: [2] -> [1]: caught by f_e[0].a_full
+project.v:127:43: | -> &: caught by f_e[1].a_full
+project.v:127:53: == -> !=: caught by f_e[1].a_full
+project.v:127:56: 3'd3 -> 3'd2: caught by f_e[0].a_full
+project.v:127:61: & -> |: caught by f_e[1].a_full
+project.v:128:39: [2] -> [1]: caught by f_e[0].a_pfull
+project.v:128:43: | -> &: caught by f_e[0].a_pfull
+project.v:128:53: == -> !=: caught by f_e[1].a_pfull
+project.v:128:56: 3'd3 -> 3'd2: caught by f_e[0].a_pfull
+project.v:128:61: & -> |: caught by f_e[1].a_pfull
+project.v:129:25: ~ -> nothing: caught by a_uo67
+project.v:139:34: | -> &: caught by f_e[0].a_turn
+project.v:139:43: & -> |: caught by f_e[1].a_turn
+project.v:139:45: ~ -> nothing: caught by f_e[1].a_turn
+project.v:143:14: condition negated: caught by f_e[1].a_asked
+project.v:143:14: condition dropped: caught by f_e[0].a_asked
+project.v:143:28: no hm_wr <= ...: caught by f_e[1].a_asked
+project.v:143:43: no hm_rd <= ...: caught by f_e[0].a_asked
+project.v:144:11: no hm_got <= ...: caught by f_e[1].a_asked
+project.v:144:27: & -> |: caught by f_e[0].a_asked
+project.v:145:14: condition negated: caught by f_e[0].a_asked
+project.v:145:14: condition dropped: caught by f_e[0].a_asked
+project.v:145:23: no hm_d <= ...: caught by f_e[1].a_asked
+project.v:146:14: condition negated: caught by f_e[0].a_asked
+project.v:146:14: condition dropped: caught by f_e[1].a_asked
+project.v:146:20: & -> |: caught by f_e[1].a_asked
+project.v:146:37: no hm_wr <= ...: caught by f_e[1].a_asked
+project.v:146:52: no hm_addr <= ...: caught by f_e[0].a_asked
+project.v:146:76: no hm_d <= ...: caught by f_e[0].a_asked
+project.v:147:14: condition negated: caught by f_e[0].a_asked
+project.v:147:14: condition dropped: caught by f_e[1].a_asked
+project.v:147:20: & -> |: caught by f_e[0].a_asked
+project.v:147:37: no hm_rd <= ...: caught by f_e[0].a_asked
+project.v:147:52: no hm_addr <= ...: caught by f_e[1].a_asked
+project.v:149:33: | -> &: caught by f_e[1].a_engine
+project.v:190:60: [0] -> [1]: NOT CAUGHT    vn_outline u_out (.clk(clk), .rst_n(rstn), .lvl(o_lvl[0]), .frac(ofrac), .fine(fine_out),    simulation: the proof cuts the output line out and does not see its pins; o0 never moves
+project.v:196:20: no lq <= ...: caught by pad[9].genblk2.o.a_uo
+project.v:196:47: no oq <= ...: caught by pad[16].genblk2.genblk1.n.a_net
+project.v:198:40: [4] -> [3]: caught by pad[0].io.a_lvl
+project.v:203:11: 4'd0 -> 4'd1: caught by f_e[0].a_r0
+project.v:203:23: 8'd0 -> 8'd1: caught by f_e[1].a_r0
+project.v:204:11: 4'd1 -> 4'd0: caught by f_e[1].a_r1
+project.v:204:23: 12'd0 -> 12'd1: caught by f_e[1].a_r1
+project.v:205:11: 4'd2 -> 4'd3: caught by f_e[1].a_r3
+project.v:206:11: 4'd3 -> 4'd2: caught by f_e[0].a_r3
+project.v:207:11: 4'd4 -> 4'd5: caught by f_e[1].a_r4
+project.v:207:29: 3'd0 -> 3'd1: caught by f_e[1].a_r4
+project.v:207:47: 3'd0 -> 3'd1: caught by f_e[1].a_r4
+project.v:208:11: 4'd5 -> 4'd4: caught by f_e[1].a_r5
+project.v:208:23: 15'd0 -> 15'd1: caught by f_e[1].a_r5
+project.v:209:11: 4'd6 -> 4'd7: caught by f_e[0].a_r7
+project.v:209:23: 8'd0 -> 8'd1: caught by f_e[1].a_r6
+project.v:210:11: 4'd7 -> 4'd6: caught by f_e[1].a_r7
+project.v:210:23: 7'd0 -> 7'd1: caught by f_e[0].a_r7
+project.v:210:35: 7'd0 -> 7'd1: caught by f_e[1].a_r7
+project.v:211:11: 4'd8 -> 4'd9: caught by f_e[1].a_r9
+project.v:211:23: 24'd0 -> 24'd1: caught by f_e[1].a_r8
+project.v:212:11: 4'd9 -> 4'd8: caught by f_e[1].a_r9
+project.v:212:23: 8'd0 -> 8'd1: caught by f_e[1].a_r9
+project.v:213:11: 4'd10 -> 4'd11: caught by f_e[1].a_r11
+project.v:213:24: 17'd0 -> 17'd1: caught by f_e[1].a_r10
+project.v:214:25: 32'd0 -> 32'd1: caught by f_e[1].a_r11
+project.v:216:66: 32'd0 -> 32'd1: caught by f_e[1].a_r9
+project.v:227:34: 14'd0 -> 14'd1: caught by pad[0].io.a_oe
+project.v:230:12: condition negated: caught by pad[10].genblk2.o.a_uo
+project.v:230:12: condition dropped: caught by pad[10].genblk2.o.a_uo
+project.v:230:26: == -> !=: caught by pad[10].genblk2.o.a_uo
+project.v:231:35: & -> |: caught by pad[9].genblk2.o.a_uo
+project.v:231:49: | -> &: caught by pad[9].genblk2.o.a_uo
+project.v:231:54: < -> <=: caught by pad[8].genblk2.o.a_uo
+project.v:231:58: & -> |: caught by pad[9].genblk2.o.a_uo
+project.v:231:60: ~ -> nothing: caught by pad[3].io.a_lvl
+project.v:232:34: | -> &: caught by pad[0].io.a_oe
+project.v:232:47: & -> |: caught by pad[2].io.a_oe
+project.v:232:49: ~ -> nothing: caught by pad[3].io.a_oe
+project.v:232:61: & -> |: caught by pad[0].io.a_oe
+project.v:235:12: condition negated: caught by pad[16].genblk2.genblk1.n.a_net
+project.v:235:12: condition dropped: caught by pad[16].genblk2.genblk1.n.a_net
+project.v:235:26: == -> !=: caught by pad[16].genblk2.genblk1.n.a_net
+project.v:235:29: 5'd16 -> 5'd17: caught by pad[19].genblk2.genblk1.n.a_net
+project.v:235:35: + -> -: caught by pad[18].genblk2.genblk1.n.a_net
+project.v:235:63: & -> |: caught by pad[18].genblk2.genblk1.n.a_net
+project.v:235:77: | -> &: caught by pad[19].genblk2.genblk1.n.a_net
+project.v:235:79: ~ -> nothing: caught by pad[19].genblk2.genblk1.n.a_net
+project.v:242:27: | -> &: caught by a_uo67
+project.v:248:10: 4'd0 -> 4'd1: caught by a_glob
+project.v:248:21: 4'd0 -> 4'd1: caught by a_glob
+project.v:249:50: | -> &: caught by a_glob
+project.v:249:74: | -> &: caught by a_glob
+project.v:254:7: no flags <= ...: caught by a_glob
+project.v:254:23: & -> |: caught by a_glob
+project.v:254:25: ~ -> nothing: caught by a_glob
+project.v:254:30: | -> &: caught by a_glob
+project.v:255:10: condition negated: caught by a_glob
+project.v:255:10: condition dropped: caught by a_g1
+project.v:255:16: & -> |: caught by a_glob
+project.v:257:11: 4'd1 -> 4'd0: caught by a_glob
+project.v:257:17: no run <= ...: caught by a_glob
+project.v:257:34: - -> +: NOT CAUGHT    4'd1: run <= h_wdata[NE-1:0];    harmless: a wider value for a register of NE bits: cut off again
+project.v:258:11: 4'd3 -> 4'd2: caught by a_glob
+project.v:258:17: no flags <= ...: caught by a_glob
+project.v:258:35: & -> |: caught by a_glob
+project.v:258:37: ~ -> nothing: caught by a_g3
+project.v:258:42: | -> &: caught by a_g3
+project.v:258:48: & -> |: caught by a_glob
+project.v:258:50: ~ -> nothing: caught by a_glob
+project.v:258:65: | -> &: caught by a_glob
+project.v:259:11: 4'd5 -> 4'd4: caught by a_glob
+project.v:259:17: no snap_arm <= ...: caught by a_g5
+project.v:259:36: [4] -> [3]: caught by a_glob
+project.v:262:10: condition negated: caught by a_glob
+project.v:262:10: condition dropped: caught by a_glob
+project.v:263:9: no snap <= ...: caught by a_glob
+project.v:264:12: condition negated: caught by a_glob
+project.v:264:12: condition dropped: caught by a_glob
+project.v:264:19: [63] -> [62]: caught by a_glob
+project.v:264:24: != -> ==: caught by a_glob
+project.v:264:33: [0] -> [1]: caught by a_glob
+project.v:264:38: no snap_arm <= ...: caught by a_glob
+project.v:270:7: 4'd0 -> 4'd1: caught by a_g1
+project.v:271:7: 4'd1 -> 4'd0: caught by a_g1
+project.v:271:25: - -> +: NOT CAUGHT    4'd1: grd = {{(32 - NE){1'b0}}, run};    harmless: more leading zeros than fit: cut off again
+project.v:272:7: 4'd2 -> 4'd3: caught by a_g2
+project.v:272:20: 14'd0 -> 14'd1: caught by a_g2
+project.v:273:7: 4'd3 -> 4'd2: caught by a_g3
+project.v:273:20: 28'd0 -> 28'd1: caught by a_g3
+project.v:274:7: 4'd4 -> 4'd5: caught by a_g5
+project.v:274:20: 12'd0 -> 12'd1: caught by a_g4
+project.v:275:7: 4'd5 -> 4'd4: caught by a_g5
+project.v:275:20: 27'd0 -> 27'd1: caught by a_g5
+project.v:275:37: 4'd0 -> 4'd1: caught by a_g5
+project.v:276:7: 4'd6 -> 4'd7: caught by a_g6
+project.v:277:7: 4'd7 -> 4'd6: caught by a_g7
+project.v:278:22: 32'd0 -> 32'd1: caught by a_g8
+project.v:281:24: & -> |: caught by f_e[1].a_r4
+project.v:281:26: ~ -> nothing: caught by a_g0
+project.v:281:43: 32'd0 -> 32'd1: caught by f_e[1].a_r9
+project.v:282:54: | -> &: caught by f_e[1].a_r9
+chip: 203 of 203 changes tried; 0 are not valid Verilog, 2 cannot matter; of the other 201, 197 caught (98.0 %), 4 only visible in simulation, 0 not caught, 0 undecided
+vn_engine.v:70:27: [2] -> [1]: caught by a_pins
+vn_engine.v:71:27: [3] -> [2]: caught by a_regs
+vn_engine.v:72:27: [4] -> [3]: caught by a_regs
+vn_engine.v:73:27: [5] -> [4]: caught by a_regs
+vn_engine.v:74:27: [6] -> [5]: caught by a_regs
+vn_engine.v:75:27: [7] -> [6]: caught by a_regs
+vn_engine.v:76:27: [8] -> [7]: caught by a_regs
+vn_engine.v:77:27: [9] -> [8]: caught by a_pull
+vn_engine.v:78:27: [10] -> [9]: caught by a_regs
+vn_engine.v:79:27: [11] -> [10]: caught by a_phase
+vn_engine.v:80:27: [12] -> [11]: caught by a_pins
+vn_engine.v:81:27: [13] -> [12]: caught by a_regs
+vn_engine.v:82:27: [14] -> [13]: caught by a_out
+vn_engine.v:83:27: [15] -> [14]: caught by a_regs
+vn_engine.v:84:27: [16] -> [15]: caught by a_pins
+vn_engine.v:86:27: [20] -> [19]: caught by a_regs
+vn_engine.v:87:27: [21] -> [20]: caught by a_feed
+vn_engine.v:88:27: [19] -> [18]: caught by a_done
+vn_engine.v:89:27: [22] -> [21]: caught by a_push
+vn_engine.v:90:27: [23] -> [22]: caught by a_push
+vn_engine.v:92:27: == -> !=: caught by a_regs
+vn_engine.v:92:30: 2'd0 -> 2'd1: caught by a_regs
+vn_engine.v:92:38: 6'd8 -> 6'd9: caught by a_regs
+vn_engine.v:92:50: == -> !=: caught by a_idle
+vn_engine.v:92:53: 2'd1 -> 2'd0: caught by a_wait
+vn_engine.v:92:61: 6'd16 -> 6'd17: caught by a_wait
+vn_engine.v:92:69: 6'd32 -> 6'd33: caught by a_regs
+vn_engine.v:94:31: == -> !=: caught by a_fetch
+vn_engine.v:94:42: & -> |: caught by a_stay
+vn_engine.v:97:24: ~ -> nothing: caught by a_pins
+vn_engine.v:97:27: [31] -> [30]: caught by a_done
+vn_engine.v:98:26: [30] -> [29]: caught by a_pins
+vn_engine.v:99:34: == -> !=: caught by a_wait
+vn_engine.v:100:34: == -> !=: caught by a_regs
+vn_engine.v:104:23: 3'd4 -> 3'd5: caught by a_done
+vn_engine.v:104:37: 3'd5 -> 3'd4: caught by a_regs
+vn_engine.v:104:52: 3'd6 -> 3'd7: caught by a_flags
+vn_engine.v:104:66: 3'd7 -> 3'd6: caught by a_regs
+vn_engine.v:109:26: [13] -> [12]: caught by a_done
+vn_engine.v:110:26: [12] -> [11]: caught by a_regs
+vn_engine.v:112:26: [9] -> [8]: caught by a_regs
+vn_engine.v:113:26: [8] -> [7]: caught by a_done
+vn_engine.v:120:26: ~ -> nothing: caught by a_inv
+vn_engine.v:120:35: [31] -> [30]: caught by a_inv
+vn_engine.v:122:33: >> -> <<: caught by a_inv
+vn_engine.v:126:25: 12'd0 -> 12'd1: caught by a_inv
+vn_engine.v:126:47: 6'd0 -> 6'd1: caught by a_inv
+vn_engine.v:127:25: 15'd0 -> 15'd1: caught by a_inv
+vn_engine.v:127:47: 3'd0 -> 3'd1: caught by a_inv
+vn_engine.v:128:25: 2'd0 -> 2'd1: caught by a_inv
+vn_engine.v:129:27: 2'd0 -> 2'd1: caught by a_inv
+vn_engine.v:129:41: + -> -: caught by a_inv
+vn_engine.v:129:56: [3] -> [2]: caught by a_inv
+vn_engine.v:129:78: 6'd0 -> 6'd1: caught by a_inv
+vn_engine.v:133:13: condition negated: caught by a_inv
+vn_engine.v:133:13: condition dropped: caught by a_inv
+vn_engine.v:133:20: == -> !=: caught by a_inv
+vn_engine.v:133:32: no delta <= ...: caught by a_inv
+vn_engine.v:134:30: & -> |: caught by a_done
+vn_engine.v:134:45: == -> !=: caught by a_regs
+vn_engine.v:134:55: & -> |: caught by a_regs
+vn_engine.v:134:63: [0] -> [1]: caught by a_pins
+vn_engine.v:137:37: 6'd0 -> 6'd1: caught by a_frac
+vn_engine.v:140:37: + -> -: caught by a_done
+vn_engine.v:141:25: [6] -> [5]: caught by a_done
+vn_engine.v:142:22: ~ -> nothing: caught by a_done
+vn_engine.v:142:37: ~ -> nothing: caught by a_done
+vn_engine.v:143:26: ^ -> ~^: caught by a_done
+vn_engine.v:143:31: ^ -> ~^: caught by a_pins
+vn_engine.v:144:27: & -> |: caught by a_done
+vn_engine.v:144:33: | -> &: caught by a_done
+vn_engine.v:144:40: & -> |: caught by a_done
+vn_engine.v:144:46: | -> &: caught by a_done
+vn_engine.v:144:52: & -> |: caught by a_done
+vn_engine.v:146:48: ~ -> nothing: caught by a_regs
+vn_engine.v:147:31: 18'd0 -> 18'd1: caught by a_pins
+vn_engine.v:148:25: ~ -> nothing: caught by a_done
+vn_engine.v:148:28: [17] -> [16]: caught by a_done
+vn_engine.v:149:33: && -> ||: caught by a_frac
+vn_engine.v:149:40: != -> ==: caught by a_frac
+vn_engine.v:149:43: 18'd0 -> 18'd1: caught by a_regs
+vn_engine.v:150:32: 6'd0 -> 6'd1: caught by a_frac
+vn_engine.v:155:25: ^ -> ~^: caught by a_edge
+vn_engine.v:156:28: - -> +: caught by a_edges
+vn_engine.v:156:30: 18'd1 -> 18'd0: caught by a_edges
+vn_engine.v:166:31: [0] -> [1]: caught by a_edge
+vn_engine.v:166:40: ~ -> nothing: caught by a_done
+vn_engine.v:167:31: [1] -> [0]: caught by a_done
+vn_engine.v:167:40: ~ -> nothing: caught by a_done
+vn_engine.v:169:23: [1] -> [0]: caught by a_regs
+vn_engine.v:169:27: & -> |: caught by a_edge
+vn_engine.v:169:29: ~ -> nothing: caught by a_edge
+vn_engine.v:169:34: [23] -> [22]: caught by a_regs
+vn_engine.v:169:39: & -> |: caught by a_done
+vn_engine.v:169:46: [1] -> [0]: caught by a_edge
+vn_engine.v:169:50: != -> ==: caught by a_done
+vn_engine.v:170:23: [0] -> [1]: caught by a_regs
+vn_engine.v:170:27: & -> |: caught by a_done
+vn_engine.v:170:29: ~ -> nothing: caught by a_done
+vn_engine.v:170:34: [23] -> [22]: caught by a_regs
+vn_engine.v:170:39: & -> |: caught by a_done
+vn_engine.v:170:46: [0] -> [1]: caught by a_regs
+vn_engine.v:170:50: != -> ==: caught by a_edge
+vn_engine.v:173:8: condition negated: caught by a_done
+vn_engine.v:173:8: condition dropped: caught by a_regs
+vn_engine.v:173:12: [2] -> [1]: caught by a_done
+vn_engine.v:173:37: == -> !=: caught by a_edge
+vn_engine.v:173:42: [0] -> [1]: caught by a_edge
+vn_engine.v:175:9: 3'd0 -> 3'd1: caught by a_regs
+vn_engine.v:175:24: ~ -> nothing: caught by a_edge
+vn_engine.v:176:9: 3'd1 -> 3'd0: caught by a_regs
+vn_engine.v:177:9: 3'd2 -> 3'd3: caught by a_done
+vn_engine.v:177:37: & -> |: caught by a_regs
+vn_engine.v:178:9: 3'd3 -> 3'd2: caught by a_done
+vn_engine.v:178:37: & -> |: caught by a_edge
+vn_engine.v:178:39: ~ -> nothing: caught by a_regs
+vn_engine.v:186:23: ~ -> nothing: caught by a_edge
+vn_engine.v:186:29: [2] -> [1]: caught by a_edge
+vn_engine.v:186:33: & -> |: caught by a_regs
+vn_engine.v:186:45: 3'd1 -> 3'd0: caught by a_edge
+vn_engine.v:187:58: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:192:31: && -> ||: caught by a_done
+vn_engine.v:192:42: == -> !=: caught by a_regs
+vn_engine.v:192:55: 3'd5 -> 3'd4: caught by a_regs
+vn_engine.v:192:62: 3'd6 -> 3'd7: caught by a_regs
+vn_engine.v:193:32: ~ -> nothing: caught by a_pins
+vn_engine.v:194:28: == -> !=: caught by a_pins
+vn_engine.v:194:31: 2'd0 -> 2'd1: caught by a_pins
+vn_engine.v:194:55: == -> !=: caught by a_regs
+vn_engine.v:194:58: 2'd1 -> 2'd0: caught by a_pins
+vn_engine.v:195:43: [0] -> [1]: caught by a_regs
+vn_engine.v:195:53: [3] -> [2]: caught by a_regs
+vn_engine.v:195:63: [0] -> [1]: caught by a_pins
+vn_engine.v:200:46: [0] -> [1]: caught by a_pins
+vn_engine.v:200:52: ~ -> nothing: caught by a_pins
+vn_engine.v:200:58: [0] -> [1]: caught by a_pins
+vn_engine.v:200:71: ^ -> ~^: caught by a_pins
+vn_engine.v:200:81: ^ -> ~^: caught by a_pins
+vn_engine.v:201:34: & -> |: caught by a_regs
+vn_engine.v:201:36: ~ -> nothing: caught by a_done
+vn_engine.v:202:34: && -> ||: caught by a_done
+vn_engine.v:202:43: == -> !=: caught by a_done
+vn_engine.v:202:46: 6'd0 -> 6'd1: caught by a_done
+vn_engine.v:202:52: && -> ||: caught by a_done
+vn_engine.v:202:55: ! -> nothing: caught by a_done
+vn_engine.v:204:30: == -> !=: caught by a_word
+vn_engine.v:204:33: 2'd0 -> 2'd1: caught by a_regs
+vn_engine.v:204:61: == -> !=: caught by a_word
+vn_engine.v:204:64: 2'd1 -> 2'd0: caught by a_regs
+vn_engine.v:212:35: 6'd0 -> 6'd1: caught by a_line
+vn_engine.v:214:28: & -> |: caught by a_idle
+vn_engine.v:214:30: ~ -> nothing: caught by a_push
+vn_engine.v:214:38: & -> |: caught by a_push
+vn_engine.v:214:40: ~ -> nothing: caught by a_regs
+vn_engine.v:214:47: [0] -> [1]: caught by a_regs
+vn_engine.v:214:51: & -> |: caught by a_regs
+vn_engine.v:214:53: ~ -> nothing: caught by a_regs
+vn_engine.v:214:60: [1] -> [0]: caught by a_regs
+vn_engine.v:215:29: == -> !=: caught by a_regs
+vn_engine.v:215:32: 2'd0 -> 2'd1: caught by a_regs
+vn_engine.v:215:37: && -> ||: caught by a_regs
+vn_engine.v:216:35: == -> !=: caught by a_regs
+vn_engine.v:216:54: ^ -> ~^: caught by a_regs
+vn_engine.v:219:31: & -> |: caught by a_idle
+vn_engine.v:219:49: & -> |: caught by a_regs
+vn_engine.v:219:51: ~ -> nothing: caught by a_regs
+vn_engine.v:219:71: & -> |: caught by a_idle
+vn_engine.v:219:84: & -> |: caught by a_idle
+vn_engine.v:219:86: ~ -> nothing: caught by a_regs
+vn_engine.v:221:50: & -> |: caught by a_idle
+vn_engine.v:229:52: ^ -> ~^: caught by a_regs
+vn_engine.v:229:70: 32'd0 -> 32'd1: caught by a_regs
+vn_engine.v:230:52: ^ -> ~^: caught by a_regs
+vn_engine.v:230:70: 32'd0 -> 32'd1: caught by a_regs
+vn_engine.v:232:25: ! -> nothing: caught by a_regs
+vn_engine.v:232:47: == -> !=: caught by a_regs
+vn_engine.v:232:50: 2'd0 -> 2'd1: caught by a_word
+vn_engine.v:232:59: 24'd0 -> 24'd1: NOT CAUGHT    wire [31:0] crc_al  = !c_msb ? crc_e : (c_w == 2'd0) ? {24'd0, crc_e[31:24]}    harmless: bit 8 of a byte: `& wmask` in the next line but one removes it
+vn_engine.v:233:47: == -> !=: caught by a_regs
+vn_engine.v:233:50: 2'd1 -> 2'd0: caught by a_regs
+vn_engine.v:233:59: 16'd0 -> 16'd1: NOT CAUGHT    : (c_w == 2'd1) ? {16'd0, crc_e[31:16]} : crc_e;    harmless: bit 16 of a halfword: `& wmask` in the next line removes it
+vn_engine.v:234:35: ~ -> nothing: caught by a_regs
+vn_engine.v:234:53: & -> |: caught by a_regs
+vn_engine.v:235:38: ^ -> ~^: caught by a_regs
+vn_engine.v:237:38: == -> !=: caught by a_regs
+vn_engine.v:237:41: 2'd0 -> 2'd1: caught by a_regs
+vn_engine.v:237:50: 24'd0 -> 24'd1: caught by a_regs
+vn_engine.v:238:38: == -> !=: caught by a_regs
+vn_engine.v:238:41: 2'd1 -> 2'd0: caught by a_regs
+vn_engine.v:238:50: 16'd0 -> 16'd1: caught by a_regs
+vn_engine.v:240:38: == -> !=: caught by a_regs
+vn_engine.v:240:41: 2'd0 -> 2'd1: caught by a_regs
+vn_engine.v:240:50: 24'd0 -> 24'd1: caught by a_regs
+vn_engine.v:241:38: == -> !=: caught by a_regs
+vn_engine.v:241:41: 2'd1 -> 2'd0: caught by a_regs
+vn_engine.v:241:50: 16'd0 -> 16'd1: caught by a_regs
+vn_engine.v:243:30: + -> -: caught by a_regs
+vn_engine.v:243:40: 6'd4 -> 6'd5: caught by a_regs
+vn_engine.v:243:47: 6'd1 -> 6'd0: caught by a_regs
+vn_engine.v:249:7: 5'd0 -> 5'd1: caught by a_regs
+vn_engine.v:250:7: 5'd1 -> 5'd0: caught by a_regs
+vn_engine.v:250:24: == -> !=: caught by a_regs
+vn_engine.v:250:27: 16'd0 -> 16'd1: caught by a_regs
+vn_engine.v:251:7: 5'd2 -> 5'd3: caught by a_regs
+vn_engine.v:251:24: == -> !=: caught by a_regs
+vn_engine.v:251:27: 24'd0 -> 24'd1: caught by a_regs
+vn_engine.v:252:7: 5'd3 -> 5'd2: caught by a_regs
+vn_engine.v:252:24: == -> !=: caught by a_regs
+vn_engine.v:252:27: 24'd0 -> 24'd1: caught by a_regs
+vn_engine.v:253:7: 5'd4 -> 5'd5: caught by a_regs
+vn_engine.v:253:26: [0] -> [1]: caught by a_regs
+vn_engine.v:254:7: 5'd5 -> 5'd4: caught by a_regs
+vn_engine.v:254:26: [1] -> [0]: caught by a_regs
+vn_engine.v:255:7: 5'd6 -> 5'd7: caught by a_regs
+vn_engine.v:255:26: [2] -> [1]: caught by a_regs
+vn_engine.v:256:7: 5'd7 -> 5'd6: caught by a_regs
+vn_engine.v:256:26: [3] -> [2]: caught by a_regs
+vn_engine.v:257:7: 5'd8 -> 5'd9: caught by a_regs
+vn_engine.v:258:7: 5'd9 -> 5'd8: caught by a_regs
+vn_engine.v:259:7: 5'd10 -> 5'd11: caught by a_regs
+vn_engine.v:259:27: & -> |: caught by a_regs
+vn_engine.v:259:36: == -> !=: caught by a_regs
+vn_engine.v:260:7: 5'd11 -> 5'd10: caught by a_regs
+vn_engine.v:261:7: 5'd12 -> 5'd13: caught by a_regs
+vn_engine.v:262:7: 5'd13 -> 5'd12: caught by a_regs
+vn_engine.v:263:7: 5'd14 -> 5'd15: caught by a_regs
+vn_engine.v:264:7: 5'd15 -> 5'd14: caught by a_regs
+vn_engine.v:264:27: == -> !=: caught by a_regs
+vn_engine.v:264:30: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:265:7: 5'd16 -> 5'd17: caught by a_regs
+vn_engine.v:265:26: [0] -> [1]: caught by a_regs
+vn_engine.v:266:7: 5'd17 -> 5'd16: caught by a_regs
+vn_engine.v:266:26: [1] -> [0]: caught by a_regs
+vn_engine.v:267:7: 5'd18 -> 5'd19: caught by a_regs
+vn_engine.v:267:26: [2] -> [1]: caught by a_regs
+vn_engine.v:268:7: 5'd19 -> 5'd18: caught by a_regs
+vn_engine.v:268:26: [3] -> [2]: caught by a_regs
+vn_engine.v:269:7: 5'd20 -> 5'd21: caught by a_regs
+vn_engine.v:269:30: == -> !=: caught by a_regs
+vn_engine.v:270:7: 5'd21 -> 5'd20: caught by a_regs
+vn_engine.v:271:7: 5'd22 -> 5'd23: caught by a_regs
+vn_engine.v:271:21: ~ -> nothing: caught by a_regs
+vn_engine.v:271:28: [0] -> [1]: caught by a_regs
+vn_engine.v:271:32: | -> &: caught by a_regs
+vn_engine.v:271:39: [1] -> [0]: caught by a_regs
+vn_engine.v:272:7: 5'd23 -> 5'd22: caught by a_regs
+vn_engine.v:272:22: [23] -> [22]: caught by a_regs
+vn_engine.v:273:7: 5'd24 -> 5'd25: caught by a_regs
+vn_engine.v:276:25: ^ -> ~^: caught by a_regs
+vn_engine.v:276:38: & -> |: caught by a_regs
+vn_engine.v:276:51: == -> !=: caught by a_regs
+vn_engine.v:276:54: 8'd0 -> 8'd1: caught by a_regs
+vn_engine.v:280:24: 32'd0 -> 32'd1: caught by a_regs
+vn_engine.v:280:31: 32'd0 -> 32'd1: caught by a_regs
+vn_engine.v:280:39: 8'd0 -> 8'd1: caught by a_word
+vn_engine.v:280:58: 32'd0 -> 32'd1: caught by a_word
+vn_engine.v:280:65: 32'd0 -> 32'd1: caught by a_regs
+vn_engine.v:280:78: 8'd0 -> 8'd1: caught by a_word
+vn_engine.v:281:25: 10'd0 -> 10'd1: caught by a_regs
+vn_engine.v:281:33: [3] -> [2]: caught by a_word
+vn_engine.v:281:40: 10'd0 -> 10'd1: caught by a_word
+vn_engine.v:281:48: [2] -> [1]: caught by a_word
+vn_engine.v:281:55: 10'd0 -> 10'd1: caught by a_regs
+vn_engine.v:281:63: [1] -> [0]: caught by a_regs
+vn_engine.v:281:70: 10'd0 -> 10'd1: caught by a_word
+vn_engine.v:281:78: [0] -> [1]: caught by a_regs
+vn_engine.v:282:30: 8'd0 -> 8'd1: caught by a_word
+vn_engine.v:282:41: 8'd0 -> 8'd1: caught by a_word
+vn_engine.v:282:52: 16'd0 -> 16'd1: caught by a_word
+vn_engine.v:284:39: 5'd0 -> 5'd1: caught by a_regs
+vn_engine.v:285:34: 5'd0 -> 5'd1: caught by a_regs
+vn_engine.v:286:24: [14] -> [13]: caught by a_regs
+vn_engine.v:286:38: [13] -> [12]: caught by a_regs
+vn_engine.v:288:24: [16] -> [15]: caught by a_regs
+vn_engine.v:290:56: ^ -> ~^: caught by a_regs
+vn_engine.v:293:7: 3'd0 -> 3'd1: caught by a_regs
+vn_engine.v:294:7: 3'd1 -> 3'd0: caught by a_regs
+vn_engine.v:294:13: 3'd2 -> 3'd3: caught by a_regs
+vn_engine.v:294:26: 8'd0 -> 8'd1: caught by a_regs
+vn_engine.v:295:7: 3'd3 -> 3'd2: caught by a_regs
+vn_engine.v:295:24: & -> |: caught by a_regs
+vn_engine.v:296:7: 3'd4 -> 3'd5: caught by a_regs
+vn_engine.v:296:24: | -> &: caught by a_regs
+vn_engine.v:297:7: 3'd5 -> 3'd4: caught by a_regs
+vn_engine.v:297:24: ^ -> ~^: caught by a_regs
+vn_engine.v:298:7: 3'd6 -> 3'd7: caught by a_regs
+vn_engine.v:298:24: >> -> <<: caught by a_regs
+vn_engine.v:299:27: << -> >>: caught by a_regs
+vn_engine.v:301:26: == -> !=: caught by a_regs
+vn_engine.v:301:39: 10'd0 -> 10'd1: caught by a_regs
+vn_engine.v:302:28: & -> |: caught by a_regs
+vn_engine.v:302:37: & -> |: caught by a_regs
+vn_engine.v:302:43: == -> !=: caught by a_regs
+vn_engine.v:302:52: || -> &&: caught by a_regs
+vn_engine.v:302:58: == -> !=: caught by a_regs
+vn_engine.v:303:29: & -> |: caught by a_regs
+vn_engine.v:303:38: & -> |: caught by a_idle
+vn_engine.v:303:44: == -> !=: caught by a_regs
+vn_engine.v:303:55: | -> &: caught by a_regs
+vn_engine.v:303:64: & -> |: caught by a_idle
+vn_engine.v:303:72: == -> !=: caught by a_regs
+vn_engine.v:303:75: 4'd8 -> 4'd9: caught by a_regs
+vn_engine.v:306:25: & -> |: caught by a_frac
+vn_engine.v:306:33: & -> |: caught by a_start
+vn_engine.v:306:43: & -> |: caught by a_frac
+vn_engine.v:306:45: ~ -> nothing: caught by a_done
+vn_engine.v:306:58: & -> |: caught by a_done
+vn_engine.v:307:17: [19] -> [18]: caught by a_done
+vn_engine.v:307:22: & -> |: caught by a_done
+vn_engine.v:310:23: + -> -: caught by a_regs
+vn_engine.v:310:25: 8'd1 -> 8'd0: caught by a_regs
+vn_engine.v:314:8: condition negated: caught by a_done
+vn_engine.v:314:8: condition dropped: caught by a_keep
+vn_engine.v:315:10: condition negated: caught by a_done
+vn_engine.v:315:10: condition dropped: caught by a_done
+vn_engine.v:317:12: condition negated: caught by a_regs
+vn_engine.v:317:12: condition dropped: caught by a_regs
+vn_engine.v:317:21: && -> ||: caught by a_regs
+vn_engine.v:317:30: || -> &&: caught by a_regs
+vn_engine.v:317:35: != -> ==: caught by a_regs
+vn_engine.v:317:38: 16'd0 -> 16'd1: caught by a_regs
+vn_engine.v:318:19: condition negated: caught by a_done
+vn_engine.v:318:19: condition dropped: caught by a_regs
+vn_engine.v:320:42: condition negated: caught by a_regs
+vn_engine.v:320:42: condition dropped: caught by a_regs
+vn_engine.v:320:48: ^ -> ~^: caught by a_regs
+vn_engine.v:320:52: [21] -> [20]: caught by a_regs
+vn_engine.v:321:37: | -> &: caught by a_done
+vn_engine.v:321:47: condition negated: caught by a_regs
+vn_engine.v:321:47: condition dropped: caught by a_regs
+vn_engine.v:321:48: ! -> nothing: caught by a_regs
+vn_engine.v:322:37: | -> &: caught by a_done
+vn_engine.v:322:47: condition negated: caught by a_regs
+vn_engine.v:322:47: condition dropped: caught by a_regs
+vn_engine.v:322:48: ! -> nothing: caught by a_regs
+vn_engine.v:323:42: condition negated: caught by a_regs
+vn_engine.v:323:42: condition dropped: caught by a_regs
+vn_engine.v:323:47: ^ -> ~^: caught by a_regs
+vn_engine.v:323:51: [10] -> [9]: caught by a_regs
+vn_engine.v:327:29: [26] -> [25]: caught by a_regs
+vn_engine.v:330:20: == -> !=: caught by a_done
+vn_engine.v:330:34: ~ -> nothing: caught by a_done
+vn_engine.v:330:44: | -> &: caught by a_done
+vn_engine.v:330:46: ~ -> nothing: caught by a_done
+vn_engine.v:330:49: [25] -> [24]: caught by a_done
+vn_engine.v:333:24: & -> |: caught by a_done
+vn_engine.v:333:32: & -> |: caught by a_mem
+vn_engine.v:333:37: == -> !=: caught by a_pins
+vn_engine.v:333:46: & -> |: caught by a_mem
+vn_engine.v:333:48: ~ -> nothing: caught by a_pins
+vn_engine.v:333:51: [26] -> [25]: caught by a_regs
+vn_engine.v:333:57: | -> &: caught by a_done
+vn_engine.v:333:68: & -> |: caught by a_regs
+vn_engine.v:333:75: & -> |: caught by a_mem
+vn_engine.v:334:21: & -> |: caught by a_state
+vn_engine.v:334:30: & -> |: caught by a_state
+vn_engine.v:334:36: == -> !=: caught by a_wait
+vn_engine.v:335:21: & -> |: caught by a_idle
+vn_engine.v:335:30: & -> |: caught by a_fetch
+vn_engine.v:335:36: == -> !=: caught by a_regs
+vn_engine.v:354:38: != -> ==: caught by a_port3
+vn_engine.v:354:41: 4'd0 -> 4'd1: caught by a_port3
+vn_engine.v:354:47: | -> &: caught by a_port3
+vn_engine.v:354:64: == -> !=: caught by a_port3
+vn_engine.v:355:31: [5] -> [4]: caught by a_far
+vn_engine.v:355:35: | -> &: caught by a_port3
+vn_engine.v:355:52: == -> !=: caught by a_port3
+vn_engine.v:356:23: ~ -> nothing: caught by a_port3
+vn_engine.v:356:32: [0] -> [1]: caught by a_port3
+vn_engine.v:356:36: & -> |: caught by a_far
+vn_engine.v:356:53: != -> ==: caught by a_far
+vn_engine.v:356:56: 14'd0 -> 14'd1: caught by a_far
+vn_engine.v:356:63: | -> &: caught by a_port3
+vn_engine.v:356:78: == -> !=: caught by a_far
+vn_engine.v:359:23: == -> !=: caught by a_port3
+vn_engine.v:359:35: & -> |: caught by a_far
+vn_engine.v:359:41: & -> |: caught by a_far
+vn_engine.v:359:52: & -> |: caught by a_far
+vn_engine.v:359:54: ~ -> nothing: caught by a_port3
+vn_engine.v:359:63: [31] -> [30]: caught by a_port3
+vn_engine.v:359:68: & -> |: caught by a_far
+vn_engine.v:363:22: | -> &: caught by a_fetch
+vn_engine.v:363:31: & -> |: caught by a_fetch
+vn_engine.v:363:37: == -> !=: caught by a_fetch
+vn_engine.v:363:48: & -> |: caught by a_fetch
+vn_engine.v:363:52: [19] -> [18]: caught by a_fetch
+vn_engine.v:369:8: condition negated: caught by a_fetch
+vn_engine.v:369:8: condition dropped: caught by a_fetch
+vn_engine.v:372:32: | -> &: caught by a_fetch
+vn_engine.v:374:30: [26] -> [25]: caught by a_fetch
+vn_engine.v:376:13: condition negated: caught by a_fetch
+vn_engine.v:376:13: condition dropped: NOT CAUGHT    else if (!is_at)    harmless: done_nt is only used for instructions without a deadline, and `at` always has one
+vn_engine.v:376:14: ! -> nothing: caught by a_fetch
+vn_engine.v:377:21: == -> !=: caught by a_fetch
+vn_engine.v:377:35: ~ -> nothing: caught by a_fetch
+vn_engine.v:377:45: | -> &: caught by a_fetch
+vn_engine.v:377:47: ~ -> nothing: caught by a_fetch
+vn_engine.v:377:50: [25] -> [24]: caught by a_fetch
+vn_engine.v:381:24: & -> |: caught by a_fetch
+vn_engine.v:381:37: & -> |: caught by a_fetch
+vn_engine.v:382:26: ~ -> nothing: caught by a_fetch
+vn_engine.v:382:33: & -> |: caught by a_port
+vn_engine.v:382:35: ~ -> nothing: caught by a_fetch
+vn_engine.v:382:45: | -> &: caught by a_fetch
+vn_engine.v:382:54: & -> |: caught by a_port
+vn_engine.v:382:70: & -> |: caught by a_portw
+vn_engine.v:385:22: & -> |: caught by a_feed
+vn_engine.v:385:31: & -> |: caught by a_feed
+vn_engine.v:385:33: ~ -> nothing: caught by a_feed
+vn_engine.v:385:40: & -> |: caught by a_feed
+vn_engine.v:385:42: ~ -> nothing: caught by a_busy
+vn_engine.v:385:49: & -> |: caught by a_feed
+vn_engine.v:385:51: ~ -> nothing: caught by a_busy
+vn_engine.v:385:59: | -> &: caught by a_busy
+vn_engine.v:385:69: == -> !=: caught by a_feed
+vn_engine.v:385:81: & -> |: caught by a_feed
+vn_engine.v:386:15: & -> |: caught by a_feed
+vn_engine.v:386:17: ~ -> nothing: caught by a_feed
+vn_engine.v:386:26: & -> |: caught by a_feed
+vn_engine.v:386:28: ~ -> nothing: caught by a_feed
+vn_engine.v:386:37: & -> |: caught by a_feed
+vn_engine.v:386:42: != -> ==: caught by a_feed
+vn_engine.v:386:45: 24'd0 -> 24'd1: caught by a_feed
+vn_engine.v:390:17: [24] -> [23]: caught by a_data
+vn_engine.v:391:8: condition negated: caught by a_fetch
+vn_engine.v:391:8: condition dropped: caught by a_feed
+vn_engine.v:391:15: == -> !=: caught by a_fetch
+vn_engine.v:393:17: condition negated: caught by a_fetch
+vn_engine.v:393:17: condition dropped: caught by a_fetch
+vn_engine.v:393:24: | -> &: caught by a_addr
+vn_engine.v:395:10: condition negated: caught by a_lanes
+vn_engine.v:395:10: condition dropped: caught by a_lanes
+vn_engine.v:395:11: ! -> nothing: caught by a_lanes
+vn_engine.v:395:14: [24] -> [23]: caught by a_lanes
+vn_engine.v:395:37: << -> >>: caught by a_lanes
+vn_engine.v:396:17: condition negated: caught by a_fetch
+vn_engine.v:396:17: condition dropped: caught by a_fetch
+vn_engine.v:396:23: & -> |: caught by a_fetch
+vn_engine.v:397:13: condition negated: caught by a_feed
+vn_engine.v:397:13: condition dropped: caught by a_fetch
+vn_engine.v:400:13: condition negated: caught by a_fetch
+vn_engine.v:400:13: condition dropped: caught by a_portw
+vn_engine.v:400:20: == -> !=: caught by a_fetch
+vn_engine.v:400:30: && -> ||: caught by a_portw
+vn_engine.v:400:37: && -> ||: caught by a_portw
+vn_engine.v:400:40: ! -> nothing: caught by a_fetch
+vn_engine.v:406:29: [24] -> [23]: caught by a_push
+vn_engine.v:409:24: & -> |: caught by a_pull
+vn_engine.v:409:33: & -> |: caught by a_pull
+vn_engine.v:409:39: == -> !=: caught by a_pull
+vn_engine.v:409:50: & -> |: caught by a_regs
+vn_engine.v:409:52: ~ -> nothing: caught by a_pull
+vn_engine.v:410:23: & -> |: caught by a_pull
+vn_engine.v:410:32: != -> ==: caught by a_start
+vn_engine.v:410:43: & -> |: caught by a_pull
+vn_engine.v:410:52: != -> ==: caught by a_idle
+vn_engine.v:410:62: & -> |: caught by a_pull
+vn_engine.v:410:72: & -> |: caught by a_regs
+vn_engine.v:410:80: == -> !=: caught by a_regs
+vn_engine.v:410:83: 6'd0 -> 6'd1: caught by a_idle
+vn_engine.v:411:19: & -> |: caught by a_regs
+vn_engine.v:411:21: ~ -> nothing: caught by a_pull
+vn_engine.v:411:31: & -> |: caught by a_regs
+vn_engine.v:411:33: ~ -> nothing: caught by a_idle
+vn_engine.v:411:40: & -> |: caught by a_idle
+vn_engine.v:412:27: | -> &: caught by a_idle
+vn_engine.v:419:23: 2'd0 -> 2'd1: caught by a_phase
+vn_engine.v:419:30: [0] -> [1]: caught by a_regs
+vn_engine.v:420:43: [0] -> [1]: caught by a_ph_step
+vn_engine.v:421:49: 6'd32 -> 6'd33: caught by a_ph_new
+vn_engine.v:422:28: & -> |: caught by a_wait
+vn_engine.v:422:36: < -> <=: caught by a_regs
+vn_engine.v:423:28: - -> +: caught by a_idle
+vn_engine.v:424:32: == -> !=: caught by a_regs
+vn_engine.v:424:35: 2'd0 -> 2'd1: caught by a_regs
+vn_engine.v:424:58: == -> !=: caught by a_idle
+vn_engine.v:424:61: 2'd1 -> 2'd0: caught by a_idle
+vn_engine.v:424:74: [23] -> [22]: NOT CAUGHT    wire [23:0] pd_adj = (c_gain == 2'd0) ? pd_c : (c_gain == 2'd1) ? {pd_c[23], pd_c[23:1]}    harmless: the error is less than half a period, 2^21: bits 21 to 23 are all its sign
+vn_engine.v:425:32: == -> !=: caught by a_idle
+vn_engine.v:425:35: 2'd2 -> 2'd3: caught by a_idle
+vn_engine.v:425:51: [23] -> [22]: NOT CAUGHT    : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]};    harmless: the error is less than half a period, 2^21: bits 21 to 23 are all its sign
+vn_engine.v:425:81: [23] -> [22]: NOT CAUGHT    : (c_gain == 2'd2) ? {{2{pd_c[23]}}, pd_c[23:2]} : {{3{pd_c[23]}}, pd_c[23:3]};    harmless: the error is less than half a period, 2^21: bits 21 to 23 are all its sign
+vn_engine.v:427:38: 13'd0 -> 13'd1: caught by a_status
+vn_engine.v:427:45: 3'd0 -> 3'd1: caught by a_status
+vn_engine.v:432:28: - -> +: caught by a_wait
+vn_engine.v:433:22: == -> !=: caught by a_start
+vn_engine.v:433:33: & -> |: caught by a_idle
+vn_engine.v:433:35: ~ -> nothing: caught by a_regs
+vn_engine.v:433:41: & -> |: caught by a_idle
+vn_engine.v:433:43: ~ -> nothing: caught by a_wait
+vn_engine.v:433:50: [17] -> [16]: caught by a_wait
+vn_engine.v:433:55: & -> |: caught by a_start
+vn_engine.v:433:63: [16] -> [15]: caught by a_wait
+vn_engine.v:434:32: | -> &: caught by a_regs
+vn_engine.v:434:40: & -> |: caught by a_regs
+vn_engine.v:434:48: & -> |: caught by a_wait
+vn_engine.v:434:53: == -> !=: caught by a_regs
+vn_engine.v:434:63: & -> |: caught by a_idle
+vn_engine.v:434:65: ~ -> nothing: caught by a_regs
+vn_engine.v:434:70: & -> |: caught by a_idle
+vn_engine.v:437:24: ^ -> ~^: caught by a_regs
+vn_engine.v:437:32: ^ -> ~^: caught by a_regs
+vn_engine.v:438:25: & -> |: caught by a_regs
+vn_engine.v:438:34: | -> &: caught by a_regs
+vn_engine.v:438:39: & -> |: caught by a_regs
+vn_engine.v:438:49: | -> &: caught by a_regs
+vn_engine.v:438:58: & -> |: caught by a_regs
+vn_engine.v:442:37: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:442:43: + -> -: caught by a_regs
+vn_engine.v:464:7: no ontime_q <= ...: caught by a_on
+vn_engine.v:464:27: & -> |: caught by a_ontime
+vn_engine.v:464:29: ~ -> nothing: caught by a_on
+vn_engine.v:464:35: & -> |: caught by a_ontime
+vn_engine.v:464:37: ~ -> nothing: caught by a_on
+vn_engine.v:464:47: & -> |: caught by a_on
+vn_engine.v:465:7: no far_q <= ...: caught by a_port
+vn_engine.v:465:23: & -> |: caught by a_far
+vn_engine.v:465:31: & -> |: caught by a_far
+vn_engine.v:465:33: ~ -> nothing: caught by a_port
+vn_engine.v:465:39: & -> |: caught by a_far
+vn_engine.v:465:43: [17] -> [16]: caught by a_port
+vn_engine.v:465:48: & -> |: caught by a_far
+vn_engine.v:465:50: ~ -> nothing: caught by a_port
+vn_engine.v:465:52: & -> |: caught by a_port
+vn_engine.v:465:58: | -> &: caught by a_port
+vn_engine.v:465:67: & -> |: caught by a_far
+vn_engine.v:465:69: ~ -> nothing: caught by a_port
+vn_engine.v:465:79: & -> |: caught by a_port
+vn_engine.v:467:7: no flag_set <= ...: caught by a_idle
+vn_engine.v:467:19: 4'd0 -> 4'd1: caught by a_idle
+vn_engine.v:468:7: no flag_clr <= ...: caught by a_idle
+vn_engine.v:468:19: 4'd0 -> 4'd1: caught by a_idle
+vn_engine.v:473:20: condition negated: caught by a_start
+vn_engine.v:473:20: condition dropped: caught by a_keep
+vn_engine.v:473:25: && -> ||: caught by a_keep
+vn_engine.v:473:28: ! -> nothing: caught by a_start
+vn_engine.v:474:13: no state <= ...: caught by a_start
+vn_engine.v:474:31: no pc <= ...: caught by a_fetch
+vn_engine.v:475:13: no o_lvl <= ...: caught by a_start
+vn_engine.v:475:28: no o_oe <= ...: caught by a_start
+vn_engine.v:475:36: 4'd0 -> 4'd1: caught by a_start
+vn_engine.v:475:42: no b_lvl <= ...: caught by a_start
+vn_engine.v:475:59: no b_oe <= ...: caught by a_start
+vn_engine.v:475:73: no ctl <= ...: caught by a_start
+vn_engine.v:475:80: 24'd0 -> 24'd1: caught by a_start
+vn_engine.v:475:87: no ocnt <= ...: caught by a_start
+vn_engine.v:475:95: 6'd0 -> 6'd1: caught by a_start
+vn_engine.v:475:101: no icnt <= ...: caught by a_start
+vn_engine.v:475:109: 6'd0 -> 6'd1: caught by a_start
+vn_engine.v:475:115: no ev_v <= ...: caught by a_edge
+vn_engine.v:475:123: 4'd0 -> 4'd1: caught by a_edge
+vn_engine.v:477:24: no ir <= ...: caught by a_ir
+vn_engine.v:477:40: no state <= ...: caught by a_state
+vn_engine.v:478:20: condition negated: caught by a_wait
+vn_engine.v:478:20: condition dropped: caught by a_wait
+vn_engine.v:478:27: | -> &: caught by a_fetch
+vn_engine.v:478:42: no state <= ...: caught by a_regs
+vn_engine.v:478:58: no pc <= ...: caught by a_regs
+vn_engine.v:479:25: condition negated: caught by a_state
+vn_engine.v:479:25: condition dropped: caught by a_fetch
+vn_engine.v:479:38: no state <= ...: caught by a_regs
+vn_engine.v:479:56: no pc <= ...: caught by a_fetch
+vn_engine.v:480:16: no state <= ...: caught by a_mem
+vn_engine.v:482:10: condition negated: caught by a_inv_halted
+vn_engine.v:482:10: condition dropped: caught by a_inv_halted
+vn_engine.v:482:20: no st_halted <= ...: caught by a_regs
+vn_engine.v:483:10: condition negated: caught by a_stay
+vn_engine.v:483:10: condition dropped: caught by a_stay
+vn_engine.v:483:11: ! -> nothing: caught by a_stay
+vn_engine.v:483:17: no st_halted <= ...: caught by a_stop
+vn_engine.v:486:7: no t <= ...: caught by a_regs
+vn_engine.v:487:10: condition negated: caught by a_regs
+vn_engine.v:487:10: condition dropped: caught by a_regs
+vn_engine.v:487:17: == -> !=: caught by a_regs
+vn_engine.v:487:28: no t <= ...: caught by a_start
+vn_engine.v:487:39: 6'd0 -> 6'd1: caught by a_start
+vn_engine.v:488:10: condition negated: caught by a_regs
+vn_engine.v:488:10: condition dropped: caught by a_regs
+vn_engine.v:488:17: no t[23:6] <= ...: caught by a_wait
+vn_engine.v:488:36: + -> -: caught by a_wait
+vn_engine.v:488:38: 18'd1 -> 18'd0: caught by a_wait
+vn_engine.v:489:10: condition negated: caught by a_idle
+vn_engine.v:489:10: condition dropped: caught by a_regs
+vn_engine.v:489:19: & -> |: caught by a_regs
+vn_engine.v:489:28: != -> ==: caught by a_start
+vn_engine.v:489:39: & -> |: caught by a_regs
+vn_engine.v:489:48: no t <= ...: caught by a_regs
+vn_engine.v:490:10: condition negated: caught by a_idle
+vn_engine.v:490:10: condition dropped: caught by a_idle
+vn_engine.v:490:16: && -> ||: caught by a_regs
+vn_engine.v:490:25: && -> ||: caught by a_start
+vn_engine.v:490:33: == -> !=: caught by a_regs
+vn_engine.v:490:43: && -> ||: caught by a_regs
+vn_engine.v:490:50: && -> ||: caught by a_regs
+vn_engine.v:490:55: [20] -> [19]: caught by a_regs
+vn_engine.v:490:61: || -> &&: caught by a_regs
+vn_engine.v:491:33: == -> !=: caught by a_regs
+vn_engine.v:491:44: && -> ||: caught by a_regs
+vn_engine.v:491:52: && -> ||: caught by a_wait
+vn_engine.v:491:57: [14] -> [13]: caught by a_regs
+vn_engine.v:491:65: no t <= ...: caught by a_regs
+vn_engine.v:492:10: condition negated: caught by a_stay
+vn_engine.v:492:10: condition dropped: caught by a_stay
+vn_engine.v:492:16: && -> ||: caught by a_start
+vn_engine.v:492:25: && -> ||: caught by a_idle
+vn_engine.v:492:31: == -> !=: caught by a_wait
+vn_engine.v:492:40: && -> ||: caught by a_idle
+vn_engine.v:492:45: [26] -> [25]: caught by a_regs
+vn_engine.v:492:51: no t <= ...: caught by a_regs
+vn_engine.v:492:62: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:492:68: + -> -: caught by a_regs
+vn_engine.v:493:10: condition negated: caught by a_regs
+vn_engine.v:493:10: condition dropped: caught by a_regs
+vn_engine.v:493:19: && -> ||: caught by a_idle
+vn_engine.v:493:24: [24] -> [23]: caught by a_regs
+vn_engine.v:493:30: no t <= ...: caught by a_regs
+vn_engine.v:493:41: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:496:10: condition negated: caught by a_start
+vn_engine.v:496:10: condition dropped: caught by a_pins
+vn_engine.v:497:12: condition negated: caught by a_regs
+vn_engine.v:497:12: condition dropped: caught by a_regs
+vn_engine.v:497:18: && -> ||: caught by a_regs
+vn_engine.v:497:21: ! -> nothing: caught by a_regs
+vn_engine.v:497:31: no st_late <= ...: caught by a_regs
+vn_engine.v:498:9: no o_frac <= ...: caught by a_frac
+vn_engine.v:499:12: condition negated: caught by a_pins
+vn_engine.v:499:12: condition dropped: caught by a_pins
+vn_engine.v:500:11: no o_oe <= ...: caught by a_pins
+vn_engine.v:500:25: & -> |: caught by a_pins
+vn_engine.v:500:27: ~ -> nothing: caught by a_pins
+vn_engine.v:500:37: | -> &: caught by a_pins
+vn_engine.v:500:47: & -> |: caught by a_pins
+vn_engine.v:501:14: condition negated: caught by a_pins
+vn_engine.v:501:14: condition dropped: caught by a_pins
+vn_engine.v:501:22: [0] -> [1]: caught by a_pins
+vn_engine.v:501:27: no b_oe <= ...: caught by a_pins
+vn_engine.v:501:41: [0] -> [1]: caught by a_pins
+vn_engine.v:501:45: & -> |: caught by a_pins
+vn_engine.v:502:18: no o_lvl <= ...: caught by a_pins
+vn_engine.v:502:34: & -> |: caught by a_pins
+vn_engine.v:502:36: ~ -> nothing: caught by a_pins
+vn_engine.v:502:46: | -> &: caught by a_pins
+vn_engine.v:502:56: & -> |: caught by a_pins
+vn_engine.v:503:12: condition negated: caught by a_pins
+vn_engine.v:503:12: condition dropped: caught by a_pins
+vn_engine.v:504:11: no o_lvl[0] <= ...: caught by a_pins
+vn_engine.v:504:16: [0] -> [1]: caught by a_pins
+vn_engine.v:505:14: condition negated: caught by a_pins
+vn_engine.v:505:14: condition dropped: caught by a_pins
+vn_engine.v:505:23: no o_lvl[1] <= ...: caught by a_pins
+vn_engine.v:505:28: [1] -> [0]: caught by a_pins
+vn_engine.v:505:35: ~ -> nothing: caught by a_pins
+vn_engine.v:506:14: condition negated: caught by a_pins
+vn_engine.v:506:14: condition dropped: caught by a_pins
+vn_engine.v:506:21: no b_lvl <= ...: caught by a_pins
+vn_engine.v:506:35: ^ -> ~^: caught by a_pins
+vn_engine.v:506:46: ^ -> ~^: caught by a_pins
+vn_engine.v:508:12: condition negated: caught by a_regs
+vn_engine.v:508:12: condition dropped: caught by a_regs
+vn_engine.v:509:11: no lastout <= ...: caught by a_regs
+vn_engine.v:510:14: condition negated: caught by a_regs
+vn_engine.v:510:14: condition dropped: caught by a_regs
+vn_engine.v:510:15: ! -> nothing: caught by a_regs
+vn_engine.v:511:16: condition negated: caught by a_regs
+vn_engine.v:511:16: condition dropped: caught by a_regs
+vn_engine.v:512:43: 4'd0 -> 4'd1: caught by a_regs
+vn_engine.v:512:52: 4'd0 -> 4'd1: caught by a_regs
+vn_engine.v:513:15: no ocnt <= ...: caught by a_regs
+vn_engine.v:513:34: != -> ==: caught by a_regs
+vn_engine.v:513:37: 4'd0 -> 4'd1: caught by a_regs
+vn_engine.v:513:50: - -> +: caught by a_regs
+vn_engine.v:513:52: 6'd4 -> 6'd5: caught by a_regs
+vn_engine.v:513:59: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:516:18: condition negated: caught by a_regs
+vn_engine.v:516:18: condition dropped: caught by a_regs
+vn_engine.v:516:24: != -> ==: caught by a_regs
+vn_engine.v:516:27: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:516:33: no ocnt <= ...: caught by a_regs
+vn_engine.v:516:46: - -> +: caught by a_regs
+vn_engine.v:516:48: 6'd1 -> 6'd0: caught by a_regs
+vn_engine.v:523:12: condition negated: caught by a_regs
+vn_engine.v:523:12: condition dropped: caught by a_regs
+vn_engine.v:523:21: && -> ||: caught by a_regs
+vn_engine.v:523:24: ! -> nothing: caught by a_regs
+vn_engine.v:523:30: && -> ||: caught by a_regs
+vn_engine.v:523:35: != -> ==: caught by a_regs
+vn_engine.v:523:38: 16'd0 -> 16'd1: caught by a_regs
+vn_engine.v:523:45: no c <= ...: caught by a_regs
+vn_engine.v:523:52: - -> +: caught by a_regs
+vn_engine.v:523:54: 16'd1 -> 16'd0: caught by a_regs
+vn_engine.v:527:10: condition negated: caught by a_stay
+vn_engine.v:527:10: condition dropped: caught by a_wait
+vn_engine.v:527:19: || -> &&: caught by a_stop
+vn_engine.v:527:22: ! -> nothing: caught by a_wait
+vn_engine.v:528:9: no state <= ...: caught by a_stop
+vn_engine.v:529:18: 4'd0 -> 4'd1: caught by a_pins
+vn_engine.v:530:9: no o_lvl <= ...: caught by a_pins
+vn_engine.v:532:9: no b_lvl <= ...: caught by a_pins
+vn_engine.v:536:10: condition negated: caught by a_regs
+vn_engine.v:536:10: condition dropped: caught by a_regs
+vn_engine.v:537:9: no lastraw <= ...: caught by a_regs
+vn_engine.v:539:12: condition negated: caught by a_regs
+vn_engine.v:539:12: condition dropped: caught by a_regs
+vn_engine.v:539:18: != -> ==: caught by a_regs
+vn_engine.v:539:30: no st_mm <= ...: caught by a_regs
+vn_engine.v:540:12: condition negated: caught by a_push
+vn_engine.v:540:12: condition dropped: caught by a_regs
+vn_engine.v:540:20: & -> |: caught by a_regs
+vn_engine.v:541:14: condition negated: caught by a_regs
+vn_engine.v:541:14: condition dropped: caught by a_regs
+vn_engine.v:541:20: != -> ==: caught by a_regs
+vn_engine.v:541:30: no st_stuff <= ...: caught by a_regs
+vn_engine.v:544:11: no icnt <= ...: caught by a_regs
+vn_engine.v:545:14: condition negated: caught by a_regs
+vn_engine.v:545:14: condition dropped: caught by a_push
+vn_engine.v:545:23: && -> ||: caught by a_regs
+vn_engine.v:545:33: == -> !=: caught by a_push
+vn_engine.v:546:13: no icnt <= ...: caught by a_regs
+vn_engine.v:546:21: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:546:27: no rx_push <= ...: caught by a_push
+vn_engine.v:546:38: ~ -> nothing: caught by a_push
+vn_engine.v:546:47: no rx_peer <= ...: caught by a_word
+vn_engine.v:546:66: no rx_data <= ...: caught by a_word
+vn_engine.v:546:83: & -> |: caught by a_word
+vn_engine.v:547:16: condition negated: caught by a_regs
+vn_engine.v:547:16: condition dropped: caught by a_regs
+vn_engine.v:547:25: no st_ovf <= ...: caught by a_regs
+vn_engine.v:551:7: no crc <= ...: caught by a_idle
+vn_engine.v:551:21: no crc_pend <= ...: caught by a_idle
+vn_engine.v:551:43: no cfb_q <= ...: caught by a_regs
+vn_engine.v:551:60: ^ -> ~^: caught by a_regs
+vn_engine.v:551:76: [31] -> [30]: caught by a_regs
+vn_engine.v:551:88: [0] -> [1]: caught by a_regs
+vn_engine.v:552:10: condition negated: caught by a_idle
+vn_engine.v:552:10: condition dropped: caught by a_idle
+vn_engine.v:553:9: no runbit <= ...: caught by a_regs
+vn_engine.v:554:12: condition negated: caught by a_regs
+vn_engine.v:554:12: condition dropped: caught by a_regs
+vn_engine.v:554:21: no runlen <= ...: caught by a_regs
+vn_engine.v:554:40: == -> !=: caught by a_regs
+vn_engine.v:554:50: && -> ||: caught by a_regs
+vn_engine.v:554:60: != -> ==: caught by a_regs
+vn_engine.v:554:63: 3'd0 -> 3'd1: caught by a_regs
+vn_engine.v:554:78: + -> -: caught by a_regs
+vn_engine.v:554:80: 3'd1 -> 3'd0: caught by a_regs
+vn_engine.v:554:87: 3'd1 -> 3'd0: caught by a_regs
+vn_engine.v:555:21: no runlen <= ...: caught by a_regs
+vn_engine.v:555:48: + -> -: caught by a_regs
+vn_engine.v:555:50: 3'd1 -> 3'd0: caught by a_regs
+vn_engine.v:555:57: 3'd0 -> 3'd1: caught by a_regs
+vn_engine.v:559:10: condition negated: caught by a_regs
+vn_engine.v:559:10: condition dropped: caught by a_wait
+vn_engine.v:559:25: no osr <= ...: caught by a_regs
+vn_engine.v:559:41: no ocnt <= ...: caught by a_idle
+vn_engine.v:560:10: condition negated: caught by a_idle
+vn_engine.v:560:10: condition dropped: caught by a_idle
+vn_engine.v:560:16: && -> ||: caught by a_wait
+vn_engine.v:560:25: && -> ||: caught by a_idle
+vn_engine.v:560:31: == -> !=: caught by a_wait
+vn_engine.v:560:42: no link <= ...: caught by a_regs
+vn_engine.v:561:10: condition negated: caught by a_idle
+vn_engine.v:561:10: condition dropped: caught by a_idle
+vn_engine.v:561:16: && -> ||: caught by a_flags
+vn_engine.v:561:25: && -> ||: caught by a_idle
+vn_engine.v:561:31: == -> !=: caught by a_flags
+vn_engine.v:561:48: no flag_set <= ...: caught by a_flags
+vn_engine.v:561:71: no flag_clr <= ...: caught by a_flags
+vn_engine.v:562:10: condition negated: caught by a_word
+vn_engine.v:562:10: condition dropped: caught by a_regs
+vn_engine.v:562:16: && -> ||: caught by a_regs
+vn_engine.v:562:26: && -> ||: caught by a_regs
+vn_engine.v:562:32: == -> !=: caught by a_regs
+vn_engine.v:563:9: no rx_push <= ...: caught by a_push
+vn_engine.v:563:20: ~ -> nothing: caught by a_push
+vn_engine.v:563:29: no rx_peer <= ...: caught by a_word
+vn_engine.v:563:42: [24] -> [23]: caught by a_word
+vn_engine.v:564:12: condition negated: caught by a_regs
+vn_engine.v:564:12: condition dropped: caught by a_regs
+vn_engine.v:564:21: no st_ovf <= ...: caught by a_regs
+vn_engine.v:565:9: no rx_data <= ...: caught by a_word
+vn_engine.v:566:12: condition negated: caught by a_regs
+vn_engine.v:566:12: condition dropped: caught by a_regs
+vn_engine.v:566:15: [25] -> [24]: caught by a_regs
+vn_engine.v:566:27: no isr <= ...: caught by a_regs
+vn_engine.v:566:34: 32'd0 -> 32'd1: caught by a_regs
+vn_engine.v:566:41: no icnt <= ...: caught by a_regs
+vn_engine.v:566:49: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:568:10: condition negated: caught by a_idle
+vn_engine.v:568:10: condition dropped: caught by a_idle
+vn_engine.v:570:11: 4'd0 -> 4'd1: caught by a_regs
+vn_engine.v:570:17: no c <= ...: caught by a_regs
+vn_engine.v:571:11: 4'd1 -> 4'd0: caught by a_regs
+vn_engine.v:571:17: no x <= ...: caught by a_regs
+vn_engine.v:572:11: 4'd2 -> 4'd3: caught by a_regs
+vn_engine.v:572:17: no y <= ...: caught by a_regs
+vn_engine.v:573:11: 4'd3 -> 4'd2: caught by a_regs
+vn_engine.v:573:23: no osr <= ...: caught by a_regs
+vn_engine.v:573:36: no ocnt <= ...: caught by a_regs
+vn_engine.v:574:11: 4'd4 -> 4'd5: caught by a_regs
+vn_engine.v:574:17: no p[0] <= ...: caught by a_regs
+vn_engine.v:574:18: [0] -> [1]: caught by a_regs
+vn_engine.v:575:11: 4'd5 -> 4'd4: caught by a_regs
+vn_engine.v:575:17: no p[1] <= ...: caught by a_regs
+vn_engine.v:575:18: [1] -> [0]: caught by a_regs
+vn_engine.v:576:11: 4'd6 -> 4'd7: caught by a_regs
+vn_engine.v:576:17: no p[2] <= ...: caught by a_regs
+vn_engine.v:576:18: [2] -> [1]: caught by a_regs
+vn_engine.v:577:11: 4'd7 -> 4'd6: caught by a_regs
+vn_engine.v:577:17: no p[3] <= ...: caught by a_regs
+vn_engine.v:577:18: [3] -> [2]: caught by a_regs
+vn_engine.v:578:11: 4'd9 -> 4'd8: caught by a_regs
+vn_engine.v:578:23: no isr <= ...: caught by a_regs
+vn_engine.v:578:36: no icnt <= ...: caught by a_regs
+vn_engine.v:578:44: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:579:11: 4'd10 -> 4'd11: caught by a_regs
+vn_engine.v:579:18: no poly[31:16] <= ...: caught by a_regs
+vn_engine.v:580:11: 4'd11 -> 4'd10: caught by a_regs
+vn_engine.v:580:18: no poly[15:0] <= ...: caught by a_regs
+vn_engine.v:581:11: 4'd12 -> 4'd13: caught by a_regs
+vn_engine.v:581:18: no crc <= ...: caught by a_regs
+vn_engine.v:581:41: [0] -> [1]: caught by a_regs
+vn_engine.v:582:11: 4'd13 -> 4'd12: caught by a_regs
+vn_engine.v:582:18: no t <= ...: caught by a_regs
+vn_engine.v:583:11: 4'd14 -> 4'd15: caught by a_regs
+vn_engine.v:583:24: no st_late <= ...: caught by a_regs
+vn_engine.v:583:43: & -> |: caught by a_regs
+vn_engine.v:583:45: ~ -> nothing: caught by a_regs
+vn_engine.v:583:50: [0] -> [1]: caught by a_regs
+vn_engine.v:583:55: no st_stuff <= ...: caught by a_regs
+vn_engine.v:583:76: & -> |: caught by a_regs
+vn_engine.v:583:78: ~ -> nothing: caught by a_regs
+vn_engine.v:583:83: [1] -> [0]: caught by a_regs
+vn_engine.v:584:24: no st_mm <= ...: caught by a_regs
+vn_engine.v:584:39: & -> |: caught by a_regs
+vn_engine.v:584:41: ~ -> nothing: caught by a_regs
+vn_engine.v:584:46: [2] -> [1]: caught by a_regs
+vn_engine.v:584:51: no st_ovf <= ...: caught by a_regs
+vn_engine.v:584:68: & -> |: caught by a_regs
+vn_engine.v:584:70: ~ -> nothing: caught by a_regs
+vn_engine.v:584:75: [3] -> [2]: caught by a_regs
+vn_engine.v:587:10: condition negated: caught by a_start
+vn_engine.v:587:10: condition dropped: caught by a_idle
+vn_engine.v:588:9: no ctl <= ...: caught by a_regs
+vn_engine.v:588:20: == -> !=: caught by a_regs
+vn_engine.v:588:55: no icnt <= ...: caught by a_regs
+vn_engine.v:588:63: 6'd0 -> 6'd1: caught by a_regs
+vn_engine.v:589:12: condition negated: caught by a_regs
+vn_engine.v:589:12: condition dropped: caught by a_regs
+vn_engine.v:589:13: ! -> nothing: caught by a_regs
+vn_engine.v:589:23: no runlen <= ...: caught by a_regs
+vn_engine.v:589:33: 3'd0 -> 3'd1: caught by a_regs
+vn_engine.v:590:12: condition negated: caught by a_regs
+vn_engine.v:590:12: condition dropped: caught by a_regs
+vn_engine.v:590:13: ! -> nothing: caught by a_regs
+vn_engine.v:590:22: no lastraw <= ...: caught by a_regs
+vn_engine.v:592:7: no tx_feed <= ...: caught by a_feedq
+vn_engine.v:593:10: condition negated: caught by a_idle
+vn_engine.v:593:10: condition dropped: caught by a_regs
+vn_engine.v:593:17: no y <= ...: caught by a_regs
+vn_engine.v:593:24: - -> +: caught by a_regs
+vn_engine.v:593:26: 24'd1 -> 24'd0: caught by a_regs
+vn_engine.v:594:10: condition negated: caught by a_stay
+vn_engine.v:594:10: condition dropped: caught by a_idle
+vn_engine.v:594:16: || -> &&: caught by a_wait
+vn_engine.v:594:27: | -> &: caught by a_regs
+vn_engine.v:594:36: && -> ||: caught by a_regs
+vn_engine.v:594:41: [25] -> [24]: caught by a_regs
+vn_engine.v:594:48: no x <= ...: caught by a_wait
+vn_engine.v:594:55: + -> -: caught by a_regs
+vn_engine.v:594:64: | -> &: caught by a_wait
+vn_engine.v:594:68: [24] -> [23]: caught by a_regs
+vn_engine.v:594:76: 24'd4 -> 24'd5: caught by a_regs
+vn_engine.v:594:84: 24'd1 -> 24'd0: caught by a_regs
+vn_engine.v:595:10: condition negated: caught by a_idle
+vn_engine.v:595:10: condition dropped: caught by a_wait
+vn_engine.v:595:17: == -> !=: caught by a_stay
+vn_engine.v:595:26: && -> ||: caught by a_idle
+vn_engine.v:595:39: == -> !=: caught by a_regs
+vn_engine.v:596:19: [24] -> [23]: caught by a_regs
+vn_engine.v:596:38: 24'd0 -> 24'd1: caught by a_regs
+vn_engine.v:597:9: no ocnt <= ...: caught by a_regs
+vn_engine.v:599:10: condition negated: caught by a_regs
+vn_engine.v:599:10: condition dropped: NOT CAUGHT    if (is_ld) ldsel <= x[1:0];    harmless: only the cycle right after an `ld` uses ldsel
+vn_engine.v:599:18: no ldsel <= ...: caught by a_regs
+vn_engine.v:600:10: condition negated: caught by a_idle
+vn_engine.v:600:10: condition dropped: caught by a_idle
+vn_engine.v:600:29: no st_late <= ...: caught by a_clear
+vn_engine.v:600:46: no st_stuff <= ...: caught by a_clear
+vn_engine.v:600:64: no st_mm <= ...: caught by a_clear
+vn_engine.v:600:79: no st_ovf <= ...: caught by a_clear
+vn_engine.v:604:12: condition negated: caught by a_edge
+vn_engine.v:604:12: condition dropped: caught by a_edge
+vn_engine.v:605:11: no ev_old[n] <= ...: caught by g_age[3].a_young
+vn_engine.v:606:14: condition negated: caught by a_edge
+vn_engine.v:606:14: condition dropped: caught by a_edge
+vn_engine.v:606:26: no ev_v[n] <= ...: caught by a_edge
+vn_engine.v:608:12: condition negated: caught by a_edge
+vn_engine.v:608:12: condition dropped: caught by a_edge
+vn_engine.v:608:18: && -> ||: caught by a_edge
+vn_engine.v:608:27: && -> ||: caught by a_edge
+vn_engine.v:608:35: && -> ||: caught by a_edge
+vn_engine.v:608:45: && -> ||: caught by a_edge
+vn_engine.v:608:59: == -> !=: caught by a_edge
+vn_engine.v:608:69: && -> ||: caught by a_edge
+vn_engine.v:609:17: == -> !=: caught by a_edge
+vn_engine.v:609:27: && -> ||: caught by a_edge
+vn_engine.v:609:34: || -> &&: caught by a_edge
+vn_engine.v:609:40: == -> !=: caught by a_edge
+vn_engine.v:609:53: no ev_v[n] <= ...: caught by a_edge
+vn_engine.v:610:12: condition negated: caught by a_edges
+vn_engine.v:610:12: condition dropped: caught by a_edges
+vn_engine.v:610:15: == -> !=: caught by a_edges
+vn_engine.v:610:20: && -> ||: caught by a_edge
+vn_engine.v:611:14: condition negated: caught by a_edges
+vn_engine.v:611:14: condition dropped: caught by a_edge
+vn_engine.v:611:30: no ev_v[0] <= ...: caught by a_edge
+vn_engine.v:611:34: [0] -> [1]: caught by a_edge
+vn_engine.v:611:47: no ev_old[0] <= ...: caught by g_age[0].a_old
+vn_engine.v:611:53: [0] -> [1]: caught by g_age[1].a_young
+vn_engine.v:611:66: no ev_p[0] <= ...: caught by a_edges
+vn_engine.v:611:70: [0] -> [1]: caught by a_edges
+vn_engine.v:611:87: no ev_t[0] <= ...: caught by a_edges
+vn_engine.v:611:91: [0] -> [1]: caught by a_edges
+vn_engine.v:612:21: condition negated: caught by a_edge
+vn_engine.v:612:21: condition dropped: caught by a_edge
+vn_engine.v:613:11: no ev_v[n] <= ...: caught by a_edge
+vn_engine.v:613:28: no ev_old[n] <= ...: caught by g_age[3].a_old
+vn_engine.v:613:47: no ev_p[n] <= ...: caught by a_edges
+vn_engine.v:613:68: no ev_t[n] <= ...: caught by a_edges
+vn_engine.v:613:88: 6'd32 -> 6'd33: caught by a_edges
+vn_engine.v:618:10: condition negated: caught by a_ph_new
+vn_engine.v:618:10: condition dropped: caught by a_ph_step
+vn_engine.v:619:12: condition negated: caught by a_ph_new
+vn_engine.v:619:12: condition dropped: caught by a_ph_step
+vn_engine.v:619:24: no pd_v <= ...: caught by a_phase
+vn_engine.v:619:38: no pd_e <= ...: caught by a_ph_new
+vn_engine.v:619:51: - -> +: caught by a_ph_new
+vn_engine.v:620:17: condition negated: caught by a_phase
+vn_engine.v:620:17: condition dropped: caught by a_phase
+vn_engine.v:620:25: no pd_v <= ...: caught by a_ph_step
+vn_engine.v:621:17: condition negated: caught by a_ph_step
+vn_engine.v:621:17: condition dropped: NOT CAUGHT    else if (pd_v) pd_e <= pd_e[23] ? pd_e + pd_p : pd_e - pd_p;    harmless: pd_e is only read while pd_v is set, and whatever sets pd_v writes pd_e in the same cycle
+vn_engine.v:621:24: no pd_e <= ...: caught by a_ph_step
+vn_engine.v:621:36: [23] -> [22]: caught by a_ph_step
+vn_engine.v:621:48: + -> -: caught by a_ph_step
+vn_engine.v:621:62: - -> +: caught by a_ph_step
+vn_engine.v:622:16: no pd_v <= ...: caught by a_ph_step
+engine: 947 of 947 changes tried; 0 are not valid Verilog, 8 cannot matter; of the other 939, 939 caught (100.0 %), 0 only visible in simulation, 0 not caught, 0 undecided

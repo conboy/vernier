@@ -136,8 +136,8 @@ engine, it did not route on the three metal layers of a tile. [More](docs/archit
 | Clock | 60 MHz | 133 MHz | 200 MHz |
 | Program | 256 instructions per engine | 32 per block, shared by its four | 8 KB per core |
 | Data | 1 KB or more per engine | two registers and a FIFO each | 8 KB per core, 12 KB shared |
-| An output edge falls within | **0.2 ns** of its time (half a delay tap) | one clock, 7.5 ns | one clock, 5 ns |
-| Odd bit rates | exact deadlines | some periods are a clock longer | up to the program |
+| An odd bit rate | exact deadlines | some periods are a clock longer | up to the program |
+| Its jitter, peak to peak | **0.4 to 0.7 ns** (simulated with the delays of the layout) | one clock, 7.5 ns | one clock, 5 ns |
 | Input edges get a time | in hardware, to a delay tap | from a polling loop | in one capture unit, to a clock |
 | Timing in a program | deadlines | counted cycles | counted cycles |
 | CRC, bit stuffing, NRZI | in the datapath | in the program | in the program |

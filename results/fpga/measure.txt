@@ -1,0 +1,12 @@
+# sh fpga/run_hw.sh - measure.py measure.json
+       engine 0: taps per clock out 48.65/46.89 (rise/fall), in 54.00/52.77, one tap = 0.34 ns, loop delay 3.62/3.61 clocks, short line [False, False]
+       engine 1: taps per clock out 48.42/46.46 (rise/fall), in 56.14/54.74, one tap = 0.34 ns, loop delay 3.58/3.59 clocks, short line [False, False]
+       a UART character with 5.703 clocks per bit, fine: edges -0.78 to +0.52 ns from their places
+       a UART character with 5.703 clocks per bit, grid: edges -15.63 to +0.00 ns from their places
+       fine_ns: 1.04 ns peak to peak over 492 edges
+       grid_ns: 14.32 ns peak to peak over 492 edges
+       took_new_rising: always from +2.28 ns on (clock after data); undecided steps: []
+       took_new_falling: always from +2.54 ns on (clock after data); undecided steps: [(2.279, 4071)]
+       periods with edges of the data output: {9: 83, 10: 83, 12: 83, 13: 83, 14: 82, 17: 82}
+       sensor, clock to data, rising_ns: 18.78 ns, 18.51 to 19.81, 166 edges
+       sensor, clock to data, falling_ns: 21.92 ns, 21.90 to 22.42, 165 edges

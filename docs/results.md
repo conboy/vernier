@@ -171,9 +171,10 @@ frames: all 4,003 good ones were taken and all 1,997 damaged ones refused.
 were bugs in the firmware: one program read its own pin too soon after driving it, one receiver missed a
 good frame that came right after a broken one.
 
-What to keep in mind: the draw is blind, but the generator was written before the freeze, so the family of
-protocols was known. The instruction set was not shaped by it: the last instructions were added 40 minutes
-before the first protocol was drawn.
+What to keep in mind: the first three were drawn while the chip was still in its first revision. Their firmware
+runs unchanged on the final one. The last three draws are blind, but the generator was there before the freeze,
+so the family of protocols was known. The instruction set was not shaped by it: the last instructions were
+added 40 minutes before the first protocol was drawn.
 
 ## What this test does not show
 

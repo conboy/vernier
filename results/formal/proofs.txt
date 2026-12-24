@@ -1,0 +1,63 @@
+# sh formal/run.sh
+[isa_idle] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:03 (3)
+[isa_idle] DONE (PASS, rc=0)
+[isa_mem] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:04 (4)
+[isa_mem] DONE (PASS, rc=0)
+[isa_at] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:07 (7)
+[isa_at] DONE (PASS, rc=0)
+[isa_alu] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:07 (7)
+[isa_alu] DONE (PASS, rc=0)
+[isa_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:08 (8)
+[isa_cover] summary:   reached cover statement vn_engine.v_x4 at isa_props.vh:254.5-254.114 step 2
+[isa_cover] summary:   reached cover statement vn_engine.v_wait at isa_props.vh:250.5-250.40 step 2
+[isa_cover] summary:   reached cover statement vn_engine.v_edge at isa_props.vh:257.5-257.59 step 2
+[isa_cover] summary:   reached cover statement vn_engine.v_auto at isa_props.vh:255.5-255.62 step 2
+[isa_cover] summary:   reached cover statement vn_engine.v_second at isa_props.vh:259.5-259.129 step 2
+[isa_cover] DONE (PASS, rc=0)
+[isa_br] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:10 (10)
+[isa_br] DONE (PASS, rc=0)
+[engine_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:01 (1)
+[engine_cover] summary:   reached cover statement vn_engine.c_late at engine_props.vh:70.5-70.28 step 5
+[engine_cover] summary:   reached cover statement vn_engine.c_fire at engine_props.vh:69.5-69.49 step 6
+[engine_cover] summary:   reached cover statement vn_engine.c_starved at engine_props.vh:71.5-71.83 step 8
+[engine_cover] DONE (PASS, rc=0)
+[engine_prove] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:07 (7)
+[engine_prove] summary: successful proof by k-induction.
+[engine_prove] DONE (PASS, rc=0)
+[outline_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+[outline_cover] summary:   reached cover statement vn_outline.c_pulse at outline_props.vh:26.5-26.101 step 3
+[outline_cover] DONE (PASS, rc=0)
+[outline_prove] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+[outline_prove] summary: successful proof by k-induction.
+[outline_prove] DONE (PASS, rc=0)
+[inline_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:01 (1)
+[inline_cover] summary:   reached cover statement vn_inline.c_near at inline_props.vh:58.5-58.55 step 8
+[inline_cover] summary:   reached cover statement vn_inline.c_far at inline_props.vh:57.5-57.57 step 8
+[inline_cover] summary:   reached cover statement vn_inline.c_clip at inline_props.vh:59.5-59.56 step 8
+[inline_cover] DONE (PASS, rc=0)
+[inline_prove] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:12 (12)
+[inline_prove] summary: successful proof by k-induction.
+[inline_prove] DONE (PASS, rc=0)
+[fifo_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+[fifo_cover] DONE (PASS, rc=0)
+[fifo_prove] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+[fifo_prove] summary: successful proof by k-induction.
+[fifo_prove] DONE (PASS, rc=0)
+[spi_prove] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+[spi_prove] summary: successful proof by k-induction.
+[spi_prove] DONE (PASS, rc=0)
+[spi_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:09 (9)
+[spi_cover] summary:   reached cover statement vn_spi.c_read at spi_props.vh:65.5-65.37 step 134
+[spi_cover] summary:   reached cover statement vn_spi.c_fifo at spi_props.vh:66.5-66.62 step 134
+[spi_cover] summary:   reached cover statement vn_spi.c_write at spi_props.vh:64.5-64.33 step 194
+[spi_cover] DONE (PASS, rc=0)
+[chip_cover] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:03 (3)
+[chip_cover] summary:   reached cover statement tt_um_conboy_vernier.c_wait at chip_props.vh:194.5-194.74 step 11
+[chip_cover] summary:   reached cover statement tt_um_conboy_vernier.c_peer at chip_props.vh:195.5-195.62 step 11
+[chip_cover] summary:   reached cover statement tt_um_conboy_vernier.c_meet at chip_props.vh:193.5-193.56 step 11
+[chip_cover] summary:   reached cover statement tt_um_conboy_vernier.c_last at chip_props.vh:196.5-196.61 step 11
+[chip_cover] DONE (PASS, rc=0)
+[chip_prove] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:09 (9)
+[chip_prove] summary: successful proof by k-induction.
+[chip_prove] DONE (PASS, rc=0)
+real	0m50.929s

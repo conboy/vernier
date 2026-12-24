@@ -4,48 +4,70 @@ This file is the project's page in the Tiny Tapeout datasheet.
 
 ## How it works
 
-Vernier is two small programmable protocol engines that keep time in 1/64ths of a clock cycle.
-Each engine has its own 2 KB SRAM for program and data, a four-word queue each way to the host, and a
-serial datapath that does bit order, NRZI, bit stuffing (USB and CAN kinds), CRC, Manchester halves and
-differential pairs. Its program decides every edge: UART, SPI, I2C, JTAG, SWD, 1-Wire, PS/2, WS2812,
-CAN, USB 1.1 device and 10BASE-T Ethernet are all firmware in `fw/`, in either role where that
-makes sense.
+Vernier is a chip that speaks whatever serial protocol you program into it. It has two small engines, and a
+protocol is a program of a few dozen instructions for one of them or both. UART, SPI, I2C, JTAG, SWD, 1-Wire,
+PS/2, WS2812, CAN, S/PDIF, a USB 1.1 device and 10BASE-T Ethernet were in mind when it was designed. Programs
+for 45 more, from HDMI CEC to USB Power Delivery, were written after the design was finished.
 
-The instruction set has no cycle counting. Pins move only through `at +time ...`, which waits for a
-deadline held to 1/64 of a clock and then acts. Deadlines add up, so a period like 10.629 clocks
-(S/PDIF at 44.1 kHz from 60 MHz) is exact on average and never drifts. Output `o0` of each engine
-goes through a 64-tap delay line that places its edge at the fractional instant. Input `i0` goes
-through a matching line that snapshots the last clock period of the wire, 64 samples at a time, so
-edges get 1/64-clock timestamps and `in` can sample at any fraction. The engines calibrate the lines
-against the clock themselves, and the chip measures its own pad round trip.
+Its programs do not count cycles. They say *when* a pin changes: `at +520.83 o0=1` waits until 520.83 clocks after
+the last deadline, then acts. Deadlines are kept in 1/64ths of a clock. Output `o0` of each engine leaves through
+a delay line that puts the edge at that fraction of the cycle, about 0.4 ns from one step to the next. Input
+`i0` enters through a second line that gives every edge a time stamp just as fine. The chip measures both
+lines against its own clock.
 
-Engine outputs reach the pads through a crossbar: any engine pin to any `uio`/`uo` pad, or to one of
-four internal nets that another engine can read. Four flags shared by all engines and the host
-synchronise them. Both can start in the same clock cycle.
+Each engine has 512 words of memory for program and data (256 of them can be program) and a queue of four words
+to the host and back. Its datapath does what has to be done to every bit: bit order, NRZI, bit stuffing, CRC,
+Manchester code, one or four bits at a time.
 
-See `docs/isa.md` for the instruction set and `docs/architecture.md` for the hardware.
+Every engine has four outputs and four inputs, and registers say which pads they are. Any output can go to any
+of the `uio` pads or to `uo[0]` to `uo[5]`, push-pull or open drain, or to one of four nets inside the chip that
+the other engine can read. For four-bit buses each engine has three more data lines.
+
+The manual of the instruction set is `docs/isa.md` in the project's repository, and `docs/architecture.md`
+explains the hardware.
 
 ## How to test
 
-The host talks SPI mode 0 on `ui[5]` (SCK), `ui[6]` (CS_N), `ui[7]` (MOSI) and `uo[7]` (MISO), up
-to about 10 MHz with the default 60 MHz clock. `uo[6]` is high while any engine has received data waiting.
+The host is an SPI controller, mode 0, up to 10 MHz at a clock of 60 MHz. On the demo board this is the
+microcontroller.
 
-1. Read address 0: it returns `0x56524E32` ("VRN2").
-2. Assemble a program and load it with `sw/vernier/host.py`:
+| Pin | |
+|---|---|
+| `ui[5]`, `ui[6]`, `ui[7]` | SCK, CS_N, MOSI |
+| `uo[7]` | MISO |
+| `uo[6]` | high while an engine has words for the host |
 
-       from vernier.asm import assemble
-       from vernier.host import Vernier
-       v = Vernier(link)                      # link.xfer(bytes) -> bytes, one chip select per call
-       await v.load(0, assemble(open("fw/uart_tx.vs").read(), BIT=60e6 / 115200))
-       await v.start(0)
-       await v.send(0, *b"hello")             # 115200 baud 8N1 on uio0
+A transfer is one bit for write (1) or read (0), 15 bits of address, for a read 16 clocks to wait, then 32-bit
+words, most significant bit first.
 
-3. Optionally run `v.calibrate(0, ...)` with `fw/cal.vs` to measure the delay lines (taps per clock
-   for each edge direction), then copy the result to the other engines with `set_cal`.
+**Is it alive?** Read address 0. It returns `0x56524E32`, "VRN2" in ASCII.
+
+**First protocol, no wires needed.** Let engine 0 send with 115,200 baud on `uio[0]`, and engine 1 receive from
+the same pad. `sw/vernier/host.py` does the transfers. It wants an object `link` with one coroutine,
+`xfer(bytes) -> bytes`, that makes one SPI transfer.
+
+    from vernier.asm import assemble
+    from vernier.host import Vernier
+
+    def program(name, **settings):
+        return assemble(open(f"fw/{name}.vs").read(), **settings)
+
+    async def hello(link):
+        v = Vernier(link)
+        await v.load(0, program("uart_tx", BIT=60e6 / 115200))
+        await v.load(1, program("uart_rx", BIT=60e6 / 115200, pins={"uio1": "uio0"}))
+        await v.start(0, 1)
+        await v.send(0, *b"Hi!")
+        print(bytes(await v.recv(1, 3)))
+
+It prints `b'Hi!'`. A serial adapter on `uio[0]` reads the same text.
+
+**Use the delay lines.** `await v.calibrate(0, program("cal"))` measures the lines of engine 0. It returns the
+steps per clock of each line, for rising and falling edges, and sets the engine up with them. At 60 MHz, 1.2 V
+and room temperature expect 42 to 46.
 
 ## External hardware
 
-Nothing special: whatever the chosen protocol talks to (a UART adapter, an SPI flash, an I2C EEPROM,
-a JTAG target...). USB needs the usual series resistors and a 1.5 kOhm pull-up on D- (low speed) or
-D+ (full speed). 10BASE-T needs a transformer (magnetics) and a few resistors. Open-drain buses (I2C,
-1-Wire, PS/2) need their pull-ups.
+None for the test above. Otherwise, whatever speaks the protocol. Open-drain buses (I2C, 1-Wire, PS/2, CEC)
+need their pull-up resistors, CAN a transceiver, 10BASE-T a transformer and a few resistors, USB series resistors
+and a 1.5 kOhm pull-up on D- (low speed) or D+ (full speed).
