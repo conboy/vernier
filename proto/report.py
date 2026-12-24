@@ -64,13 +64,13 @@ def stamp(sim, board):
 
 
 def table(names, sim, board):
-    out = ["| Protocol | On the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |", "|---|---|---|---|---|---|---|"]
+    out = ["| Protocol, and what is on the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |", "|---|---|---|---|---|---|"]
     for n in names:
         s, b = sim["by"].get(n), board["by"].get(n)
         ok = lambda p: "not run" if p is None else "pass" if p["ok"] else "**FAIL**"
         mark = " †" if n in KNOWN else ""
         k = f" ‡{s['squeeze']}" if s and s["squeeze"] > 1 else ""
-        out.append(f"| `{n}`{mark} | {doc(n)} | {words(b or s)} | {items(b or s):,} | {ok(s)}{k} | {ok(b)} | {OTHER.get(n, '')} |")
+        out.append(f"| `{n}`{mark}<br>{doc(n)} | {words(b or s)} | {items(b or s):,} | {ok(s)}{k} | {ok(b)} | {OTHER.get(n, '')} |")
     return "\n".join(out)
 
 

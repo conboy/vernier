@@ -64,60 +64,60 @@ Nothing that is frozen was changed.
 
 ## The 45 held-out protocols
 
-† not quite unknown before the freeze: the four-bit mode was added with LPC and parallel displays in mind,
-and a DALI transmitter existed for the first revision of the chip.
-‡N: in simulation the time constants of the firmware are divided by N, because the protocol takes seconds.
-On the FPGA everything runs in real time.
-"Instructions" counts one engine + the other.
+* "Instructions" counts one engine + the other.
+* † marks the three that were not quite unknown before the freeze: the four-bit mode was added with LPC and
+  parallel displays in mind, and a DALI transmitter existed for the first revision of the chip.
+* ‡N: this protocol takes seconds, so in simulation the time constants of its firmware are divided by N. On the
+  FPGA everything runs in real time.
 
 <!-- held -->
-| Protocol | On the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |
-|---|---|---|---|---|---|---|
-| `ac97` | AC'97 at 12.288 MHz: 20 frames of register accesses and samples each way, the codec on the other engine | 90 + 90 | 320 | pass | pass |  |
-| `am230x` | AM2302/DHT22 humidity sensor, both ends of the wire | 45 + 41 | 22 | pass | pass | host: reads humidity and temperature, checksum checked |
-| `aud` | AUD trace port at 7.5 MHz: 60 branch addresses, compressed to the digits that changed | 21 + 35 | 60 | pass | pass |  |
-| `avr_pdi` | AVR PDI at 2.5 MHz: control registers, key, direct, pointer and block accesses, with a device on the other engine | 76 + 177 | 38 | pass | pass | XMEGA device: memory, pointer, key, repeat |
-| `cec` | HDMI CEC: two complete nodes, a television and a player | 84 + 84 | 5 | pass ‡20 | pass | a second complete node: receives and acknowledges |
-| `dali` † | DALI lighting: a controller and a lamp | 28 + 45 | 17 | pass ‡10 | pass | lamp: takes levels, answers queries |
-| `dcf77` | DCF77: one minute of the time signal | 48 | 17 | pass ‡2000 | pass |  |
-| `dmx512` | DMX512-A: a full universe of 512 channels, 250 kbit/s | 34 | 1,027 | pass | pass |  |
-| `dsi` | DSI lighting: ten light levels, a dimmer on the other engine | 14 + 8 | 30 | pass ‡10 | pass | dimmer: receives the levels |
-| `em4100` | EM4100 RFID tag, 125 kHz, Manchester | 57 | 7 | pass ‡20 | pass |  |
-| `em4305` | EM4305 RFID tags: the writer | 79 | 42 | pass ‡5 | pass |  |
-| `flexray` | FlexRay at 10 Mbit/s: frames of 0 to 254 bytes with both CRCs, and a receiver on the other engine | 105 + 62 | 368 | pass | pass | receiver: both CRCs checked |
-| `gpib` | IEEE-488 with its three-wire handshake: commands under ATN, 40 bytes of data with EOI | 38 + 27 | 88 | pass | pass |  |
-| `graycode` | Gray code: a rotary encoder with four tracks, and its reader | 23 + 25 | 123 | pass | pass | reader: keeps count |
-| `i2s` | I2S audio, controller and receiver, 48 kHz stereo | 25 + 9 | 96 | pass | pass | receiver: stores the samples |
-| `iec` | Commodore serial bus: opens a file on drive 8, a device listens on the other engine | 45 + 34 | 22 | pass | pass | listener: receives every byte with EOI |
-| `ieee488` | The other decoder for both buses: IEEE-488 in parallel (gpib.vs), then Commodore's serial kind (iec.vs) | 38 + 27, 45 + 34 | 55 | pass | pass | the same listener |
-| `ir_nec` | NEC infrared remote with its 38 kHz carrier, and repeat codes | 59 | 7 | pass ‡20 | pass |  |
-| `ir_rc5` | RC-5 infrared remote: two keys, extended commands | 22 | 20 | pass ‡100 | pass |  |
-| `ir_rc6` | RC-6 infrared remote, mode 0: two keys | 35 | 40 | pass ‡100 | pass |  |
-| `lpc` † | LPC at 5 MHz: I/O and memory reads, the device on the other engine (writes checked in its memory) | 69 + 37 | 108 | pass | pass | device: stores writes, answers reads |
-| `maple_bus` | Maple Bus (Dreamcast), 2 Mbit/s: a console port asks, a controller on the other engine answers | 65 + 80 | 273 | pass | pass | controller: answers requests |
-| `mcs48` | MCS-48 external program memory: 100 code bytes fetched across a page boundary, both ends of the bus | 44 + 52 | 100 | pass | pass |  |
-| `mdio` | MDIO, clause 22: a station, and a PHY with 32 registers | 46 + 40 | 12 | pass | pass | PHY with 32 registers |
-| `microwire` | Microwire: a controller, and a 93C66 EEPROM | 44 + 57 | 315 | pass | pass | 93C66 EEPROM: write, erase, read back |
-| `miller` | ISO 14443 A, reader to card: modified Miller code at 106 kbit/s | 58 | 3 | pass | pass |  |
-| `morse` | Morse code: letters and digits, 20 words per minute | 28 | 18 | pass ‡1000 | pass |  |
-| `ook` | On-off keying: an Oregon Scientific v3 weather sensor | 48 | 118 | pass ‡20 | pass |  |
-| `parallel` † | Eight parallel data lines and a clock from two engines, 10 MByte/s: 1,024 bytes | 26 + 20 | 1,027 | pass | pass |  |
-| `pwm` | PWM: random periods and duty cycles, edges to 1/64 clock | 22 | 60 | pass | pass |  |
-| `qi` | Qi wireless charging: what the phone tells the charger | 44 | 40 | pass ‡20 | pass |  |
-| `rc_encode` | PT2262 remote control encoder: twelve random trits, three frames | 35 | 78 | pass ‡8 | pass |  |
-| `sda2506` | SDA 2506: a controller, and the EEPROM itself | 36 + 32 | 31 | pass | pass | the EEPROM: write, read back |
-| `sdcard_sd` | SD card, command line: identification at 400 kHz, then 5 MHz, with a card on the other engine | 80 + 94 | 2,328 | pass | pass | the card: answers with registers and status |
-| `seven_segment` | Seven-segment display: eight lines from two engines, changing in the same cycle | 30 + 26 | 40 | pass | pass |  |
-| `signature` | Signature analysis: a circuit under test, and the analyser | 21 + 30 | 3 | pass | pass | the signature analyser itself |
-| `st7735` | ST7735 display: start-up and a window of pixels, 15 MHz | 33 | 267 | pass | pass |  |
-| `stepper_motor` | Stepper motor: step and direction with speed ramps | 32 | 378 | pass | pass |  |
-| `swim` | SWIM: an STM8 programmer and its target | 96 + 83 | 60 | pass | pass | STM8 target: write, read back |
-| `t55xx` | T55xx RFID tags: the writer | 51 | 13 | pass ‡10 | pass |  |
-| `tdm_audio` | TDM audio: eight channels, 48 kHz | 19 | 240 | pass | pass |  |
-| `tlc5620` | TLC5620: four digital-to-analogue converters | 20 | 51 | pass | pass |  |
-| `usb_power_delivery` | USB PD: a source and a sink negotiate a contract; every message is answered with GoodCRC by the other engine | 139 + 139 | 98 | pass | pass | the other port: receives, answers with GoodCRC |
-| `wiegand` | Wiegand: a card reader and the panel | 42 + 11 | 4 | pass ‡20 | pass | panel: receives the card number |
-| `z80` | Z80 bus at 1.774 MHz: 60 instructions, all five kinds of bus cycle, both ends of the bus | 63 + 59 | 279 | pass | pass |  |
+| Protocol, and what is on the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |
+|---|---|---|---|---|---|
+| `ac97`<br>AC'97 at 12.288 MHz: 20 frames of register accesses and samples each way, the codec on the other engine | 90 + 90 | 320 | pass | pass |  |
+| `am230x`<br>AM2302/DHT22 humidity sensor, both ends of the wire | 45 + 41 | 22 | pass | pass | host: reads humidity and temperature, checksum checked |
+| `aud`<br>AUD trace port at 7.5 MHz: 60 branch addresses, compressed to the digits that changed | 21 + 35 | 60 | pass | pass |  |
+| `avr_pdi`<br>AVR PDI at 2.5 MHz: control registers, key, direct, pointer and block accesses, with a device on the other engine | 76 + 177 | 38 | pass | pass | XMEGA device: memory, pointer, key, repeat |
+| `cec`<br>HDMI CEC: two complete nodes, a television and a player | 84 + 84 | 5 | pass ‡20 | pass | a second complete node: receives and acknowledges |
+| `dali` †<br>DALI lighting: a controller and a lamp | 28 + 45 | 17 | pass ‡10 | pass | lamp: takes levels, answers queries |
+| `dcf77`<br>DCF77: one minute of the time signal | 48 | 17 | pass ‡2000 | pass |  |
+| `dmx512`<br>DMX512-A: a full universe of 512 channels, 250 kbit/s | 34 | 1,027 | pass | pass |  |
+| `dsi`<br>DSI lighting: ten light levels, a dimmer on the other engine | 14 + 8 | 30 | pass ‡10 | pass | dimmer: receives the levels |
+| `em4100`<br>EM4100 RFID tag, 125 kHz, Manchester | 57 | 7 | pass ‡20 | pass |  |
+| `em4305`<br>EM4305 RFID tags: the writer | 79 | 42 | pass ‡5 | pass |  |
+| `flexray`<br>FlexRay at 10 Mbit/s: frames of 0 to 254 bytes with both CRCs, and a receiver on the other engine | 105 + 62 | 368 | pass | pass | receiver: both CRCs checked |
+| `gpib`<br>IEEE-488 with its three-wire handshake: commands under ATN, 40 bytes of data with EOI | 38 + 27 | 88 | pass | pass |  |
+| `graycode`<br>Gray code: a rotary encoder with four tracks, and its reader | 23 + 25 | 123 | pass | pass | reader: keeps count |
+| `i2s`<br>I2S audio, controller and receiver, 48 kHz stereo | 25 + 9 | 96 | pass | pass | receiver: stores the samples |
+| `iec`<br>Commodore serial bus: opens a file on drive 8, a device listens on the other engine | 45 + 34 | 22 | pass | pass | listener: receives every byte with EOI |
+| `ieee488`<br>The other decoder for both buses: IEEE-488 in parallel (gpib.vs), then Commodore's serial kind (iec.vs) | 38 + 27, 45 + 34 | 55 | pass | pass | the same listener |
+| `ir_nec`<br>NEC infrared remote with its 38 kHz carrier, and repeat codes | 59 | 7 | pass ‡20 | pass |  |
+| `ir_rc5`<br>RC-5 infrared remote: two keys, extended commands | 22 | 20 | pass ‡100 | pass |  |
+| `ir_rc6`<br>RC-6 infrared remote, mode 0: two keys | 35 | 40 | pass ‡100 | pass |  |
+| `lpc` †<br>LPC at 5 MHz: I/O and memory reads, the device on the other engine (writes checked in its memory) | 69 + 37 | 108 | pass | pass | device: stores writes, answers reads |
+| `maple_bus`<br>Maple Bus (Dreamcast), 2 Mbit/s: a console port asks, a controller on the other engine answers | 65 + 80 | 273 | pass | pass | controller: answers requests |
+| `mcs48`<br>MCS-48 external program memory: 100 code bytes fetched across a page boundary, both ends of the bus | 44 + 52 | 100 | pass | pass |  |
+| `mdio`<br>MDIO, clause 22: a station, and a PHY with 32 registers | 46 + 40 | 12 | pass | pass | PHY with 32 registers |
+| `microwire`<br>Microwire: a controller, and a 93C66 EEPROM | 44 + 57 | 315 | pass | pass | 93C66 EEPROM: write, erase, read back |
+| `miller`<br>ISO 14443 A, reader to card: modified Miller code at 106 kbit/s | 58 | 3 | pass | pass |  |
+| `morse`<br>Morse code: letters and digits, 20 words per minute | 28 | 18 | pass ‡1000 | pass |  |
+| `ook`<br>On-off keying: an Oregon Scientific v3 weather sensor | 48 | 118 | pass ‡20 | pass |  |
+| `parallel` †<br>Eight parallel data lines and a clock from two engines, 10 MByte/s: 1,024 bytes | 26 + 20 | 1,027 | pass | pass |  |
+| `pwm`<br>PWM: random periods and duty cycles, edges to 1/64 clock | 22 | 60 | pass | pass |  |
+| `qi`<br>Qi wireless charging: what the phone tells the charger | 44 | 40 | pass ‡20 | pass |  |
+| `rc_encode`<br>PT2262 remote control encoder: twelve random trits, three frames | 35 | 78 | pass ‡8 | pass |  |
+| `sda2506`<br>SDA 2506: a controller, and the EEPROM itself | 36 + 32 | 31 | pass | pass | the EEPROM: write, read back |
+| `sdcard_sd`<br>SD card, command line: identification at 400 kHz, then 5 MHz, with a card on the other engine | 80 + 94 | 2,328 | pass | pass | the card: answers with registers and status |
+| `seven_segment`<br>Seven-segment display: eight lines from two engines, changing in the same cycle | 30 + 26 | 40 | pass | pass |  |
+| `signature`<br>Signature analysis: a circuit under test, and the analyser | 21 + 30 | 3 | pass | pass | the signature analyser itself |
+| `st7735`<br>ST7735 display: start-up and a window of pixels, 15 MHz | 33 | 267 | pass | pass |  |
+| `stepper_motor`<br>Stepper motor: step and direction with speed ramps | 32 | 378 | pass | pass |  |
+| `swim`<br>SWIM: an STM8 programmer and its target | 96 + 83 | 60 | pass | pass | STM8 target: write, read back |
+| `t55xx`<br>T55xx RFID tags: the writer | 51 | 13 | pass ‡10 | pass |  |
+| `tdm_audio`<br>TDM audio: eight channels, 48 kHz | 19 | 240 | pass | pass |  |
+| `tlc5620`<br>TLC5620: four digital-to-analogue converters | 20 | 51 | pass | pass |  |
+| `usb_power_delivery`<br>USB PD: a source and a sink negotiate a contract; every message is answered with GoodCRC by the other engine | 139 + 139 | 98 | pass | pass | the other port: receives, answers with GoodCRC |
+| `wiegand`<br>Wiegand: a card reader and the panel | 42 + 11 | 4 | pass ‡20 | pass | panel: receives the card number |
+| `z80`<br>Z80 bus at 1.774 MHz: 60 instructions, all five kinds of bus cycle, both ends of the bus | 63 + 59 | 279 | pass | pass |  |
 <!-- /held -->
 
 `ieee488` is sigrok's second decoder for the buses of `gpib` and `iec`; it uses their firmware.
@@ -125,19 +125,19 @@ On the FPGA everything runs in real time.
 ## The 11 protocols it was designed with
 
 <!-- designed -->
-| Protocol | On the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |
-|---|---|---|---|---|---|---|
-| `uart` | UART 8N1, 115200 baud | 10 + 13 | 24 | pass | pass | receives the bytes |
-| `spi` | SPI, all four modes, full duplex | 21 + 20 | 40 | pass | pass | target: full duplex in modes 0 and 3 |
-| `i2c` | I2C, 400 kHz: controller against an EEPROM target, read by sigrok's EEPROM decoder | 52 + 28 | 12 | pass | pass | EEPROM: stores and returns the bytes |
-| `ps2` | PS/2, 12.5 kHz: keyboard to host | 15 + 16 | 4 | pass | pass | host: receives the keys |
-| `jtag` | JTAG, 5 MHz: reset, then random scans of the instruction and data registers | 20 | 4 | pass | pass |  |
-| `swd` | SWD, 3 MHz: line reset, switch from JTAG, a read nobody answers | 68 | 4 | pass | pass |  |
-| `onewire` | 1-Wire: reset, ROM command, random bytes | 27 | 34 | pass | pass |  |
-| `ws2812` | WS2812 pixels, 800 kbit/s | 18 | 6 | pass | pass |  |
-| `spdif` | S/PDIF, 44.1 kHz stereo, 24 bits, from the engine's own memory | 22 | 237 | pass | pass |  |
-| `can` | CAN 2.0A, 500 kbit/s, by one node on two engines (so nobody acknowledges) | 60 + 58 | 37 | pass | pass | receives the frames, CRC checked |
-| `usb` | USB 1.1, full and low speed: a host asks a device for its descriptor and gives it an address | 125 + 90 + 90 | 42 | pass | pass | host: enumerates the device |
+| Protocol, and what is on the wires | Instructions | Items sigrok read | Simulation | FPGA | The other engine, checked too |
+|---|---|---|---|---|---|
+| `uart`<br>UART 8N1, 115200 baud | 10 + 13 | 24 | pass | pass | receives the bytes |
+| `spi`<br>SPI, all four modes, full duplex | 21 + 20 | 40 | pass | pass | target: full duplex in modes 0 and 3 |
+| `i2c`<br>I2C, 400 kHz: controller against an EEPROM target, read by sigrok's EEPROM decoder | 52 + 28 | 12 | pass | pass | EEPROM: stores and returns the bytes |
+| `ps2`<br>PS/2, 12.5 kHz: keyboard to host | 15 + 16 | 4 | pass | pass | host: receives the keys |
+| `jtag`<br>JTAG, 5 MHz: reset, then random scans of the instruction and data registers | 20 | 4 | pass | pass |  |
+| `swd`<br>SWD, 3 MHz: line reset, switch from JTAG, a read nobody answers | 68 | 4 | pass | pass |  |
+| `onewire`<br>1-Wire: reset, ROM command, random bytes | 27 | 34 | pass | pass |  |
+| `ws2812`<br>WS2812 pixels, 800 kbit/s | 18 | 6 | pass | pass |  |
+| `spdif`<br>S/PDIF, 44.1 kHz stereo, 24 bits, from the engine's own memory | 22 | 237 | pass | pass |  |
+| `can`<br>CAN 2.0A, 500 kbit/s, by one node on two engines (so nobody acknowledges) | 60 + 58 | 37 | pass | pass | receives the frames, CRC checked |
+| `usb`<br>USB 1.1, full and low speed: a host asks a device for its descriptor and gives it an address | 125 + 90 + 90 | 42 | pass | pass | host: enumerates the device |
 <!-- /designed -->
 
 10BASE-T Ethernet has no decoder in sigrok. It is tested against our own receiver model in simulation and
