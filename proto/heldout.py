@@ -619,7 +619,7 @@ async def swim(b):
     assert await b.recv(0, 1) == [1]
     want = ["synchronization frame", "enter sequence", "synchronization frame"]     # what opens the sequence looks the same
     for op, n in (("write", 9), ("read", 9), ("read", 30)):
-        a = at if n == 9 and op == "read" else b.rng.randrange(1000)
+        a = at if n == 9 and op == "read" else b.rng.randrange(1024 - n)
         at = a
         if op == "write":
             ram[a:a + n] = b.bytes(n)
