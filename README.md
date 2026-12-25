@@ -1,5 +1,7 @@
 # Vernier
 
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
+
 **A protocol engine that keeps time in 1/64ths of a clock cycle.**
 
 Two small programmable engines on 8x4 Tiny Tapeout tiles (IHP SG13CMOS5L, 60 MHz), an entry for the
