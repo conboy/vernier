@@ -1,2 +1,23 @@
 # The tests below the clock on the netlist with the delays of the final layout, corner fast (make GATES=yes SDF=... CORNER=fast)
-sources: commit c1a158e
+sources: commit a7ab08a
+pass  test_features.edge_trim  233s
+   trim rise 0, fall 0 taps: the pulse gets +0 ps wider, expected +0 (without the rounding to whole taps: +0)
+   trim rise 1.75, fall 0 taps: the pulse gets -507 ps wider, expected -504 (without the rounding to whole taps: -457)
+   trim rise 0, fall 1.25 taps: the pulse gets +334 ps wider, expected +331 (without the rounding to whole taps: +334)
+   trim rise 0.5, fall 0.5 taps: the pulse gets +114 ps wider, expected +114 (without the rounding to whole taps: +3)
+pass  test_subclock.calibrate  817s
+   fast: taps/clock out 64.31/62.01 in 67.00/64.00 (simulated 63.81/62.37, 66.82/65.28)
+   fast: pad round trip 7.54/7.80 ns (simulated 7.00)
+pass  test_subclock.edge_placement  251s
+   fast: period 10.629 clk: jitter p-p fine 0.15 ns, clock grid 14.51 ns
+   fast: period 8.6806 clk: jitter p-p fine 0.29 ns, clock grid 15.55 ns
+   fast: period 5.03125 clk: jitter p-p fine 0.29 ns, clock grid 16.08 ns
+pass  test_subclock.timestamps  280s
+   fast: 239 intervals, error max 0.59 ns, rms 0.25 ns
+pass  test_subclock.sampling  575s
+   fast: the pin's own falling edge is sampled 60.94 ns after its deadline
+pass  test_subclock.spdif  249s
+   fast: S/PDIF cell 177.15 ns, jitter p-p 0.65 ns, rate error +1 ppm (AES3 allows 4.1 ns, 50 ppm)
+pass  test_subclock.shmoo  599s
+   fast: setup between 3.39 and 3.65 ns (part: 3.4), hold between 1.04 and 1.30 ns (part: 1.3), clock to output 6.25 ns (part: 6.2)
+7 of 7 jobs pass

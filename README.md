@@ -87,8 +87,8 @@ not show. The records are in the repository, so anyone can put them before sigro
 ![Edges of a square wave with the delay line on and off; clock-to-data times of the motion sensor](docs/img/subclock.svg)
 
 * **Any bit rate from any clock.** A period is a number like 10.629 clocks. Deadlines add up exactly, so the
-  rate is right and does not drift. S/PDIF at 44.1 kHz has 0.8 to 1.2 ns of jitter in simulation, where AES3
-  allows 4.1 ns. On the clock grid the same period has 14.6 ns.
+  rate is right and does not drift. S/PDIF at 44.1 kHz has 0.7 ns (fast corner) to 1.6 ns (slow) of jitter in the
+  simulated layout. AES3 allows 4.1 ns, and on the clock grid the same period has 14.6 ns.
 * **The chip is an instrument.** On the FPGA board it talks to a part that nobody here designed, an LSM9DS1
   motion sensor, over I2C and over SPI at up to 10 MHz. It also times it: data follows the clock by 18.8 ns
   (rising) and 21.9 ns (falling), where the data sheet promises 5 to 50 ns. The two engines can also move a
@@ -145,7 +145,7 @@ engine, it did not route on the three metal layers of a tile. [More](docs/archit
 | Program | 256 instructions per engine | 32 per block, shared by its four | 8 KB per core |
 | Data | 1 KB or more per engine | two registers and a FIFO each | 8 KB per core, 12 KB shared |
 | An odd bit rate | exact deadlines | some periods are a clock longer | up to the program |
-| Its jitter, peak to peak | **0.4 to 0.7 ns** (simulated with the delays of the layout) | one clock, 7.5 ns | one clock, 5 ns |
+| Its jitter, peak to peak | **0.15 to 1.0 ns**, from the fast to the slow corner (simulated with the delays of the layout) | one clock, 7.5 ns | one clock, 5 ns |
 | Input edges get a time | in hardware, to a delay tap | from a polling loop | in one capture unit, to a clock |
 | Timing in a program | deadlines | counted cycles | counted cycles |
 | CRC, bit stuffing, NRZI | in the datapath | in the program | in the program |

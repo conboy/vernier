@@ -1,12 +1,12 @@
 # sh fpga/run_hw.sh BITSTREAM
   host_port: ID, both memories in full, FIFOs, clock frequency
-       4 x 4 KB written and read back; clock 59.999 MHz, PLL locked True
+       4 x 4 KB written and read back; clock 60.000 MHz, PLL locked True
   PASS  (2.1 s, 39 scans)
   calibrate: The chip measures its own delay lines; repeatable
-       engine 0: taps per clock out 48.55/46.25 (rise/fall), in 53.96/52.74, one tap = 0.34 ns, loop delay 3.61/3.60 clocks, short line [False, False]
-       engine 1: taps per clock out 48.97/46.08 (rise/fall), in 56.00/54.77, one tap = 0.34 ns, loop delay 3.58/3.58 clocks, short line [False, False]
-       engine 0: taps per clock out 48.76/46.74 (rise/fall), in 54.04/52.80, one tap = 0.34 ns, loop delay 3.61/3.60 clocks, short line [False, False]
-       engine 1: taps per clock out 48.58/46.08 (rise/fall), in 56.05/54.77, one tap = 0.34 ns, loop delay 3.58/3.58 clocks, short line [False, False]
+       engine 0: taps per clock out 48.76/46.60 (rise/fall), in 54.08/52.73, one tap = 0.34 ns, loop delay 3.61/3.60 clocks, short line [False, False]
+       engine 1: taps per clock out 48.86/46.20 (rise/fall), in 56.10/54.77, one tap = 0.34 ns, loop delay 3.58/3.58 clocks, short line [False, False]
+       engine 0: taps per clock out 48.92/46.89 (rise/fall), in 54.04/52.77, one tap = 0.34 ns, loop delay 3.62/3.61 clocks, short line [False, False]
+       engine 1: taps per clock out 48.60/46.25 (rise/fall), in 56.11/54.78, one tap = 0.34 ns, loop delay 3.58/3.58 clocks, short line [False, False]
   PASS  (0.3 s, 3579 scans)
   slow_host: Calibration with a host that pauses for up to 6 ms between transfers
   PASS  (1.4 s, 5365 scans)
@@ -16,10 +16,10 @@
        1.389 Mbit/s, receiver off by -2 %: 128 bytes good
        3.454 Mbit/s, receiver off by +0 %: 128 bytes good
        3.750 Mbit/s, receiver off by +0 %: 128 bytes good
-  PASS  (0.1 s, 953 scans)
+  PASS  (0.1 s, 943 scans)
   uart_limit: The shortest bit at which uart_rx still meets every deadline, wherever in a clock cycle the start edge falls
-       no deadline missed from 16.0 clocks per bit (3.75 Mbit/s); data right from 8.0 (7.50 Mbit/s)
-  PASS  (0.8 s, 8876 scans)
+       no deadline missed from 16.0 clocks per bit (3.75 Mbit/s); data right from 8.25 (7.27 Mbit/s)
+  PASS  (0.9 s, 8907 scans)
   spi: Controller to target, full duplex, mode 0
        SCK 1.00 MHz: 160 bytes each way good
        SCK 2.14 MHz: 160 bytes each way good
@@ -29,33 +29,33 @@
        100 kHz: 20 random writes read back, wrong address refused
        400 kHz: 20 random writes read back, wrong address refused
        1000 kHz: 20 random writes read back, wrong address refused
-  PASS  (0.1 s, 1425 scans)
+  PASS  (0.1 s, 1404 scans)
   ps2: Device to host
-  PASS  (0.0 s, 102 scans)
+  PASS  (0.0 s, 98 scans)
   can: One node on two engines: stuffing, arbitration logic, CRC; nobody else, so no acknowledge
        43 frames at 500 kbit/s
-  PASS  (0.1 s, 486 scans)
+  PASS  (0.1 s, 485 scans)
   ethernet: 10BASE-T transmitter into the receiver. The carrier detector needs a third engine, so the receiver here is told the frame's length instead (one line of eth_rx.vs differs).
        20 frames of 60 to 900 bytes at 10 Mbit/s, FCS good
-  PASS  (0.1 s, 384 scans)
+  PASS  (0.1 s, 379 scans)
   ws2812: Pulse widths of a pixel string, measured by the other engine
-       0: 399.7-400.0 ns high, 1: 799.7-800.0 ns high (wanted 400 and 800)
+       0: 400.0-400.0 ns high, 1: 800.0-800.0 ns high (wanted 400 and 800)
   PASS  (0.0 s, 30 scans)
   sensor_i2c: A part nobody here designed: the board's LSM9DS1 motion sensor, over I2C
-       100 kHz: acceleration -0.067 -0.018 +0.943, together 0.946 g; magnetic field 1.94 gauss; 28.9 degrees C
-       400 kHz: acceleration -0.068 -0.018 +0.950, together 0.953 g; magnetic field 1.94 gauss; 29.2 degrees C
-  PASS  (0.9 s, 4159 scans)
+       100 kHz: acceleration -0.065 -0.014 +0.951, together 0.954 g; magnetic field 1.90 gauss; 31.2 degrees C
+       400 kHz: acceleration -0.065 -0.014 +0.957, together 0.959 g; magnetic field 1.85 gauss; 31.3 degrees C
+  PASS  (0.9 s, 3633 scans)
   sensor_spi: The same sensor over SPI mode 3, up to its limit of 10 MHz
-       1 MHz: acceleration -0.068 -0.018 +0.954, together 0.957 g; magnetic field 1.92 gauss; 29.1 degrees C
-       5 MHz: acceleration -0.067 -0.018 +0.956, together 0.959 g; magnetic field 1.96 gauss; 29.2 degrees C
-       10 MHz: acceleration -0.067 -0.018 +0.957, together 0.960 g; magnetic field 1.90 gauss; 29.2 degrees C
-  PASS  (1.4 s, 6125 scans)
+       1 MHz: acceleration -0.065 -0.014 +0.960, together 0.962 g; magnetic field 1.83 gauss; 31.5 degrees C
+       5 MHz: acceleration -0.065 -0.014 +0.962, together 0.964 g; magnetic field 1.81 gauss; 31.5 degrees C
+       10 MHz: acceleration -0.065 -0.013 +0.963, together 0.965 g; magnetic field 1.79 gauss; 31.5 degrees C
+  PASS  (1.4 s, 5317 scans)
   edge_placement: Tones whose period is no multiple of the clock, delay line on and off
        period 12.629 clocks: 1.04 ns p-p with the delay lines, 14.32 ns on the clock grid
        period 17.03125 clocks: 1.04 ns p-p with the delay lines, 15.89 ns on the clock grid
-       period 23.4567 clocks: 1.30 ns p-p with the delay lines, 16.15 ns on the clock grid
+       period 23.4567 clocks: 1.56 ns p-p with the delay lines, 16.15 ns on the clock grid
   PASS  (0.0 s, 111 scans)
   lockstep: Random programs against the ISA model: pushed words, flags, all of data memory
        200 programs (193 ran to a halt), 9098 instructions, 166 pushed words, 200 KB of memory: identical
-  PASS  (1.9 s, 4271 scans)
+  PASS  (2.4 s, 4271 scans)
 ALL PASSED

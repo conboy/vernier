@@ -129,27 +129,27 @@ in ns, for the slow, typical and fast corner:
 
 | | RTL | Layout | FPGA | On the clock grid |
 |---|---|---|---|---|
-| Jitter at a period of 10.629 clocks | 0.45 / 0.30 / 0.17 | 0.56 / 0.39 / @J1F@ | | 14.6 |
-| at 8.681 clocks | 0.63 / 0.36 / 0.27 | 0.99 / 0.65 / @J2F@ | | 15.6 |
-| at 5.031 clocks | 0.63 / 0.50 / 0.32 | 1.03 / 0.69 / @J3F@ | | 16.2 |
-| at 12.629, 17.031 and 23.457 clocks, both lines together | | | 1.0 to 1.3 | 14.3 to 16.2 |
-| S/PDIF at 44.1 kHz (AES3 allows 4.1) | 1.24 / 0.80 / 0.80 | 1.56 / 1.06 / @JSF@ | | |
-| Time stamps, 239 random intervals: worst, rms | 0.82, 0.30 / 0.67, 0.24 / 0.47, 0.17 | 0.81, 0.29 / 0.62, 0.26 / @TSF@ | | |
+| Jitter at a period of 10.629 clocks | 0.45 / 0.30 / 0.17 | 0.55 / 0.39 / 0.15 | | 14.6 |
+| at 8.681 clocks | 0.63 / 0.36 / 0.27 | 0.97 / 0.64 / 0.29 | | 15.6 |
+| at 5.031 clocks | 0.63 / 0.50 / 0.32 | 1.01 / 0.67 / 0.29 | | 16.2 |
+| at 12.629, 17.031 and 23.457 clocks, both lines together | | | 1.0 to 1.6 | 14.3 to 16.2 |
+| S/PDIF at 44.1 kHz (AES3 allows 4.1) | 1.24 / 0.80 / 0.80 | 1.55 / 1.03 / 0.65 | | |
+| Time stamps, 239 random intervals: worst, rms | 0.82, 0.30 / 0.67, 0.24 / 0.47, 0.17 | 0.72, 0.27 / 0.62, 0.24 / 0.59, 0.25 | | |
 
 Calibration, in taps per clock, against what the simulation really has:
 
 | Output line, rising / falling | Slow | Typical | Fast |
 |---|---|---|---|
 | RTL: measured (true) | 26.3 / 25.0 (26.5 / 25.3) | 40.0 / 38.9 (40.2 / 38.8) | 56.2 / 54.4 (55.6 / 53.8) |
-| Layout: measured (true) | 27.5 / 26.1 (27.5 / 26.2) | 43.1 / 41.9 (43.5 / 42.0) | @CF@ |
+| Layout: measured (true) | 27.5 / 26.0 (27.5 / 26.2) | 43.1 / 41.9 (43.5 / 42.0) | 64.3 / 62.0 (63.8 / 62.4) |
 
 And the chip as an instrument, on a flip-flop model beside it whose values are known:
 
 | | True | RTL | Layout |
 |---|---|---|---|
-| Setup | 3.4 | 3.1-3.9 / 3.4-3.7 / 3.7-3.9 | 3.9-4.4 / 3.4-3.7 / @SUF@ |
-| Hold | 1.3 | 1.3-2.1 / 0.8-1.3 / 1.6-1.8 | 1.0-1.8 / 0.8-1.3 / @HOF@ |
-| Clock to output | 6.2 | 6.25 / 6.25 / 5.73 | 5.73 / 5.99 / @COF@ |
+| Setup | 3.4 | 3.1-3.9 / 3.4-3.7 / 3.7-3.9 | 3.9-4.4 / 3.4-3.7 / 3.4-3.7 |
+| Hold | 1.3 | 1.3-2.1 / 0.8-1.3 / 1.6-1.8 | 1.0-1.8 / 0.8-1.3 / 1.0-1.3 |
+| Clock to output | 6.2 | 6.25 / 6.25 / 5.73 | 5.73 / 5.99 / 6.25 |
 
 ## The final netlist
 
@@ -164,8 +164,8 @@ wire into its data pin is lost, 1 to 4 ps at the samplers of the input lines.
 
 These tests allow for one thing that the RTL does not have: on its way through the crossbar to a pad, a rising
 edge takes up to 0.34 ns longer or shorter than a falling one (typical corner; it depends on the engine and the
-pad). `trim` can even it out for one pad per engine. Test `edge_trim` checks that a trim of 1.75 taps moves the
-edges by 671 ps where 670 are expected.
+pad). `trim` can even it out for one pad per engine. Test `edge_trim` checks it: a trim of 1.75 taps moves the edges
+by 671 ps, where 668 are expected.
 
 ## The layout
 
@@ -195,7 +195,7 @@ The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as de
 | WS2812 pulses, timed by the other engine | 399.7 to 400.0 ns and 799.7 to 800.0 ns, wanted 400 and 800 |
 | Motion sensor LSM9DS1, over I2C and SPI up to 10 MHz | reads 0.95 to 0.96 g at rest |
 | The same sensor's data, clock to data | rises after 18.8 ns, falls after 21.9 ns; the data sheet allows 5 to 50 |
-| A flip-flop, clock against data in steps of 0.26 ns | takes a new 1 from +2.3 ns on, a new 0 from +2.5 ns on (the FPGA's wiring included); 4,096 tries per step |
+| A flip-flop, clock against data in steps of 0.26 ns, 4,096 tries per step | takes a new 1 from +1.7 ns on, a new 0 from +2.2 ns on (the FPGA's wiring included). An earlier run found 2.3 and 2.5: both edges are rounded to taps of 0.34 ns |
 
 ## Bugs and what found them
 

@@ -1,12 +1,12 @@
 typ          edge  tap ps  span clocks   DNL taps  INL taps   INL ps
 engine 0 in   rise   365.6      1.56        0.05      0.04       13
 engine 0 in   fall   381.9      1.63        0.04      0.03       13
-engine 0 out  rise   386.4      1.46        0.07      0.13       49
-engine 0 out  fall   400.5      1.52        0.09      0.13       51
+engine 0 out  rise   386.2      1.46        0.07      0.13       50
+engine 0 out  fall   400.4      1.52        0.09      0.13       52
 engine 1 in   rise   365.0      1.55        0.03      0.04       14
 engine 1 in   fall   381.3      1.62        0.03      0.04       17
 engine 1 out  rise   385.5      1.46        0.07      0.18       70
 engine 1 out  fall   399.7      1.52        0.07      0.16       64
 rising edges after falling ones, ps, pads uio_out[0] uio_out[1] uio_out[2] uio_out[3] uio_out[4] uio_out[5] uio_out[6] uio_out[7] uo_out[0] uo_out[1] uo_out[2] uo_out[3] uo_out[4] uo_out[5]
-engine 0:  -247  -216  -270  -276  -135  -234  -224  -145  -290  -295  -303  -204   -58  -150   mean -218 (-0.56 taps)
-engine 1:   +58    +3   -60   +17  +331    -0   +43  +184    -4   -10   -25   +81  -127   -11   mean +34 (+0.09 taps)
+engine 0:  -247  -216  -270  -276  -132  -235  -218  -141  -290  -295  -303  -204   -57  -150   mean -217 (-0.56 taps)
+engine 1:   +58    +3   -60   +17  +335    -1   +48  +188    -5   -11   -25   +81  -126   -11   mean +35 (+0.09 taps)

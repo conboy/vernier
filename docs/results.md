@@ -36,8 +36,8 @@ What ran:
 | | Simulation | Board |
 |---|---|---|
 | Chip | RTL in Verilator | FPGA |
-| Run at | 2026-12-24 22:22 UTC | 2026-12-24 22:18 UTC |
-| Commit | `3631eb0d5aa9-dirty` | `c324d0699005` |
+| Run at | 2026-12-25 00:07 UTC | 2026-12-25 00:03 UTC |
+| Commit | `cadfbef158ea` | `a4140bebc3e0` |
 | Changed since the freeze | nothing | nothing |
 | Bitstream, SHA-256 | – | `60cfb0e812ff1192…` |
 | Seed of the random data | `c00425979cdf…` | `c00425979cdf…` |
@@ -179,7 +179,7 @@ async def dmx512(b):
 | `morse`<br>Morse code: letters and digits, 20 words per minute | 28 | 18 | pass ‡1000 | pass |  |
 | `ook`<br>On-off keying: an Oregon Scientific v3 weather sensor | 48 | 118 | pass ‡20 | pass |  |
 | `parallel` †<br>Eight parallel data lines and a clock from two engines, 10 MByte/s: 1,024 bytes | 26 + 20 | 1,027 | pass | pass |  |
-| `pwm`<br>PWM: random periods and duty cycles, edges to 1/64 clock | 22 | 60 | pass | pass |  |
+| `pwm`<br>PWM: random periods and duty cycles, edges to 1/64 clock | 22 | 66 | pass | pass |  |
 | `qi`<br>Qi wireless charging: what the phone tells the charger | 44 | 40 | pass ‡20 | pass |  |
 | `rc_encode`<br>PT2262 remote control encoder: twelve random trits, three frames | 35 | 78 | pass ‡8 | pass |  |
 | `sda2506`<br>SDA 2506: a controller, and the EEPROM itself | 36 + 32 | 31 | pass | pass | the EEPROM: write, read back |
@@ -214,7 +214,7 @@ async def dmx512(b):
 | `ws2812`<br>WS2812 pixels, 800 kbit/s | 18 | 6 | pass | pass |  |
 | `spdif`<br>S/PDIF, 44.1 kHz stereo, 24 bits, from the engine's own memory | 22 | 237 | pass | pass |  |
 | `can`<br>CAN 2.0A, 500 kbit/s, by one node on two engines (so nobody acknowledges) | 60 + 58 | 37 | pass | pass | receives the frames, CRC checked |
-| `usb`<br>USB 1.1, full and low speed: a host asks a device for its descriptor and gives it an address | 125 + 90 + 90 | 42 | pass | pass | host: enumerates the device |
+| `usb`<br>USB 1.1, full and low speed: a host asks a device for its descriptor and gives it an address | 126 + 91 + 91 | 42 | pass | pass | host: enumerates the device |
 <!-- /designed -->
 
 10BASE-T Ethernet has no decoder in sigrok. It is tested against our own receiver model in simulation and

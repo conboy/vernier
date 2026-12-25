@@ -1,33 +1,34 @@
 # The tests on the netlist of the final layout, without delays (make GATES=yes)
-sources: commit 5ef5d1d
-pass  test.host_port  11s
-pass  test.uart_tx  14s
-pass  test.uart_rx  10s
-pass  test.spi_controller_all_modes  30s
-pass  test.spi_target  14s
-pass  test.i2c_controller  89s
-pass  test.i2c_target  29s
-pass  test_features.pin_map  295s
-pass  test_features.four_lanes  57s
-pass  test_features.engine_to_engine  38s
-pass  test_protocols.jtag  42s
-pass  test_protocols.swd  26s
-pass  test_protocols.ws2812  33s
-pass  test_protocols.onewire  189s
-pass  test_protocols.ps2  114s
-pass  test_protocols.can  87s
-pass  test_protocols.usb_low_speed  264s
+sources: commit a96de72
+pass  test.host_port  8s
+pass  test.uart_tx  10s
+pass  test.uart_rx  9s
+pass  test.spi_controller_all_modes  26s
+pass  test.spi_target  9s
+pass  test.i2c_controller  85s
+pass  test.i2c_target  23s
+pass  test_features.pin_map  294s
+pass  test_features.four_lanes  55s
+pass  test_features.engine_to_engine  33s
+pass  test_features.uart_rx_phases  29s
+pass  test_protocols.jtag  35s
+pass  test_protocols.swd  20s
+pass  test_protocols.ws2812  23s
+pass  test_protocols.onewire  184s
+pass  test_protocols.ps2  108s
+pass  test_protocols.can  84s
+pass  test_protocols.usb_low_speed  243s
    usb low speed +0 ppm: device turnaround 4.61-4.63 bit times
-   usb low speed +15000 ppm: device turnaround 4.40-4.51 bit times
-   usb low speed -15000 ppm: device turnaround 4.71-4.83 bit times
-pass  test_protocols.usb_full_speed  123s
+   usb low speed +15000 ppm: device turnaround 4.41-4.51 bit times
+   usb low speed -15000 ppm: device turnaround 4.71-4.81 bit times
+pass  test_protocols.usb_full_speed  119s
    usb full speed +0 ppm: device turnaround 5.30-5.48 bit times
-   usb full speed +2500 ppm: device turnaround 5.28-5.43 bit times
+   usb full speed +2500 ppm: device turnaround 5.27-5.43 bit times
    usb full speed -2500 ppm: device turnaround 5.31-5.46 bit times
-pass  test_protocols.ethernet_tx  25s
-pass  test_protocols.two_at_once  94s
+pass  test_protocols.ethernet_tx  29s
+pass  test_protocols.two_at_once  95s
    both protocols active together for 752 us
-pass  test_protocols.ethernet_rx  208s
-pass  test_starved.host_reaches_memory  11s
-pass  test_starved.feed_ends_the_wait  10s
-pass  test_features.uart_rx_phases  28s
+pass  test_protocols.ethernet_rx  239s
+pass  test_starved.host_reaches_memory  8s
+pass  test_starved.feed_ends_the_wait  8s
+24 of 24 jobs pass

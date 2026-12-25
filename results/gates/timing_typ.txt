@@ -1,23 +1,23 @@
 # The tests below the clock on the netlist with the delays of the final layout, corner typ (make GATES=yes SDF=... CORNER=typ)
-sources: commit 3236f10
-pass  test_features.edge_trim  205s
-   trim rise 0, fall 0 taps: the pulse is +0 ps wide of the untrimmed one, expected +0
-   trim rise 1.75, fall 0 taps: the pulse is -671 ps wide of the untrimmed one, expected -670
-   trim rise 0, fall 1.25 taps: the pulse is +499 ps wide of the untrimmed one, expected +497
-   trim rise 0.5, fall 0.5 taps: the pulse is +6 ps wide of the untrimmed one, expected +7
-pass  test_subclock.calibrate  864s
-   typ: taps/clock out 43.11/41.85 in 45.97/43.81 (simulated 43.50/41.95, 45.82/43.85)
-   typ: pad round trip 8.15/8.28 ns (simulated 7.00)
-pass  test_subclock.edge_placement  211s
+sources: commit a7ab08a
+pass  test_features.edge_trim  201s
+   trim rise 0, fall 0 taps: the pulse gets +0 ps wider, expected +0 (without the rounding to whole taps: +0)
+   trim rise 1.75, fall 0 taps: the pulse gets -671 ps wider, expected -668 (without the rounding to whole taps: -670)
+   trim rise 0, fall 1.25 taps: the pulse gets +499 ps wider, expected +496 (without the rounding to whole taps: +496)
+   trim rise 0.5, fall 0.5 taps: the pulse gets +5 ps wider, expected +7 (without the rounding to whole taps: +7)
+pass  test_subclock.calibrate  723s
+   typ: taps/clock out 43.11/41.85 in 45.89/43.81 (simulated 43.51/41.96, 45.82/43.85)
+   typ: pad round trip 8.11/8.28 ns (simulated 7.00)
+pass  test_subclock.edge_placement  217s
    typ: period 10.629 clk: jitter p-p fine 0.39 ns, clock grid 14.42 ns
-   typ: period 8.6806 clk: jitter p-p fine 0.65 ns, clock grid 15.46 ns
-   typ: period 5.03125 clk: jitter p-p fine 0.69 ns, clock grid 15.99 ns
-pass  test_subclock.timestamps  237s
-   typ: 239 intervals, error max 0.62 ns, rms 0.26 ns
-pass  test_subclock.sampling  615s
+   typ: period 8.6806 clk: jitter p-p fine 0.64 ns, clock grid 15.46 ns
+   typ: period 5.03125 clk: jitter p-p fine 0.67 ns, clock grid 15.99 ns
+pass  test_subclock.timestamps  216s
+   typ: 239 intervals, error max 0.62 ns, rms 0.24 ns
+pass  test_subclock.sampling  493s
    typ: the pin's own falling edge is sampled 61.98 ns after its deadline
-pass  test_subclock.spdif  213s
-   typ: S/PDIF cell 177.15 ns, jitter p-p 1.06 ns, rate error +1 ppm (AES3 allows 4.1 ns, 50 ppm)
-pass  test_subclock.shmoo  626s
+pass  test_subclock.spdif  200s
+   typ: S/PDIF cell 177.15 ns, jitter p-p 1.03 ns, rate error +1 ppm (AES3 allows 4.1 ns, 50 ppm)
+pass  test_subclock.shmoo  523s
    typ: setup between 3.39 and 3.65 ns (part: 3.4), hold between 0.78 and 1.30 ns (part: 1.3), clock to output 5.99 ns (part: 6.2)
 7 of 7 jobs pass

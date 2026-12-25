@@ -1,7 +1,23 @@
 # The tests below the clock on the netlist with the delays of the final layout, corner slow (make GATES=yes SDF=... CORNER=slow)
-sources: commit 3236f10
-pass  test_features.edge_trim  143s
-   trim rise 0, fall 0 taps: the pulse is +0 ps wide of the untrimmed one, expected +0
-   trim rise 1.75, fall 0 taps: the pulse is -1102 ps wide of the untrimmed one, expected -1062
-   trim rise 0, fall 1.25 taps: the pulse is +797 ps wide of the untrimmed one, expected +794
-   trim rise 0.5, fall 0.5 taps: the pulse is -66 ps wide of the untrimmed one, expected +14
+sources: commit a7ab08a
+pass  test_features.edge_trim  267s
+   trim rise 0, fall 0 taps: the pulse gets +0 ps wider, expected +0 (without the rounding to whole taps: +0)
+   trim rise 1.75, fall 0 taps: the pulse gets -1101 ps wider, expected -1099 (without the rounding to whole taps: -1062)
+   trim rise 0, fall 1.25 taps: the pulse gets +797 ps wider, expected +791 (without the rounding to whole taps: +794)
+   trim rise 0.5, fall 0.5 taps: the pulse gets -66 ps wider, expected -68 (without the rounding to whole taps: +14)
+pass  test_subclock.calibrate  819s
+   slow: taps/clock out 27.52/25.99 in 28.80/27.23 (simulated 27.46/26.23, 28.94/27.40)
+   slow: pad round trip 8.48/8.98 ns (simulated 7.00)
+pass  test_subclock.edge_placement  293s
+   slow: period 10.629 clk: jitter p-p fine 0.55 ns, clock grid 14.37 ns
+   slow: period 8.6806 clk: jitter p-p fine 0.97 ns, clock grid 15.41 ns
+   slow: period 5.03125 clk: jitter p-p fine 1.01 ns, clock grid 15.94 ns
+pass  test_subclock.timestamps  317s
+   slow: 239 intervals, error max 0.72 ns, rms 0.27 ns
+pass  test_subclock.sampling  612s
+   slow: the pin's own falling edge is sampled 65.10 ns after its deadline
+pass  test_subclock.spdif  286s
+   slow: S/PDIF cell 177.15 ns, jitter p-p 1.55 ns, rate error +0 ppm (AES3 allows 4.1 ns, 50 ppm)
+pass  test_subclock.shmoo  636s
+   slow: setup between 3.91 and 4.43 ns (part: 3.4), hold between 1.04 and 1.82 ns (part: 1.3), clock to output 5.73 ns (part: 6.2)
+7 of 7 jobs pass

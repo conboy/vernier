@@ -1,6 +1,6 @@
 # python3 scripts/wire_model.py final.def nom.spef
 25492 nets, 1.79 m of wire; median error of the fit 12 %
-  "Metal2": { "cap": 1.499e-04 }      0.150 fF/um over 564 mm
-  "Metal3": { "cap": 1.951e-04 }      0.195 fF/um over 960 mm
-  "Metal4": { "cap": 1.496e-04 }      0.150 fF/um over 269 mm
+  "Metal2": { "cap": 1.499e-04 }      0.150 fF/um over 563 mm
+  "Metal3": { "cap": 1.950e-04 }      0.195 fF/um over 960 mm
+  "Metal4": { "cap": 1.499e-04 }      0.150 fF/um over 270 mm
   and 0.01 fF per net for its vias and pins

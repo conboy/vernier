@@ -7,3 +7,118 @@ pass  test.spi_controller_all_modes  132s
 pass  test.spi_target  37s
 pass  test.i2c_controller  325s
 pass  test.i2c_target  90s
+pass  test_features.pin_map  1150s
+pass  test_features.four_lanes  227s
+pass  test_features.engine_to_engine  168s
+pass  test_features.edge_trim  135s
+   trim rise 0, fall 0 taps: the pulse is +0 ps wide of the untrimmed one, expected +0
+   trim rise 1.75, fall 0 taps: the pulse is -731 ps wide of the untrimmed one, expected -726
+   trim rise 0, fall 1.25 taps: the pulse is +553 ps wide of the untrimmed one, expected +538
+   trim rise 0.5, fall 0.5 taps: the pulse is +31 ps wide of the untrimmed one, expected +8
+pass  test_features.uart_rx_phases  108s
+pass  test_protocols.jtag  132s
+pass  test_protocols.swd  89s
+pass  test_protocols.ws2812  99s
+pass  test_protocols.onewire  634s
+pass  test_protocols.ps2  155s
+pass  test_protocols.can  162s
+pass  test_protocols.usb_low_speed  816s
+   usb low speed +0 ppm: device turnaround 4.61-4.63 bit times
+   usb low speed +15000 ppm: device turnaround 4.43-4.52 bit times
+   usb low speed -15000 ppm: device turnaround 4.73-4.84 bit times
+pass  test_protocols.usb_full_speed  421s
+   usb full speed +0 ppm: device turnaround 5.40-5.54 bit times
+   usb full speed +2500 ppm: device turnaround 5.38-5.55 bit times
+   usb full speed -2500 ppm: device turnaround 5.44-5.54 bit times
+pass  test_protocols.ethernet_tx  95s
+pass  test_protocols.two_at_once  202s
+   both protocols active together for 752 us
+pass  test_protocols.ethernet_rx  412s
+pass  test_random.lockstep@1  228s
+   10 random programs, 482 instructions, 198 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@11  234s
+   10 random programs, 449 instructions, 223 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@21  239s
+   10 random programs, 435 instructions, 194 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@31  288s
+   10 random programs, 443 instructions, 198 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@41  267s
+   10 random programs, 450 instructions, 227 pin actions: identical; memory compared after 9
+pass  test_random.lockstep@51  220s
+   10 random programs, 426 instructions, 125 pin actions: identical; memory compared after 9
+pass  test_random.lockstep@61  301s
+   10 random programs, 480 instructions, 208 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@71  245s
+   10 random programs, 442 instructions, 178 pin actions: identical; memory compared after 9
+pass  test_random.lockstep@81  281s
+   10 random programs, 464 instructions, 245 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@91  255s
+   10 random programs, 428 instructions, 154 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@101  255s
+   10 random programs, 488 instructions, 220 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@111  292s
+   10 random programs, 470 instructions, 956 pin actions: identical; memory compared after 9
+pass  test_random.lockstep@121  251s
+   10 random programs, 461 instructions, 165 pin actions: identical; memory compared after 9
+pass  test_random.lockstep@131  237s
+   10 random programs, 437 instructions, 167 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@141  237s
+   10 random programs, 474 instructions, 220 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@151  196s
+   10 random programs, 449 instructions, 175 pin actions: identical; memory compared after 9
+pass  test_random.lockstep@161  207s
+   10 random programs, 466 instructions, 171 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@171  220s
+   10 random programs, 459 instructions, 855 pin actions: identical; memory compared after 8
+pass  test_random.lockstep@181  210s
+   10 random programs, 458 instructions, 177 pin actions: identical; memory compared after 10
+pass  test_random.lockstep@191  206s
+   10 random programs, 437 instructions, 184 pin actions: identical; memory compared after 9
+pass  test_starved.host_reaches_memory  23s
+pass  test_starved.feed_ends_the_wait  29s
+pass  test_subclock.calibrate.typ  1252s
+   typ: taps/clock out 40.00/38.91 in 40.00/39.00 (simulated 40.16/38.76, 40.16/38.76)
+   typ: pad round trip 6.45/6.74 ns (simulated 7.00)
+pass  test_subclock.calibrate.slow  1243s
+   slow: taps/clock out 26.28/24.98 in 26.41/25.27 (simulated 26.45/25.25, 26.45/25.25)
+   slow: pad round trip 7.12/7.55 ns (simulated 7.00)
+pass  test_subclock.calibrate.fast  1260s
+   fast: taps/clock out 56.15/54.44 in 56.00/54.00 (simulated 55.55/53.76, 55.55/53.76)
+   fast: pad round trip 6.66/6.44 ns (simulated 7.00)
+pass  test_subclock.edge_placement.typ  107s
+   typ: period 10.629 clk: jitter p-p fine 0.30 ns, clock grid 14.58 ns
+   typ: period 8.6806 clk: jitter p-p fine 0.36 ns, clock grid 15.62 ns
+   typ: period 5.03125 clk: jitter p-p fine 0.50 ns, clock grid 16.15 ns
+pass  test_subclock.edge_placement.slow  110s
+   slow: period 10.629 clk: jitter p-p fine 0.45 ns, clock grid 14.58 ns
+   slow: period 8.6806 clk: jitter p-p fine 0.63 ns, clock grid 15.62 ns
+   slow: period 5.03125 clk: jitter p-p fine 0.63 ns, clock grid 16.15 ns
+pass  test_subclock.edge_placement.fast  109s
+   fast: period 10.629 clk: jitter p-p fine 0.17 ns, clock grid 14.58 ns
+   fast: period 8.6806 clk: jitter p-p fine 0.27 ns, clock grid 15.62 ns
+   fast: period 5.03125 clk: jitter p-p fine 0.32 ns, clock grid 16.15 ns
+pass  test_subclock.timestamps.typ  165s
+   typ: 239 intervals, error max 0.67 ns, rms 0.24 ns
+pass  test_subclock.timestamps.slow  167s
+   slow: 239 intervals, error max 0.82 ns, rms 0.30 ns
+pass  test_subclock.timestamps.fast  158s
+   fast: 239 intervals, error max 0.47 ns, rms 0.17 ns
+pass  test_subclock.sampling.typ  1209s
+   typ: the pin's own falling edge is sampled 58.85 ns after its deadline
+pass  test_subclock.sampling.slow  1258s
+   slow: the pin's own falling edge is sampled 59.89 ns after its deadline
+pass  test_subclock.sampling.fast  1246s
+   fast: the pin's own falling edge is sampled 58.85 ns after its deadline
+pass  test_subclock.spdif.typ  77s
+   typ: S/PDIF cell 177.15 ns, jitter p-p 0.80 ns, rate error +1 ppm (AES3 allows 4.1 ns, 50 ppm)
+pass  test_subclock.spdif.slow  79s
+   slow: S/PDIF cell 177.15 ns, jitter p-p 1.24 ns, rate error +0 ppm (AES3 allows 4.1 ns, 50 ppm)
+pass  test_subclock.spdif.fast  85s
+   fast: S/PDIF cell 177.15 ns, jitter p-p 0.80 ns, rate error +0 ppm (AES3 allows 4.1 ns, 50 ppm)
+pass  test_subclock.shmoo.typ  591s
+   typ: setup between 3.39 and 3.65 ns (part: 3.4), hold between 0.78 and 1.30 ns (part: 1.3), clock to output 6.25 ns (part: 6.2)
+pass  test_subclock.shmoo.slow  594s
+   slow: setup between 3.12 and 3.91 ns (part: 3.4), hold between 1.30 and 2.08 ns (part: 1.3), clock to output 6.25 ns (part: 6.2)
+pass  test_subclock.shmoo.fast  597s
+   fast: setup between 3.65 and 3.91 ns (part: 3.4), hold between 1.56 and 1.82 ns (part: 1.3), clock to output 5.73 ns (part: 6.2)
+63 of 63 jobs pass

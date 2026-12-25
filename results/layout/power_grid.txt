@@ -34,6 +34,6 @@
 [WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1671.810um, 149.915um) - (1674.620um, 156.035um), layer: Metal4.
 [WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1694.290um, 149.915um) - (1697.100um, 156.035um), layer: Metal4.
 [ERROR PSM-0069] Check connectivity failed on VPWR.
-ERR PSM-0069
+not clean: PSM-0069
 == VGND
 [INFO PSM-0040] All shapes on net VGND are connected.

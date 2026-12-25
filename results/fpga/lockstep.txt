@@ -1,7 +1,7 @@
 # COUNT=20000 sh fpga/run_hw.sh - lockstep
   lockstep: Random programs against the ISA model: pushed words, flags, all of data memory
-       engine 0: taps per clock out 48.78/46.89 (rise/fall), in 54.08/52.87, one tap = 0.34 ns, loop delay 3.62/3.61 clocks, short line [False, False]
-       engine 1: taps per clock out 48.73/46.08 (rise/fall), in 56.05/54.73, one tap = 0.34 ns, loop delay 3.58/3.58 clocks, short line [False, False]
+       engine 0: taps per clock out 48.92/46.89 (rise/fall), in 54.08/52.87, one tap = 0.34 ns, loop delay 3.62/3.61 clocks, short line [False, False]
+       engine 1: taps per clock out 48.92/46.46 (rise/fall), in 56.00/54.89, one tap = 0.34 ns, loop delay 3.58/3.59 clocks, short line [False, False]
        20000 programs (18925 ran to a halt), 915234 instructions, 17658 pushed words, 20000 KB of memory: identical
-  PASS  (196.7 s, 428447 scans)
+  PASS  (240.4 s, 428447 scans)
 ALL PASSED
