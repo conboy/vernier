@@ -182,7 +182,8 @@ Nothing here depends on this chip:
 sigrok to read it:
 
 ```
-$ python3 proto/try.py fw/uart_tx.vs --send Hi --sigrok uart:rx=uio0:baudrate=115200 --show uart=rx-data
+$ python3 proto/try.py fw/uart_tx.vs --send Hi \
+      --sigrok uart:rx=uio0:baudrate=115200 --show uart=rx-data
 engine 0: fw/uart_tx.vs, 10 instructions, now at `pull block sync`; no deadline missed
 14 changes on the pads in 165.084 us:
   uio0 ‾\_______________/‾‾\_______/‾‾‾\___/‾‾\___/‾‾‾\_______/‾‾\___/‾‾‾‾‾‾‾\___/‾
