@@ -388,6 +388,7 @@ Habits of the decoders that the scripts allow for:
 
 ## Do it again
 
+    python3 proto/try.py FILE.vs --send 0x55      # any program, yours for example: what do the pads do?
     python3 proto/run.py                          # all 56 in simulation: Verilator 5, sigrok-cli; a few minutes
     python3 proto/run.py --seed anything flexray  # other random data, one protocol
     python3 proto/run.py --board FILE.bit         # on the FPGA board, see fpga/README.md

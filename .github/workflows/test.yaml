@@ -42,6 +42,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y sigrok-cli verilator g++ make
+      # a single program
+      - run: python3 proto/try.py fw/uart_tx.vs --send Hi --sigrok uart:rx=uio0:baudrate=115200 --show uart=rx-data
       # all 56 protocols on the RTL, read back by sigrok's decoders (proto/HELDOUT.md)
       - run: python3 proto/run.py --json sim.json
       # what the pads of the FPGA did, read by sigrok once more

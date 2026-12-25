@@ -177,7 +177,23 @@ Nothing here depends on this chip:
 
 ## Try it
 
-    PYTHONPATH=sw python3 -m vernier.asm fw/uart_tx.vs      # assemble a program
+**With a protocol of your own.** One command runs any program on the chip's RTL, shows what the pads did, and asks
+sigrok to read it:
+
+```
+$ python3 proto/try.py fw/uart_tx.vs --send Hi --sigrok uart:rx=uio0:baudrate=115200 --show uart=rx-data
+engine 0: fw/uart_tx.vs, 10 instructions, now at `pull block sync`; no deadline missed
+14 changes on the pads in 165.084 us:
+  uio0 ‾\_______________/‾‾\_______/‾‾‾\___/‾‾\___/‾‾‾\_______/‾‾\___/‾‾‾‾‾‾‾\___/‾
+waveform: proto/build/try.vcd
+sigrok reads: 48  69
+```
+
+[docs/isa.md](docs/isa.md) has the instructions, [`fw/`](fw) has 89 programs to begin with, and
+[one of them is shown from start to end](docs/results.md#one-of-them-from-start-to-end), with its test.
+
+**With ours:**
+
     python3 proto/run.py                 # 56 protocols on the RTL, read back by sigrok (1 minute)
     python3 proto/replay.py              # sigrok on the records from the FPGA
     sh formal/run.sh                     # every proof (1 minute)

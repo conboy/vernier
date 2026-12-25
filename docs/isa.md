@@ -212,7 +212,9 @@ the host, the other engine, or `feed`.
 
 `.def NAME = expr` declares a constant that a keyword argument can override, `.pin` maps a pin,
 `.if expr` / `.else` / `.endif` select code, and `{expr}` is replaced by its value anywhere in a line.
-`python3 sw/vernier/asm.py FILE [NAME=value]` prints a listing.
+`python3 sw/vernier/asm.py FILE [NAME=value]` prints a listing, and
+[`python3 proto/try.py FILE [NAME=value] --send WORD ...`](../proto/try.py) runs the program on the RTL and shows what
+the pads did.
 
 ## Encoding
 
