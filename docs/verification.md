@@ -174,6 +174,9 @@ by 671 ps, where 668 are expected.
   slew or load. The delay lines are left out of this analysis on purpose, and checked tap by tap instead
   ([architecture.md](architecture.md#the-delay-lines-in-the-layout)).
 * **LVS** finds no difference; no antenna or routing violations.
+* **It is repeatable.** Three builds, two with 32 threads and one with the 2 CPUs and 8 GB of a GitHub runner (45
+  minutes), gave the same layout: their GDS files differ in nothing but dates
+  ([`gdscmp.py`](../scripts/gdscmp.py)).
 * **Supply.** Every shape of both supply nets is connected, and each memory is fed through 16 to 19 of the 32 or 36
   shapes of each supply pin. With 14 mW, and a supply that reaches all points of the stripes, the voltage drops by
   0.3 mV at the worst cell. If every net changed in every second clock (48 mW at 1.32 V) and the supply came in at
