@@ -18,6 +18,7 @@ taken out, nothing else.
 | [`layout/metrics.json`](layout/metrics.json), [`timing.txt`](layout/timing.txt) | everything LibreLane counts; static timing at three corners | the same |
 | `layout/linearity_*` | delay of every tap of the four lines, from static timing | [`scripts/line_linearity.py`](../scripts/line_linearity.py) |
 | [`layout/sram_power.txt`](layout/sram_power.txt), [`power_grid.txt`](layout/power_grid.txt) | supply of the memories in the GDS; the whole grid, and the voltage that it loses | [`scripts/check_sram_power.py`](../scripts/check_sram_power.py), [`power_grid.tcl`](../scripts/power_grid.tcl) |
+| [`layout/repeat.txt`](layout/repeat.txt) | three builds of the layout, compared record by record | [`scripts/gdscmp.py`](../scripts/gdscmp.py) |
 | [`layout/wire_model.txt`](layout/wire_model.txt), [`area_by_block.txt`](layout/area_by_block.txt) | capacitance of the wires; cells of each block | [`scripts/wire_model.py`](../scripts/wire_model.py); Yosys |
 | [`fpga/hw_test.txt`](fpga/hw_test.txt), [`lockstep.txt`](fpga/lockstep.txt), [`measure.txt`](fpga/measure.txt) | the FPGA board: all tests, 20,000 random programs, the measurements in the figures (points in [`measure.json`](fpga/measure.json)) | [`fpga/README.md`](../fpga/README.md) |
 

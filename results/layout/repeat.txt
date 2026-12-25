@@ -1,0 +1,5 @@
+# python3 scripts/gdscmp.py A.gds B.gds
+the final layout and a second build of it, 32 threads (commit f81442d):
+3422394 records: 0 differ in content, 194 only in their date
+the final layout and a third build of it, on the same machine, limited to 2 CPUs, 2 threads and 8 GB (commit db77338):
+3422394 records: 0 differ in content, 194 only in their date
