@@ -219,7 +219,9 @@ The two SRAM macros sit in the bottom corners with their pins towards the logic.
 
 32,312 standard cells and two SRAM macros fill 52 % of the core. The cells: 19,719 gates, 2,857 flip-flops,
 1,121 inverters, 7,730 buffers that repair slew, load and hold, and 885 others (clock tree, other buffers,
-antenna diodes).
+antenna diodes). The summary that Tiny Tapeout's build prints has smaller numbers, 31,252 cells and 38 %: it leaves
+out 959 cells that only make a constant 0 or 1 and 101 antenna diodes, and it takes the percentage from the
+placement, without the macros and before the layout has added all its buffers.
 
 Where the logic goes, from synthesis without flattening (22,676 cells, 0.355 mm², before the layout adds its
 buffers):
