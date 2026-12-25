@@ -1,6 +1,6 @@
 """Protocol models that know nothing about Vernier: they only see pads and time."""
 import cocotb
-from cocotb.triggers import Timer, Edge, First
+from cocotb.triggers import Timer, Edge, First, ReadOnly
 from bench import now, until
 
 
@@ -703,12 +703,16 @@ async def eth_listen(dut, p, n, frames, info):
     """10BASE-T decoder on the differential pair: timing recovery from mid-bit edges, FCS check."""
     from zlib import crc32
     lvl = lambda: 1 if p.v and not n.v else 0 if n.v and not p.v else None
+
+    async def change(*others):
+        await First(Edge(dut.pad), *others)
+        await ReadOnly()                        # both wires: some simulators wake us between the one and the other
     while True:
         while lvl() != 1:
-            await Edge(dut.pad)
+            await change()
         t_rise, edges, last = now(), [(now(), 1)], 1
         while True:
-            await First(Edge(dut.pad), Timer(160, "ns"))
+            await change(Timer(160, "ns"))
             v = lvl()
             if v is None and now() - edges[-1][0] > 5:
                 break                           # both low: idle
@@ -720,7 +724,7 @@ async def eth_listen(dut, p, n, frames, info):
         if len(edges) < 20:
             info.setdefault("pulses", []).append(now() - t_rise)
             while lvl() is not None:
-                await Edge(dut.pad)
+                await change()
             continue
         # mid-bit edges: start from the first one of the alternating preamble and hop 100 ns
         bits, t = [], edges[0][0]

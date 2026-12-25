@@ -24,7 +24,7 @@ or that would catch it:
 | **Hardware** | a deadlock that the simulation could have shown, but the test did not look there; a limit measured at a single phase of the clock; a host that is not as fast as the simulated one |
 | **Other random data, and a host that pauses**, for tests that had passed | a race in one program; a stuff bit that USB wants in one packet of 128 and that was missing; six errors in scripts |
 | **A chip from another company** on the same board | nothing: it answered as its data sheet says, and the agent could not have arranged that |
-| **A clean machine** | five protocols that passed only with the version of the simulator that the agent used |
+| **A clean machine** | five protocols and two tests that passed only with the versions of the simulators that the agent used |
 
 [verification.md](verification.md#bugs-and-what-found-them) lists every bug with the check that found it. They
 are the best evidence that the checks work.

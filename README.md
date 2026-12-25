@@ -75,6 +75,8 @@ This is where it ended, not how it began:
 * **Writing and testing the firmware exposed five errors in the frozen manual.**
 * Three of the 45 were not quite unknown. LPC and parallel buses were in mind when the four-bit mode was added,
   and a DALI transmitter had run on an earlier revision.
+* Ninety minutes after the freeze, the last of the 45 passed in simulation. But the firmware was written by the AI
+  agent that had also designed the chip.
 * A decoder that reads random messages is not a conformance test.
 
 [**docs/results.md**](docs/results.md) has the full table, the rules, what went wrong, and what the test does

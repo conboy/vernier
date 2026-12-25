@@ -243,6 +243,7 @@ The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as de
 | SWD turnaround, CAN bit timing, USB host transitions in our models | disagreement with the design, settled by the specifications |
 | Twelve errors in the scripts of the held-out test | the FPGA, and other random data |
 | Five protocols failed with an older Verilator: the simulation wrapper depended on how a simulator treats time zero | a run of the CI job in a clean container |
+| Two Ethernet tests failed with an older Icarus Verilog: our receiver model looked at two wires in the middle of their change | the same |
 
 ## What has not been checked
 
