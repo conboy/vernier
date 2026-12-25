@@ -203,10 +203,10 @@ sigrok reads: 48  69
     python3 -m venv .venv && . .venv/bin/activate && pip install -r test/requirements.txt
     cd test && make                      # UART, SPI and I2C against their models (a few minutes)
 
-On Ubuntu 24.04, `sudo apt install sigrok-cli verilator iverilog g++ make python3-venv` brings all the tools but
-SymbiYosys, which is in the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build). (With the suite's
-`environment` active, skip the line with `venv`: the suite has cocotb. Elsewhere: Verilator 5, Icarus Verilog 12
-or 13.) For the FPGA board see [fpga/README.md](fpga/README.md), for Tiny Tapeout's demo board
+On Ubuntu 24.04 and 26.04, `sudo apt install sigrok-cli verilator iverilog g++ make python3-venv` brings all the
+tools but SymbiYosys, which is in the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build). (With the
+suite's `environment` active, skip the line with `venv`: the suite has cocotb. Elsewhere: Verilator 5, Icarus Verilog
+12 or 13.) For the FPGA board see [fpga/README.md](fpga/README.md), for Tiny Tapeout's demo board
 [sw/demoboard/](sw/demoboard).
 
 ## Use of AI
