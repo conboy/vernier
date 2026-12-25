@@ -175,10 +175,11 @@ by 671 ps, where 668 are expected.
   ([architecture.md](architecture.md#the-delay-lines-in-the-layout)).
 * **LVS** finds no difference; no antenna or routing violations.
 * **Supply.** Every shape of both supply nets is connected, and each memory is fed through 16 to 19 of the 32 or 36
-  shapes of each supply pin. The voltage drops by 0.3 mV at the worst cell. If every net changed in every second
-  clock (48 mW at 1.32 V) and the supply came in at the ends of the stripes only, it would be 5.3 mV on VPWR and
-  5.1 mV on VGND ([`power_grid.tcl`](../scripts/power_grid.tcl)). Inside the flow, OpenROAD and Magic object to the
-  stripes over the memories, because they see only an abstract view of them
+  shapes of each supply pin. With 14 mW, and a supply that reaches all points of the stripes, the voltage drops by
+  0.3 mV at the worst cell. If every net changed in every second clock (48 mW at 1.32 V) and the supply came in at
+  the ends of the stripes only, it would be 5.3 mV on VPWR and 5.1 mV on VGND
+  ([`power_grid.tcl`](../scripts/power_grid.tcl)). Inside the flow, OpenROAD and Magic object to the stripes over the
+  memories, because they see only an abstract view of them
   ([more](../results/README.md#three-entries-in-the-layouts-metrics-that-look-bad)).
 
 ## On the FPGA

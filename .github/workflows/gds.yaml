@@ -41,6 +41,7 @@ jobs:
   viewer:
     needs: gds
     runs-on: ubuntu-26.04
+    continue-on-error: true # it needs GitHub Pages; without them the layout is as good
     permissions:
       pages: write # to deploy to Pages
       id-token: write # to verify the deployment originates from an appropriate source

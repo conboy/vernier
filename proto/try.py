@@ -65,8 +65,11 @@ async def go(a, b):
 
     await b.record()
     await b.start(*range(len(progs)))
-    todo, got, idle = [words(a.send), words(a.send1)], [[], []], 0
-    while idle < a.time * 1e-6:                         # the time runs from the last word on
+    todo, got, left = [words(a.send), words(a.send1)], [[], []], a.time
+    while left > 0:                                     # the time begins anew with every word that is taken
+        step = min(left, 1 if any(todo) else a.time / 50)
+        await b.wait(step * 1e-6)
+        left -= step
         for e in range(len(progs)):
             s = await b.v.status(e)
             if s.rx:
@@ -74,17 +77,15 @@ async def go(a, b):
                 got[e] += r
             if todo[e] and s.tx < 4:
                 await b.v.send(e, todo[e].pop(0))
-        if any(todo):
-            await b.wait(1e-6)
-        else:
-            await b.wait(a.time * 1e-6 / 50)
-            idle += a.time * 1e-6 / 50
+                left = a.time
 
     for e, p in enumerate(progs):
         s = await b.v.status(e)
         where = "halted" if s.halted else "now at `" + next((src.strip() for pc, _, src in p.listing if pc == s.pc), "?") + "`"
         wrong = ["MISSED A DEADLINE"] * s.late + ["A FULL QUEUE LOST A WORD"] * s.overflow + ["WRONG STUFF BIT"] * s.stufferr
-        print(f"engine {e}: {a.programs[e]}, {len(p.words)} instructions, {where}; {', '.join(wrong) or 'no deadline missed'}")
+        print(f"engine {e}: {a.programs[e]}, {len(p.words)} instruction{'s'[:len(p.words) - 1]}, {where}; {', '.join(wrong) or 'no deadline missed'}")
+        if len(todo[e]) + s.tx:
+            print(f"  words that it did not take: {len(todo[e]) + s.tx}")
         if got[e]:
             text = "".join(chr(w) if 32 <= w < 127 else "." for w in got[e])
             print(f"  to the host: {' '.join(f'{w:#x}' for w in got[e])}   {text}")
@@ -112,7 +113,7 @@ def main():
     ap.add_argument("args", nargs="+", metavar="PROGRAM.vs | NAME=VALUE")
     ap.add_argument("--send", nargs="+", default=[], metavar="WORD", help="words for engine 0: numbers, or text")
     ap.add_argument("--send1", nargs="+", default=[], metavar="WORD", help="the same for engine 1")
-    ap.add_argument("--time", type=float, default=1000, metavar="US", help="go on for so long after the last word (default: 1000 us)")
+    ap.add_argument("--time", type=float, default=1000, metavar="US", help="stop when no word went in for so long (default: 1000 us)")
     ap.add_argument("--pins", nargs="+", default=[], metavar="PAD=PAD", help="other pads than the program names")
     ap.add_argument("--down", nargs="+", default=[], metavar="PAD", help="uio pads with a pull-down; the others have a pull-up")
     ap.add_argument("--loop", action="store_true", help="uo0-4 are wired to ui0-4")
@@ -125,6 +126,8 @@ def main():
     a.defs = [x.split("=", 1) for x in a.args if "=" in x]
     if not 1 <= len(a.programs) <= 2:
         ap.error("one program for each engine: one or two")
+    if a.send1 and len(a.programs) < 2:
+        ap.error("--send1 is for a second program")
     b = bench.SimBench("try", "")
     try:
         asyncio.run(go(a, b))

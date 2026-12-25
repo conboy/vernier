@@ -42,8 +42,7 @@ are the best evidence that the checks work.
 ## How long it took
 
 The commits have the dates. The first revision, with layout, took two days (14 and 15 December 2026). The FPGA
-port, the second revision with its proofs and the final layout, and the held-out test took two more (23 to 25
-December). Of these, the firmware for the 45 held-out protocols took 90 minutes from the freeze to the last one
+port, the second revision with its proofs and the final layout, and the held-out test took from the 23rd to the 25th. Of these, the firmware for the 45 held-out protocols took 90 minutes from the freeze to the last one
 passing in simulation.
 
 That last number says something about the instruction set, but not everything: the agent that wrote the firmware

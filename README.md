@@ -194,7 +194,7 @@ sigrok reads: 48  69
 
 **With ours:**
 
-    python3 proto/run.py                 # 56 protocols on the RTL, read back by sigrok (1 minute)
+    python3 proto/run.py                 # 56 protocols on the RTL, read back by sigrok (a few minutes)
     python3 proto/replay.py              # sigrok on the records from the FPGA
     sh formal/run.sh                     # every proof (1 minute)
     pip install -r test/requirements.txt
