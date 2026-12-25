@@ -66,7 +66,7 @@ What ran:
 
 Nothing that is frozen was changed. After these repairs we ran all 56 protocols a hundred times more in simulation,
 with other random data each time. In 90 runs all 56 passed. In the other ten the host paused for up to 400 µs between
-words, and everything passed but `ws2812` ([log](../results/protocols/other_data.txt)).
+words: `ws2812` failed in six of them, and nothing else did ([log](../results/protocols/other_data.txt)).
 
 ## One of them, from start to end
 
