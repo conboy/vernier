@@ -58,7 +58,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: YosysHQ/setup-oss-cad-suite@v3
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: '2026-12-14'
+          github-token: ${{ github.token }}
       - run: sh formal/run.sh
       # plant faults in the RTL and see whether the proofs notice (the engine: a sample; all of them take hours)
       - run: for m in fifo spi outline inline chip; do python3 formal/mutants.py --module $m; done
