@@ -1,39 +1,74 @@
-# ODB=final.odb openroad -exit scripts/check_power_grid.tcl
-== VPWR
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (7.620um, 149.915um) - (10.430um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (30.100um, 149.915um) - (32.910um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (52.580um, 149.915um) - (55.390um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (75.060um, 149.915um) - (77.870um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (97.540um, 149.915um) - (100.350um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (120.020um, 149.915um) - (122.830um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (142.500um, 149.915um) - (145.310um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (164.980um, 149.915um) - (167.790um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (244.330um, 149.915um) - (247.140um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (255.570um, 149.915um) - (258.380um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (278.050um, 149.915um) - (280.860um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (300.530um, 149.915um) - (303.340um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (323.010um, 149.915um) - (325.820um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (345.490um, 149.915um) - (348.300um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (367.970um, 149.915um) - (370.780um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (390.450um, 149.915um) - (393.260um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[0\].u_mem.u_sram at (412.930um, 149.915um) - (415.740um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1311.460um, 149.915um) - (1314.270um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1333.940um, 149.915um) - (1336.750um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1356.420um, 149.915um) - (1359.230um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1378.900um, 149.915um) - (1381.710um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1401.380um, 149.915um) - (1404.190um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1423.860um, 149.915um) - (1426.670um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1446.340um, 149.915um) - (1449.150um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1468.820um, 149.915um) - (1471.630um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1536.930um, 149.915um) - (1539.740um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1559.410um, 149.915um) - (1562.220um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1581.890um, 149.915um) - (1584.700um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1604.370um, 149.915um) - (1607.180um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1626.850um, 149.915um) - (1629.660um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1649.330um, 149.915um) - (1652.140um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1671.810um, 149.915um) - (1674.620um, 156.035um), layer: Metal4.
-[WARNING PSM-0043] Shorted shape on net VPWR to instance g_e\[1\].u_mem.u_sram at (1694.290um, 149.915um) - (1697.100um, 156.035um), layer: Metal4.
-[ERROR PSM-0069] Check connectivity failed on VPWR.
-not clean: PSM-0069
-== VGND
+# FINAL=runs/wokwi/final openroad -exit scripts/power_grid.tcl
+== usual
+Group                  Internal  Switching    Leakage      Total
+                          Power      Power      Power      Power (Watts)
+----------------------------------------------------------------
+Sequential             9.10e-03   1.44e-05   1.37e-06   9.12e-03  64.0%
+Combinational          1.01e-04   1.68e-04   5.08e-06   2.74e-04   1.9%
+Clock                  2.42e-03   2.21e-03   3.21e-05   4.66e-03  32.7%
+Macro                  2.01e-04   0.00e+00   3.96e-07   2.01e-04   1.4%
+Pad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+----------------------------------------------------------------
+Total                  1.18e-02   2.39e-03   3.90e-05   1.43e-02 100.0%
+                          83.0%      16.8%       0.3%
+[INFO PSM-0040] All shapes on net VPWR are connected.
+########## IR report #################
+Net              : VPWR
+Corner           : usual
+Total power      : 1.43e-02 W
+Supply voltage   : 1.20e+00 V
+Worstcase voltage: 1.20e+00 V
+Average voltage  : 1.20e+00 V
+Average IR drop  : 3.69e-05 V
+Worstcase IR drop: 2.83e-04 V
+Percentage drop  : 0.02 %
+######################################
 [INFO PSM-0040] All shapes on net VGND are connected.
+########## IR report #################
+Net              : VGND
+Corner           : usual
+Total power      : 1.43e-02 W
+Supply voltage   : 0.00e+00 V
+Worstcase voltage: 2.14e-04 V
+Average voltage  : 3.47e-05 V
+Average IR drop  : 3.47e-05 V
+Worstcase IR drop: 2.14e-04 V
+Percentage drop  : 0.02 %
+######################################
+
+== harsh
+Group                  Internal  Switching    Leakage      Total
+                          Power      Power      Power      Power (Watts)
+----------------------------------------------------------------
+Sequential             1.45e-02   1.92e-03   2.63e-06   1.64e-02  34.4%
+Combinational          8.58e-03   1.26e-02   9.20e-06   2.12e-02  44.5%
+Clock                  3.08e-03   2.67e-03   3.23e-05   5.79e-03  12.1%
+Macro                  4.22e-03   3.10e-05   3.96e-07   4.25e-03   8.9%
+Pad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+----------------------------------------------------------------
+Total                  3.04e-02   1.72e-02   4.45e-05   4.76e-02 100.0%
+                          63.7%      36.2%       0.1%
+[INFO PSM-0040] All shapes on net VPWR are connected.
+########## IR report #################
+Net              : VPWR
+Corner           : harsh
+Total power      : 4.76e-02 W
+Supply voltage   : 1.32e+00 V
+Worstcase voltage: 1.31e+00 V
+Average voltage  : 1.32e+00 V
+Average IR drop  : 2.22e-03 V
+Worstcase IR drop: 5.31e-03 V
+Percentage drop  : 0.40 %
+######################################
+[INFO PSM-0040] All shapes on net VGND are connected.
+########## IR report #################
+Net              : VGND
+Corner           : harsh
+Total power      : 4.76e-02 W
+Supply voltage   : 0.00e+00 V
+Worstcase voltage: 5.07e-03 V
+Average voltage  : 2.17e-03 V
+Average IR drop  : 2.17e-03 V
+Worstcase IR drop: 5.07e-03 V
+Percentage drop  : 0.38 %
+######################################

@@ -16,7 +16,7 @@ taken out, nothing else.
 | [`layout/precheck.md`](layout/precheck.md) | Tiny Tapeout's precheck | Tiny Tapeout's `tt_tool.py`, or the `gds` action |
 | [`layout/metrics.json`](layout/metrics.json), [`timing.txt`](layout/timing.txt) | everything LibreLane counts; static timing at three corners | the same |
 | `layout/linearity_*` | delay of every tap of the four lines, from static timing | [`scripts/line_linearity.py`](../scripts/line_linearity.py) |
-| [`layout/sram_power.txt`](layout/sram_power.txt), [`power_grid.txt`](layout/power_grid.txt) | supply of the memories, and the whole grid, in the finished layout | [`scripts/check_sram_power.py`](../scripts/check_sram_power.py), [`check_power_grid.tcl`](../scripts/check_power_grid.tcl) |
+| [`layout/sram_power.txt`](layout/sram_power.txt), [`power_grid.txt`](layout/power_grid.txt) | supply of the memories in the GDS; the whole grid, and the voltage that it loses | [`scripts/check_sram_power.py`](../scripts/check_sram_power.py), [`power_grid.tcl`](../scripts/power_grid.tcl) |
 | [`layout/wire_model.txt`](layout/wire_model.txt), [`area_by_block.txt`](layout/area_by_block.txt) | capacitance of the wires; cells of each block | [`scripts/wire_model.py`](../scripts/wire_model.py); Yosys |
 | [`fpga/hw_test.txt`](fpga/hw_test.txt), [`lockstep.txt`](fpga/lockstep.txt), [`measure.txt`](fpga/measure.txt) | the FPGA board: all tests, 20,000 random programs, the measurements in the figures (points in [`measure.json`](fpga/measure.json)) | [`fpga/README.md`](../fpga/README.md) |
 
@@ -25,9 +25,10 @@ taken out, nothing else.
 * `design__power_grid_violation__count` is **12,699**. The flow counts them right after it has drawn the supply grid,
   before the step that completes it over the memories, and never again. In the finished layout there is no
   unconnected shape ([`power_grid.txt`](layout/power_grid.txt)).
-* `magic__illegal_overlap__count` is **45**, and `power_grid.txt` lists 33 "shorted shapes" of VPWR. These are the same
-  33 places: supply stripes that cross a strip of Metal4 which the memory's abstract view marks as blocked. In
-  the real geometry nothing is there to collide with: the design-rule check of the GDS is clean, and
-  [`check_sram_power.py`](../scripts/check_sram_power.py) finds no piece of Metal4 that joins two nets.
+* `magic__illegal_overlap__count` is **45**. Supply stripes cross a strip of Metal4 which the memory's abstract view
+  marks as blocked. In the real geometry nothing is there to collide with: the design-rule check of the GDS is clean,
+  and [`check_sram_power.py`](../scripts/check_sram_power.py) finds no piece of Metal4 that joins two nets. OpenROAD
+  takes the same places for shorts and refuses to report the voltage drop, so
+  [`power_grid.tcl`](../scripts/power_grid.tcl) gives it a view of the memory without blockages.
 * `design__max_fanout_violation__count` is **2**. Fanout is a rule of thumb; slew and load, which it stands for, have
   no violation.

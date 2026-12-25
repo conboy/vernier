@@ -123,7 +123,7 @@ and why it is the way it is.
 | The proofs would notice a bug | 1,379 faults planted in the RTL: 1,359 caught by a proof, 4 by simulation, 13 change nothing, 3 are not valid Verilog | faults of other kinds |
 | Protocols work | sigrok (above), and models of the other side with strict timing: USB host, CAN node, Ethernet, JTAG, SWD ... | conformance; electrical levels |
 | Edges land where they should | RTL with three tap delays, the final netlist with the layout's delays, measurements on the FPGA | real silicon; there the chip measures itself |
-| The layout is good | Tiny Tapeout's precheck, static timing in three corners, the test suite on the final netlist | voltage drop on the supply was not analysed |
+| The layout is good | Tiny Tapeout's precheck, static timing in three corners, voltage drop on the supply (10 mV in a harsh case), the test suite on the final netlist | supply noise and crosstalk |
 
 [docs/verification.md](docs/verification.md) goes through all of it, with every bug and the check that found
 it. [`results/`](results) has the logs, and the command that repeats each one.

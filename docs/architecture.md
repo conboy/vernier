@@ -211,9 +211,9 @@ The two SRAM macros sit in the bottom corners with their pins towards the logic.
   wire. Every pin has an inverter of its own beside the macro. It must be an inverter: timing-driven placement
   begins by deleting all buffers.
 * *Their supply pins* are connected by an extra step after the power grid is made. Because the flow's own check
-  runs before that step, we check the finished layout twice more: supply pins against the GDS
-  ([`check_sram_power.py`](../scripts/check_sram_power.py)) and the whole grid against the final database
-  ([`check_power_grid.tcl`](../scripts/check_power_grid.tcl)).
+  runs before that step, we look at the finished layout twice more: at the supply pins in the GDS
+  ([`check_sram_power.py`](../scripts/check_sram_power.py)), and at the whole grid and the voltage it loses
+  ([`power_grid.tcl`](../scripts/power_grid.tcl)).
 
 ### Area
 

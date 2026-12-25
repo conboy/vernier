@@ -174,11 +174,12 @@ by 671 ps, where 668 are expected.
   slew or load. The delay lines are left out of this analysis on purpose, and checked tap by tap instead
   ([architecture.md](architecture.md#the-delay-lines-in-the-layout)).
 * **LVS** finds no difference; no antenna or routing violations.
-* **Supply.** In the finished layout every shape of both supply nets is connected. OpenROAD and Magic complain about
-  33 places where a supply stripe crosses a strip of metal that the memory's abstract view marks as blocked; on
-  the real geometry the design rules are clean, and a script finds no metal that joins two nets
-  ([more](../results/README.md#three-entries-in-the-layouts-metrics-that-look-bad)). Each memory is fed through 16 to
-  19 of the 32 or 36 shapes of each supply pin.
+* **Supply.** Every shape of both supply nets is connected, and each memory is fed through 16 to 19 of the 32 or 36
+  shapes of each supply pin. The voltage drops by 0.3 mV at the worst cell. If every net changed in every second
+  clock (48 mW at 1.32 V) and the supply came in at the ends of the stripes only, it would be 5.3 mV on VPWR and
+  5.1 mV on VGND ([`power_grid.tcl`](../scripts/power_grid.tcl)). Inside the flow, OpenROAD and Magic object to the
+  stripes over the memories, because they see only an abstract view of them
+  ([more](../results/README.md#three-entries-in-the-layouts-metrics-that-look-bad)).
 
 ## On the FPGA
 
@@ -192,8 +193,8 @@ The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as de
 | Calibration | repeatable, also when the host pauses for up to 6 ms |
 | UART between the engines | 0.115 to 3.75 Mbit/s, receiver up to 2 % off |
 | SPI, I2C, CAN, Ethernet between the engines | up to 2.5 MHz; 100, 400 and 1,000 kHz; 43 frames; 20 frames of 60 to 900 bytes |
-| WS2812 pulses, timed by the other engine | 399.7 to 400.0 ns and 799.7 to 800.0 ns, wanted 400 and 800 |
-| Motion sensor LSM9DS1, over I2C and SPI up to 10 MHz | reads 0.95 to 0.96 g at rest |
+| WS2812 pulses, timed by the other engine | 400.0 ns and 800.0 ns, wanted 400 and 800 (one step of the time stamps is 0.26 ns) |
+| Motion sensor LSM9DS1, over I2C and SPI up to 10 MHz | reads 0.95 to 0.97 g at rest |
 | The same sensor's data, clock to data | rises after 18.8 ns, falls after 21.9 ns; the data sheet allows 5 to 50 |
 | A flip-flop, clock against data in steps of 0.26 ns, 4,096 tries per step | takes a new 1 from +1.7 ns on, a new 0 from +2.2 ns on (the FPGA's wiring included). An earlier run found 2.3 and 2.5: both edges are rounded to taps of 0.34 ns |
 
@@ -248,7 +249,8 @@ The same Verilog runs on a small FPGA board at 60 MHz, with look-up tables as de
 ## What has not been checked
 
 * **Silicon.** The FPGA shows the logic and the method, not the delays of the chip.
-* **Voltage drop.** The tool stops at the outline of the SRAMs. The chip takes about 14 mW by estimate.
+* **Supply noise and crosstalk.** Timing and voltage drop are analysed as static. The power behind the voltage drop,
+  14 mW, is an estimate.
 * **Metastability.** Two ranks of flip-flops stand between every asynchronous input and the logic. That is
   argued, not simulated.
 * **Conformance** to any protocol standard, and electrical levels. USB: endpoint 0 only, and no check of a token's
