@@ -182,8 +182,10 @@ Nothing here depends on this chip:
     pip install -r test/requirements.txt
     cd test && make                      # UART, SPI and I2C against their models
 
-These need sigrok-cli, Verilator 5, SymbiYosys with boolector, and Icarus Verilog 12. For the FPGA board see
-[fpga/README.md](fpga/README.md), for Tiny Tapeout's demo board [sw/demoboard/](sw/demoboard).
+On Ubuntu 24.04, `sudo apt install sigrok-cli verilator iverilog g++ make` brings all the tools but SymbiYosys, which
+is in the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build). (Elsewhere: Verilator 5, Icarus Verilog
+12 or 13.) For the FPGA board see [fpga/README.md](fpga/README.md), for Tiny Tapeout's demo board
+[sw/demoboard/](sw/demoboard).
 
 ## Use of AI
 
