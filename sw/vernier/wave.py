@@ -39,6 +39,14 @@ def available():
     return shutil.which(command()[0]) is not None
 
 
+def cli(*args, folder="/tmp", check=False):
+    """Run sigrok-cli.  It has a Python of its own inside, which must not get the settings of ours: the Python of
+    OSS CAD Suite, for one, sets PYTHONHOME, and with that every decoder fails."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    return subprocess.run([c.replace("{dir}", folder) for c in command()] + list(args), check=check, capture_output=True,
+                          text=True, timeout=300, env=env)
+
+
 def sigrok(path, *stack, show=None, samples=False, session=False):
     """Annotations from a stack of decoders: sigrok("a.vcd", "uart:rx=uio0:baudrate=9600", show="uart=rx-data").
 
@@ -46,19 +54,19 @@ def sigrok(path, *stack, show=None, samples=False, session=False):
     With `session` the file is first turned into one of sigrok's own, from which it knows the sample rate
     before it starts; a few decoders want that."""
     path = os.path.abspath(path)
-    cmd = [c.replace("{dir}", os.path.dirname(path)) for c in command()]
-    source = ["-I", "vcd", "-i", path]
+    folder = os.path.dirname(path)
+    args = ["-I", "vcd", "-i", path]
     if session:
-        subprocess.run([*cmd, *source, "-o", path + ".sr"], check=True, capture_output=True, timeout=300)
-        source = ["-i", path + ".sr"]
-    cmd += [*source, "-P", ",".join(stack)]
+        cli(*args, "-o", path + ".sr", folder=folder, check=True)
+        args = ["-i", path + ".sr"]
+    args += ["-P", ",".join(stack)]
     if show:
-        cmd += ["-A", show]
+        args += ["-A", show]
     if samples:
-        cmd.append("--protocol-decoder-samplenum")
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        args.append("--protocol-decoder-samplenum")
+    r = cli(*args, folder=folder)
     if r.returncode or "rror" in r.stderr:
-        raise RuntimeError(f"{' '.join(cmd)}\n{r.stderr}")
+        raise RuntimeError(f"{' '.join(r.args)}\n{r.stderr}")
     out = []
     for l in r.stdout.splitlines():
         if samples:

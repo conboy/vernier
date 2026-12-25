@@ -33,7 +33,7 @@ before. They need `openFPGALoader` and OpenOCD, and `sudo` for the USB cable (`S
 
 The bitstream of the held-out test is in the repository, and `proto/run.py` checks its hash:
 
-    gunzip -c ../proto/frozen/frozen.bit.gz > build/frozen.bit
+    mkdir -p build && gunzip -c ../proto/frozen/frozen.bit.gz > build/frozen.bit
 
 ## Files
 

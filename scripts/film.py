@@ -10,7 +10,6 @@ import gzip
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 
@@ -19,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "../sw")]
 from figures import AXIS, BLUE, GRID, IMG, INK, SOFT, WHITE, record    # noqa: E402
-from vernier.wave import command, sigrok                               # noqa: E402
+from vernier.wave import cli, sigrok                                   # noqa: E402
 
 W, H, Z = 960, 540, 2                                   # drawn at twice the size, then made smaller: smooth lines
 LEFT, RIGHT, TOP, BOTTOM = 110, 924, 172, 372           # where the waveform goes
@@ -72,7 +71,7 @@ def span(d):
 
 def long_names():
     """What sigrok calls its protocols."""
-    r = subprocess.run([c.replace("{dir}", "/tmp") for c in command()] + ["-L"], capture_output=True, text=True, check=True)
+    r = cli("-L", check=True)
     return {m[1]: m[2] for m in re.finditer(r"^\s+(\w+)\s+(\S.*?)\s*$", r.stdout.partition("protocol decoders")[2], re.M)}
 
 
