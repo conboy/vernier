@@ -7,6 +7,7 @@ taken out, nothing else.
 | File | What | How to repeat it |
 |---|---|---|
 | [`../proto/results/`](../proto/results) | the held-out test: `sim.json`, `board.json`, and all records of the pads (`records/*.vcd.gz`) | `python3 proto/run.py --json F --keep DIR`, with `--board BITSTREAM` for the FPGA; `python3 proto/replay.py` puts the records before sigrok again |
+| [`protocols/other_data.txt`](protocols/other_data.txt) | all 56 protocols in simulation a hundred times more, with other random data; in ten of the runs the host pauses | `python3 proto/run.py --seed other-N`, with `--lazy 400` for the pauses |
 | [`../fpga/blind/log.txt`](../fpga/blind/log.txt) | every run of the random protocols, failures included | [`fpga/README.md`](../fpga/README.md) |
 | [`rtl/regression.txt`](rtl/regression.txt) | all tests on the RTL; those below the clock at three corners; 200 random programs | `cd test && make COCOTB_TEST_MODULES=...`, see [`test.yaml`](../.github/workflows/test.yaml) |
 | [`formal/proofs.txt`](formal/proofs.txt) | the 18 runs of the proofs, with their cover statements | `sh formal/run.sh` |

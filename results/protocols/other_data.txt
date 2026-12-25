@@ -1,0 +1,103 @@
+# python3 proto/run.py --seed other-N, all 56 protocols on the RTL with other random data; N = 1 to 10 with --lazy 400
+commit a96de72:
+seed other-1, the host pauses up to 400 us: 55 of 56 protocols pass: not ws2812
+seed other-2, the host pauses up to 400 us: 55 of 56 protocols pass: not ws2812
+seed other-3, the host pauses up to 400 us: 55 of 56 protocols pass: not ws2812
+seed other-4, the host pauses up to 400 us: 56 of 56 protocols pass
+seed other-5, the host pauses up to 400 us: 56 of 56 protocols pass
+seed other-6, the host pauses up to 400 us: 55 of 56 protocols pass: not ws2812
+seed other-7, the host pauses up to 400 us: 55 of 56 protocols pass: not ws2812
+seed other-8, the host pauses up to 400 us: 55 of 56 protocols pass: not ws2812
+seed other-9, the host pauses up to 400 us: 56 of 56 protocols pass
+seed other-10, the host pauses up to 400 us: 56 of 56 protocols pass
+seed other-11: 56 of 56 protocols pass
+seed other-12: 56 of 56 protocols pass
+seed other-13: 56 of 56 protocols pass
+seed other-14: 56 of 56 protocols pass
+seed other-15: 56 of 56 protocols pass
+seed other-16: 56 of 56 protocols pass
+seed other-17: 56 of 56 protocols pass
+seed other-18: 56 of 56 protocols pass
+seed other-19: 56 of 56 protocols pass
+seed other-20: 56 of 56 protocols pass
+seed other-21: 56 of 56 protocols pass
+seed other-22: 56 of 56 protocols pass
+seed other-23: 56 of 56 protocols pass
+seed other-24: 56 of 56 protocols pass
+seed other-25: 56 of 56 protocols pass
+seed other-26: 56 of 56 protocols pass
+seed other-27: 56 of 56 protocols pass
+seed other-28: 56 of 56 protocols pass
+seed other-29: 56 of 56 protocols pass
+seed other-30: 56 of 56 protocols pass
+seed other-31: 56 of 56 protocols pass
+seed other-32: 56 of 56 protocols pass
+seed other-33: 56 of 56 protocols pass
+seed other-34: 56 of 56 protocols pass
+seed other-35: 56 of 56 protocols pass
+seed other-36: 56 of 56 protocols pass
+seed other-37: 56 of 56 protocols pass
+seed other-38: 56 of 56 protocols pass
+seed other-39: 56 of 56 protocols pass
+seed other-40: 56 of 56 protocols pass
+seed other-41: 56 of 56 protocols pass
+seed other-42: 56 of 56 protocols pass
+seed other-43: 56 of 56 protocols pass
+seed other-44: 56 of 56 protocols pass
+seed other-45: 56 of 56 protocols pass
+seed other-46: 56 of 56 protocols pass
+seed other-47: 56 of 56 protocols pass
+seed other-48: 56 of 56 protocols pass
+seed other-49: 56 of 56 protocols pass
+seed other-50: 56 of 56 protocols pass
+seed other-51: 56 of 56 protocols pass
+seed other-52: 56 of 56 protocols pass
+seed other-53: 56 of 56 protocols pass
+seed other-54: 56 of 56 protocols pass
+seed other-55: 56 of 56 protocols pass
+seed other-56: 56 of 56 protocols pass
+seed other-57: 56 of 56 protocols pass
+seed other-58: 56 of 56 protocols pass
+seed other-59: 56 of 56 protocols pass
+seed other-60: 56 of 56 protocols pass
+seed other-61: 56 of 56 protocols pass
+seed other-62: 56 of 56 protocols pass
+seed other-63: 56 of 56 protocols pass
+seed other-64: 56 of 56 protocols pass
+seed other-65: 56 of 56 protocols pass
+seed other-66: 56 of 56 protocols pass
+seed other-67: 56 of 56 protocols pass
+seed other-68: 56 of 56 protocols pass
+seed other-69: 56 of 56 protocols pass
+seed other-70: 56 of 56 protocols pass
+seed other-71: 56 of 56 protocols pass
+seed other-72: 56 of 56 protocols pass
+seed other-73: 56 of 56 protocols pass
+seed other-74: 56 of 56 protocols pass
+seed other-75: 56 of 56 protocols pass
+seed other-76: 56 of 56 protocols pass
+seed other-77: 56 of 56 protocols pass
+seed other-78: 56 of 56 protocols pass
+seed other-79: 56 of 56 protocols pass
+seed other-80: 56 of 56 protocols pass
+commit cdc65a2:
+seed other-81: 56 of 56 protocols pass
+seed other-82: 56 of 56 protocols pass
+seed other-83: 56 of 56 protocols pass
+seed other-84: 56 of 56 protocols pass
+seed other-85: 56 of 56 protocols pass
+seed other-86: 56 of 56 protocols pass
+seed other-87: 56 of 56 protocols pass
+seed other-88: 56 of 56 protocols pass
+seed other-89: 56 of 56 protocols pass
+seed other-90: 56 of 56 protocols pass
+seed other-91: 56 of 56 protocols pass
+seed other-92: 56 of 56 protocols pass
+seed other-93: 56 of 56 protocols pass
+seed other-94: 56 of 56 protocols pass
+seed other-95: 56 of 56 protocols pass
+seed other-96: 56 of 56 protocols pass
+seed other-97: 56 of 56 protocols pass
+seed other-98: 56 of 56 protocols pass
+seed other-99: 56 of 56 protocols pass
+seed other-100: 56 of 56 protocols pass

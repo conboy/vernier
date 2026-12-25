@@ -1,4 +1,4 @@
-# FINAL=runs/wokwi/final openroad -exit scripts/power_grid.tcl
+# PDK=.../ihp-sg13cmos5l FINAL=runs/wokwi/final openroad -exit scripts/power_grid.tcl
 == usual
 Group                  Internal  Switching    Leakage      Total
                           Power      Power      Power      Power (Watts)

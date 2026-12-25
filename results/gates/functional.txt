@@ -1,34 +1,34 @@
 # The tests on the netlist of the final layout, without delays (make GATES=yes)
-sources: commit a96de72
+sources: commit cdc65a2
 pass  test.host_port  8s
 pass  test.uart_tx  10s
-pass  test.uart_rx  9s
-pass  test.spi_controller_all_modes  26s
-pass  test.spi_target  9s
-pass  test.i2c_controller  85s
-pass  test.i2c_target  23s
-pass  test_features.pin_map  294s
-pass  test_features.four_lanes  55s
-pass  test_features.engine_to_engine  33s
+pass  test.uart_rx  8s
+pass  test.spi_controller_all_modes  25s
+pass  test.spi_target  10s
+pass  test.i2c_controller  80s
+pass  test.i2c_target  20s
+pass  test_features.pin_map  277s
+pass  test_features.four_lanes  54s
+pass  test_features.engine_to_engine  31s
 pass  test_features.uart_rx_phases  29s
-pass  test_protocols.jtag  35s
-pass  test_protocols.swd  20s
-pass  test_protocols.ws2812  23s
-pass  test_protocols.onewire  184s
-pass  test_protocols.ps2  108s
-pass  test_protocols.can  84s
-pass  test_protocols.usb_low_speed  243s
+pass  test_protocols.jtag  34s
+pass  test_protocols.swd  19s
+pass  test_protocols.ws2812  24s
+pass  test_protocols.onewire  173s
+pass  test_protocols.ps2  102s
+pass  test_protocols.can  79s
+pass  test_protocols.usb_low_speed  228s
    usb low speed +0 ppm: device turnaround 4.61-4.63 bit times
    usb low speed +15000 ppm: device turnaround 4.41-4.51 bit times
    usb low speed -15000 ppm: device turnaround 4.71-4.81 bit times
-pass  test_protocols.usb_full_speed  119s
+pass  test_protocols.usb_full_speed  102s
    usb full speed +0 ppm: device turnaround 5.30-5.48 bit times
    usb full speed +2500 ppm: device turnaround 5.27-5.43 bit times
    usb full speed -2500 ppm: device turnaround 5.31-5.46 bit times
-pass  test_protocols.ethernet_tx  29s
-pass  test_protocols.two_at_once  95s
+pass  test_protocols.ethernet_tx  23s
+pass  test_protocols.two_at_once  88s
    both protocols active together for 752 us
-pass  test_protocols.ethernet_rx  239s
-pass  test_starved.host_reaches_memory  8s
-pass  test_starved.feed_ends_the_wait  8s
+pass  test_protocols.ethernet_rx  172s
+pass  test_starved.host_reaches_memory  11s
+pass  test_starved.feed_ends_the_wait  11s
 24 of 24 jobs pass

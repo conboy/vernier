@@ -115,7 +115,7 @@ checks turnaround times. Every test also checks that no deadline was missed.
 | 10BASE-T | transmitter, receiver | frames up to 1,514 bytes, ±200 ppm, 4 to 6 ns of jitter |
 | Two at once | Ethernet transmitter and I2C EEPROM | 752 µs with both active |
 
-USB leaves a device 2 to 6.5 bit times to answer. This one takes 4.4 to 4.8 at low speed and 5.3 to 5.6 at full
+USB leaves a device 2 to 6.5 bit times to answer. This one takes 4.4 to 4.8 at low speed and 5.3 to 5.5 at full
 speed.
 
 ## Time below the clock

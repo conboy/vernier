@@ -64,7 +64,9 @@ What ran:
 * **The frozen manual has five errors** ([below](#errors-in-the-frozen-manual)). We found four of them while
   writing the firmware, the fifth with that USB packet. No bug of the design or the assembler came up.
 
-Nothing that is frozen was changed.
+Nothing that is frozen was changed. After these repairs we ran all 56 protocols a hundred times more in simulation,
+with other random data each time. In 90 runs all 56 passed. In the other ten the host paused for up to 400 µs between
+words, and everything passed but `ws2812` ([log](../results/protocols/other_data.txt)).
 
 ## One of them, from start to end
 
