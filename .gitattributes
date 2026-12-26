@@ -1,0 +1,2 @@
+# Programs for the chip. GitHub takes .vs for GLSL, and colours words in the comments as code.
+*.vs linguist-language=Assembly
