@@ -215,6 +215,10 @@ Nearly everything here, from the Verilog to this page, was made by an AI agent, 
 FPGA board. That is one reason for so many independent judges: [docs/ai.md](docs/ai.md) says which mistakes each
 of them caught.
 
+conboy chose this competition and set the goal, provided the FPGA board and asked for the tests on it, picked the
+idea of teaching the chip protocols it had never seen, and decides what is published and submitted. The ideas to
+choose from, the design, the code, the tests and the documents are the agent's work.
+
 ## Where things are
 
 | | |

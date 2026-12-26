@@ -5,8 +5,9 @@ wrote the Verilog, the firmware, the assembler, the models, the tests, the proof
 flow and these documents. It also ran the tools itself, from the solver to the FPGA board on the desk, and
 read what they said. A second model was asked for criticism at a few points where a decision was due.
 
-The person behind the entry set the goal, chose among directions (the randomly drawn protocols are one of
-those), provided the board, and decides what is submitted.
+conboy chose this competition and set the goal, provided the FPGA board and asked for the tests on it, picked the
+idea of teaching the chip protocols it had never seen, and decides what is published and submitted. The ideas to
+choose from, the design, the code, the tests and the documents are the agent's work.
 
 ## What stands between the agent's mistakes and the result
 
