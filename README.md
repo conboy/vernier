@@ -137,7 +137,8 @@ it. [`results/`](results) has the logs, and the command that repeats each one.
 
 32,312 standard cells on 32 tiles, buffers included: the 1,000 per tile that the announcement suggests. Two
 2 KB SRAM macros come on top. Wiring is what limits the chip, not area: with three engines, or with 4 KB per
-engine, it did not route on the three metal layers of a tile. [More](docs/architecture.md#area)
+engine, it did not route on the three metal layers of a tile. [More](docs/architecture.md#area).
+Tiny Tapeout's viewer shows [the layout in 3D](https://conboy.github.io/vernier/).
 
 ## Compared with a PIO and a PRU
 
